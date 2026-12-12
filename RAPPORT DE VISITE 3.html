@@ -4020,6 +4020,13 @@ if (!Array.isArray(constatsBdd) || !Array.isArray(precosBdd)) {
     if (!Array.isArray(precosBdd)) precosBdd = seed.precos;
 }
 
+/* Descriptifs de travaux (BDD10 « Descriptifs travaux 3CL ») associés à un type de poste BDD8 :
+   les BDD1/BDD2 ne stockent plus leurs propres descriptifs, ils proviennent de la BDD10. */
+function descriptifs3clForType(typeParoi) {
+    if (!typeParoi || !Array.isArray(descriptifs3cl)) return [];
+    return descriptifs3cl.filter(d => d && d.typePoste === typeParoi && (d.descriptif || '').trim()).map(d => d.descriptif.trim());
+}
+
 function ensureBddSplitUsage() {
     [constatsBdd, precosBdd].forEach(arr => {
         if (!Array.isArray(arr)) return;
@@ -4029,6 +4036,7 @@ function ensureBddSplitUsage() {
             if (!(parseInt(it.usage, 10) > 0)) it.usage = i + 1;
             if (it.typeParoi === 'Général') it.typeParoi = 'Travaux divers';
             if (it.typeParoi === 'Combles & rampants') it.typeParoi = /rampant|sarking/i.test(it.designation || '') ? 'Rampants de toiture' : 'Combles perdus';
+            it.descriptif = '';
         });
     });
 }
@@ -7674,7 +7682,7 @@ function renderPostesEditor() {
     });
     selectorBar.innerHTML = `
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-            <span style="font-size:0.82rem; color:#64748b;">Le type de poste se choisit dans les onglets du classeur à gauche (ex. Combles perdus / Rampants de toiture).</span>
+            <span style="font-size:0.82rem; color:#64748b;">Les onglets du classeur à gauche sont les types de poste de la BDD8 (ex. Combles perdus / Rampants de toiture).</span>
 
         </div>
     `;
@@ -7684,19 +7692,12 @@ function renderPostesEditor() {
     classeur.className = 'classeur';
     const nav = document.createElement('div');
     nav.className = 'classeur-nav';
-    nav.innerHTML = posteKeys.map(pId => {
-        const title = (db[pId] && db[pId].title) || pId;
+    // Onglets du classeur = les types de poste de la BDD8 (les postes techniques ne sont plus listés tels quels)
+    nav.innerHTML = typesPosteList().map(t => {
+        const pId = t.posteId;
         const badge = posteBadge[pId] ? `<span class="classeur-tab-badge">${escapeHtml(posteBadge[pId])}</span>` : '';
-        const types = typesPosteList().filter(t => t.posteId === pId);
-        if (types.length > 1) {
-            // Poste scindé en un onglet par type (ex. Toiture -> Combles perdus / Rampants de toiture)
-            return types.map(t => {
-                const active = pId === activeRenoPosteId && activeRenoTypeId === t.id;
-                return `<button type="button" class="classeur-tab ${active ? 'active' : ''}" onclick="switchRenoPoste('${pId}', '${t.id}')">${escapeHtml(t.nom)}${badge}</button>`;
-            }).join('');
-        }
-        const active = pId === activeRenoPosteId;
-        return `<button type="button" class="classeur-tab ${active ? 'active' : ''}" onclick="switchRenoPoste('${pId}')">${escapeHtml(title)}${badge}</button>`;
+        const active = pId === activeRenoPosteId && activeRenoTypeId === t.id;
+        return `<button type="button" class="classeur-tab ${active ? 'active' : ''}" onclick="switchRenoPoste('${pId}', '${t.id}')">${escapeHtml(t.nom)}${badge}</button>`;
     }).join('');
     const pane = document.createElement('div');
     pane.className = 'classeur-pane';
@@ -10390,8 +10391,9 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                 <thead>
                     <tr>
                         <th style="width:28px;">⠿</th>
-                        <th style="width:50%;">Désignation</th>
-                        <th style="width:200px;">Type de la BDD6</th>
+                        <th style="width:38%;">Désignation</th>
+                        <th style="width:170px;">Type de la BDD6</th>
+                        <th>Descriptif de travaux (BDD10)</th>
                         ${withCosts ? '<th style="width:80px;">Quantité</th><th style="width:110px;">Coût unit. (€ TTC)</th>' : ''}
                         <th style="width:6%; text-align:center;">Suppr.</th>
                     </tr>
@@ -10405,7 +10407,8 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                             <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
                             <td><textarea class="form-control" rows="2" style="padding:4px 6px; font-weight:600; width:100%; min-width:340px; resize:vertical;" placeholder="Désignation…"
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'designation', this.value)">${escapeHtml(it.designation || '')}</textarea></td>
-                            <td><select class="form-control" style="padding:4px 6px; width:200px;" title="Type de la BDD6 (types de poste BDD8)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
+                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de la BDD6 (types de poste BDD8)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
+                            <td style="font-size:0.78rem; color:#475569;">${escapeHtml(descriptifs3clForType(it.typeParoi).join(' • '))}</td>
                             ${withCosts ? `
                             <td><input type="number" class="form-control" style="width:76px; padding:4px 6px;" min="0" step="0.5" value="${it.quantite != null ? it.quantite : 1}"
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'quantite', parseFloat(this.value) || 0)"></td>
