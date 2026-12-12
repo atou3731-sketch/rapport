@@ -3628,6 +3628,39 @@ function posteTypeFor(posteId) {
 let constatsBdd = JSON.parse(__store.getItem('renov_constats_bdd')) || JSON.parse(JSON.stringify(DEFAULT_CONSTATS_BDD));
 let precosBdd = JSON.parse(__store.getItem('renov_precos_bdd')) || JSON.parse(JSON.stringify(DEFAULT_PRECOS_BDD));
 
+/* Les descriptifs de travaux 3CL (ex-BDD10) alimentent la BDD2 : chaque descriptif, découpé
+   sur les puces / retours à la ligne, devient une désignation de préconisation. */
+function splitDescriptif3cl(text) {
+    return String(text || '').split(/\n+|•|‣|◦|▪|●/).map(x => x.trim()).filter(Boolean);
+}
+function posteIdForType3cl(typePoste) {
+    const tp = typePoste || '';
+    const t = typesPosteList().find(x => x.type === tp || x.nom === tp);
+    if (t) return t.posteId;
+    if (/comble|rampant|toiture|sarking/i.test(tp)) return 'toiture';
+    if (/mur/i.test(tp)) return 'murs';
+    if (/plancher|sol/i.test(tp)) return 'sol';
+    if (/menuiserie|fenêtre|vitrage/i.test(tp)) return 'menuiseries';
+    if (/ventilation|vmc/i.test(tp)) return 'vmc';
+    if (/chauffage/i.test(tp)) return 'chauffage';
+    if (/ecs|eau chaude/i.test(tp)) return 'ecs';
+    if (/adaptation/i.test(tp)) return 'adaptation';
+    if (/structure/i.test(tp)) return 'structure';
+    return 'travaux_divers';
+}
+function mergeDescriptifs3clIntoPrecosBdd() {
+    if (!Array.isArray(descriptifs3cl) || !Array.isArray(precosBdd)) return;
+    descriptifs3cl.forEach(d => {
+        if (!d || !d.descriptif) return;
+        const posteId = posteIdForType3cl(d.typePoste);
+        splitDescriptif3cl(d.descriptif).forEach(part => {
+            if (precosBdd.some(pr => pr.designation === part)) return;
+            precosBdd.push({ id: 'pre_3cl_' + precosBdd.length + '_' + (d.id || ''), posteId: posteId, designation: part, descriptif: '', typeParoi: d.typePoste || '', quantite: 1, coutUnitaire: 0, usage: precosBdd.length + 1 });
+        });
+    });
+}
+mergeDescriptifs3clIntoPrecosBdd();
+
 /* Descriptifs de travaux 3CL associés à un type de poste BDD6 :
    les BDD1/BDD2 ne stockent plus leurs propres descriptifs, ils proviennent des descriptifs travaux 3CL. */
 function descriptifs3clForType(typeParoi) {
