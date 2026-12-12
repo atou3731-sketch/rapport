@@ -2311,13 +2311,7 @@
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('adaptation', this)">
                 ♿ 5. Travaux MaPrimeAdapt'
             </button>
-            <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('biblio3cl', this)">
-                🧱 6. Bibliothèque 3CL (types de la BDD8)
-            </button>
-            <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('materiaux', this)">
-                🧪 7. Matériaux (alimente la 3CL)
-            </button>
-            <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('types_poste', this)">
+                                    <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('types_poste', this)">
                 🔗 8. Types de poste (lien postes ↔ BDD1/2 ↔ BDD6)
             </button>
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('fiches_ademe', this)">
@@ -2429,34 +2423,8 @@
         </div>
 
         <!-- SOUS-ONGLET 5 : BIBLIOTHÈQUE 3CL -->
-        <div id="bdd-subtab-biblio3cl" class="bdd-subtab-panel">
-            <div class="card">
-                <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h3 style="margin:0;">Bibliothèque 3CL — structurée par les types de poste (BDD8)</h3>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-info" onclick="exportBiblio3clExcel()" title="Exporter la bibliothèque 3CL en Excel (.xlsx)">📥 Export Excel (.xlsx)</button>
-                        <button class="btn btn-primary" onclick="triggerImportBiblio3clExcel()" title="Importer la bibliothèque 3CL depuis Excel (.xlsx)">📂 Import Excel (.xlsx)</button>
-                        <input type="file" id="excelBiblio3clInputFile" accept=".xlsx, .xls" style="display:none;" onchange="importBiblio3clExcel(event)">
-                    </div>
-                </div>
-                <div class="bdd-help-banner">🧱 La bibliothèque est <strong>structurée par les types de poste de la BDD8</strong> (combles perdus, rampants de toiture, murs extérieurs, planchers bas, menuiseries, ventilation, chauffage, ECS, travaux divers) — plus de catégorie « Parois ». Chaque élément appartient à un <strong>type de poste</strong> (menu « Type de poste (BDD8) » sur chaque ligne) : parois empilées avec les matériaux de la BDD7, menuiseries (Uw, dimensions, orientation), systèmes (énergie, puissance, COP/rendement). Chaque élément peut porter un <strong>objectif de performance conseillé</strong>, repris dans les préconisations de l’onglet Rénovation. ⠿ réordonnez par <strong>glisser-déposer (⠿)</strong>.</div>
-                <div id="bdd-biblio-container"></div>
-            </div>
         </div>
         <!-- SOUS-ONGLET 6 : MATÉRIAUX -->
-        <div id="bdd-subtab-materiaux" class="bdd-subtab-panel">
-            <div class="card">
-                <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h3 style="margin:0;">Base de Données des Matériaux (désignation + type)</h3>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-info" onclick="exportMateriauxExcel()" title="Exporter les matériaux en Excel (.xlsx)">📥 Export Excel (.xlsx)</button>
-                        <button class="btn btn-primary" onclick="triggerImportMateriauxExcel()" title="Importer les matériaux depuis Excel (.xlsx)">📂 Import Excel (.xlsx)</button>
-                        <input type="file" id="excelMateriauxInputFile" accept=".xlsx, .xls" style="display:none;" onchange="importMateriauxExcel(event)">
-                    </div>
-                </div>
-                <div class="bdd-help-banner">🧪 Chaque matériau est défini par sa <strong>désignation</strong> (Enduit chaux, Pierre, Parpaing, Laine de verre…) et ses <strong>types</strong> : plancher haut, mur, plancher bas, menuiserie, ECS, ventilation, chauffage, structure, enduit, isolation (un matériau peut cumuler plusieurs types). Cette BDD <strong>alimente directement la BDD6</strong> pour empiler les parois. ⠿ glissez une ligne pour réordonner.</div>
-                <div id="bdd-materiaux-container"></div>
-            </div>
         </div>
         <!-- SOUS-ONGLET 8 : TYPES DE POSTE -->
         <div id="bdd-subtab-types_poste" class="bdd-subtab-panel">
@@ -3216,8 +3184,6 @@ function onBddDrop(e, posteId, category, index) {
     bddDragCtx = null;
     if (from === index) return;
     if (posteId === '__adaptation__') moveAdaptationBddItem(from, index);
-    else if (posteId === '__3cl__') moveBiblio3clItem(category, from, index);
-    else if (posteId === '__materiaux__') moveMateriauxBddItem(from, index);
     else if (posteId === '__constats__') moveBddSplitItem('constats', from, index);
     else if (posteId === '__precos__') moveBddSplitItem('precos', from, index);
     else if (posteId === '__types_poste__') moveTypesPosteBddItem(from, index);
@@ -4797,8 +4763,6 @@ function undoLastAction() {
         renderFinanceBDDManager();
         renderLocalAidsBDDManager();
         renderAdaptationBDDManager();
-        renderBiblio3clManager();
-        renderMateriauxBDDManager();
         renderTypesPosteBDDManager();
         renderDescriptifs3clBDDManager();
         renderPlanTab();
@@ -6041,8 +6005,6 @@ function switchTab(tabId, btnEl) {
         renderFinanceBDDManager();
         renderLocalAidsBDDManager();
         renderAdaptationBDDManager();
-        renderBiblio3clManager();
-        renderMateriauxBDDManager();
         renderTypesPosteBDDManager();
         renderDescriptifs3clBDDManager();
     } else if (tabId === 'plan') {
@@ -7403,7 +7365,7 @@ function openBdd8Type(tpId) {
     const sel = document.getElementById('reno-bdd8-select');
     if (sel) sel.value = '';
     switchTab('bdd', Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').indexOf("'bdd'") >= 0));
-    switchBddSubTab('types_poste', document.querySelectorAll('.bdd-subtab-btn')[7]);
+    switchBddSubTab('types_poste', document.querySelectorAll('.bdd-subtab-btn')[5]);
     renderTypesPosteBDDManager();
         renderDescriptifs3clBDDManager();
     if (tpId) {
@@ -9440,347 +9402,13 @@ function tpOf3clItem(cat, item) {
     if (!e) e = typesPosteEntriesOfCat(catOf)[0] || null;
     return e;
 }
-function updateBiblio3clTp(cat, idx, tpId) {
-    const it = biblio3clState()[cat][idx];
-    if (!it) return;
-    it.tpId = tpId;
-    const e = typesPosteList().find(t => t.id === tpId);
-    if (e) { if (cat === 'parois') it.typeParoi = e.type; else if (cat === 'systemes') it.theme = e.type; }
-    biblio3clCommit();
-}
-
-function biblio3clCatLabel(cat) {
-    return { parois: "🧱 Parois (combles perdus, rampants de toiture, murs extérieurs, plancher bas)", menuiseries: "🪟 Menuiseries & vitrages", systemes: "⚙️ Systèmes (ventilation, chauffage, ECS)", materiaux: "🧪 Matériaux (BDD7, multi-types)" }[cat] || cat;
-}
-
-function biblio3clCommit() {
-    ensureBiblio3clUsage();
-    saveLocalState();
-    renderBiblio3clManager();
-    renderPDFPreview();
-}
-
-function biblio3clSortedIndexes(cat) {
-    const arr = biblio3clState()[cat];
-    return arr.map((it, i) => i).sort((a, b) => ((parseInt(arr[a].usage, 10) || 9999) - (parseInt(arr[b].usage, 10) || 9999)) || (a - b));
-}
-
-function biblio3clHeaderRow(cat, item, idx) {
-    return `
-        <span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('.bdd-row').draggable=true">⠿</span>
-        <span class="bdd-item-num" title="Place dans la liste">${idx + 1}</span>
-        <input type="text" class="form-control" style="min-width:220px; flex:1; font-weight:600;" value="${escapeHtml(item.nom || '')}" placeholder="Nom de l’élément…"
-               onchange="updateBiblio3clItem('${cat}', ${idx}, 'nom', this.value)">
-        <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteBiblio3clItem('${cat}', ${idx})" title="Supprimer">🗑️</button>`;
-}
-
-function renderParoiCard(item, idx) {
-    const ep = paroiEpaisseurTotale(item);
-    const couches = (item.couches || []).map((c, ci) => `
-        <tr>
-            <td><select class="form-control" style="padding:4px 6px;" title="Matériau (bibliothèque de matériaux)" onchange="updateBiblio3clCouche('parois', ${idx}, ${ci}, 'materiau', this.value)">
-                    <option value="">— choisir dans la BDD6 —</option>
-                    ${materiauxBdd.map(m => `<option value="${escapeHtml(m.designation)}" ${c.materiau === m.designation ? 'selected' : ''}>${escapeHtml(m.designation)}${materiauTypesOf(m).length ? ' (' + escapeHtml(materiauTypesOf(m).join(', ')) + ')' : ''}</option>`).join('')}
-                </select></td>
-            <td><button class="btn btn-danger" style="padding:2px 8px;" onclick="removeBiblio3clCouche('parois', ${idx}, ${ci})">&times;</button></td>
-        </tr>`).join('');
-    return `
-        <div class="brique-item bdd-item bdd-row" style="flex-wrap:wrap; display:flex;"
-             ondragstart="onBddDragStart(event, '__3cl__', 'parois', ${idx})"
-             ondragover="onBddDragOver(event)" ondragleave="onBddDragLeave(event)"
-             ondrop="onBddDrop(event, '__3cl__', 'parois', ${idx})" ondragend="onBddDragEnd(event)">
-            ${biblio3clHeaderRow('parois', item, idx)}
-            <select class="form-control" style="width:200px; padding:6px;" title="Type de poste (BDD8)" onchange="updateBiblio3clTp('parois', ${idx}, this.value)">
-                ${typesPosteList().map(t => `<option value="${escapeHtml(t.id)}" ${(tpOf3clItem('parois', item) || {}).id === t.id ? 'selected' : ''}>${escapeHtml(t.nom)}${t.type !== t.nom ? ' (' + escapeHtml(t.type) + ')' : ''}</option>`).join('')}
-            </select>
-            <span style="font-weight:700; color:var(--primary-color); font-size:0.85rem; white-space:nowrap;" title="Composition empilée des matériaux de la BDD">
-                ${item.couches ? item.couches.length : 0} couche(s) · ép. totale ${ep.toFixed(1)} cm</span>
-            <div style="flex-basis:100%; margin-top:6px;">
-                <table class="finance-table">
-                    <thead><tr><th>Matériau</th><th></th></tr></thead>
-                    <tbody>${couches || '<tr><td colspan="2" style="font-style:italic; color:#64748b;">Aucune couche — ajoutez un matériau.</td></tr>'}</tbody>
-                </table>
-                <button type="button" class="btn btn-secondary" style="padding:3px 10px; font-size:0.78rem; margin-top:4px;" onclick="addBiblio3clCouche('parois', ${idx})">+ Ajouter une couche</button>
-            </div>
-        </div>`;
-}
-
-function renderMenCard(item, idx) {
-    return `
-        <div class="brique-item bdd-item bdd-row" style="flex-wrap:wrap; display:flex;"
-             ondragstart="onBddDragStart(event, '__3cl__', 'menuiseries', ${idx})"
-             ondragover="onBddDragOver(event)" ondragleave="onBddDragLeave(event)"
-             ondrop="onBddDrop(event, '__3cl__', 'menuiseries', ${idx})" ondragend="onBddDragEnd(event)">
-            ${biblio3clHeaderRow('menuiseries', item, idx)}
-            <select class="form-control" style="width:200px; padding:6px;" title="Type de poste (BDD8)" onchange="updateBiblio3clTp('menuiseries', ${idx}, this.value)">
-                ${typesPosteList().map(t => `<option value="${escapeHtml(t.id)}" ${(tpOf3clItem('menuiseries', item) || {}).id === t.id ? 'selected' : ''}>${escapeHtml(t.nom)}${t.type !== t.nom ? ' (' + escapeHtml(t.type) + ')' : ''}</option>`).join('')}
-            </select>
-            <select class="form-control" style="width:140px; padding:6px;" onchange="updateBiblio3clItem('menuiseries', ${idx}, 'type', this.value)">
-                ${TYPES_MEN_3CL.map(t => `<option ${item.type === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-            <select class="form-control" style="width:110px; padding:6px;" onchange="updateBiblio3clItem('menuiseries', ${idx}, 'materiau', this.value)">
-                ${MATERIAUX_MEN_3CL.map(t => `<option ${item.materiau === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-            <input type="text" class="form-control" style="width:170px; padding:6px;" placeholder="Vitrage (ex: 4/16/4 argon)" value="${escapeHtml(item.vitrage || '')}"
-                   onchange="updateBiblio3clItem('menuiseries', ${idx}, 'vitrage', this.value)">
-            <div style="display:flex; flex-direction:column;"><label style="font-size:0.7rem; margin:0; color:#555;">Uw (W/m².K)</label>
-                <input type="number" class="form-control" style="width:80px; padding:6px;" min="0" step="0.1" value="${item.uw || ''}"
-                       onchange="updateBiblio3clItem('menuiseries', ${idx}, 'uw', parseFloat(this.value) || 0)"></div>
-            <div style="display:flex; flex-direction:column;"><label style="font-size:0.7rem; margin:0; color:#555;">Larg. (cm)</label>
-                <input type="number" class="form-control" style="width:70px; padding:6px;" min="0" step="1" value="${item.largeurCm || ''}"
-                       onchange="updateBiblio3clItem('menuiseries', ${idx}, 'largeurCm', parseFloat(this.value) || 0)"></div>
-            <div style="display:flex; flex-direction:column;"><label style="font-size:0.7rem; margin:0; color:#555;">Haut. (cm)</label>
-                <input type="number" class="form-control" style="width:70px; padding:6px;" min="0" step="1" value="${item.hauteurCm || ''}"
-                       onchange="updateBiblio3clItem('menuiseries', ${idx}, 'hauteurCm', parseFloat(this.value) || 0)"></div>
-            <select class="form-control" style="width:90px; padding:6px;" title="Orientation" onchange="updateBiblio3clItem('menuiseries', ${idx}, 'orientation', this.value)">
-                ${ORIENTATIONS_3CL.map(t => `<option ${item.orientation === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-        </div>`;
-}
-
-function renderSysCard(item, idx) {
-    return `
-        <div class="brique-item bdd-item bdd-row" style="flex-wrap:wrap; display:flex;"
-             ondragstart="onBddDragStart(event, '__3cl__', 'systemes', ${idx})"
-             ondragover="onBddDragOver(event)" ondragleave="onBddDragLeave(event)"
-             ondrop="onBddDrop(event, '__3cl__', 'systemes', ${idx})" ondragend="onBddDragEnd(event)">
-            ${biblio3clHeaderRow('systemes', item, idx)}
-            <select class="form-control" style="width:210px; padding:6px;" onchange="updateBiblio3clItem('systemes', ${idx}, 'type', this.value)">
-                ${TYPES_SYS_3CL.map(t => `<option ${item.type === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-            <select class="form-control" style="width:200px; padding:6px;" title="Type de poste (BDD8)" onchange="updateBiblio3clTp('systemes', ${idx}, this.value)">
-                ${typesPosteList().map(t => `<option value="${escapeHtml(t.id)}" ${(tpOf3clItem('systemes', item) || {}).id === t.id ? 'selected' : ''}>${escapeHtml(t.nom)}${t.type !== t.nom ? ' (' + escapeHtml(t.type) + ')' : ''}</option>`).join('')}
-            </select>
-            <select class="form-control" style="width:130px; padding:6px;" onchange="updateBiblio3clItem('systemes', ${idx}, 'energie', this.value)">
-                ${ENERGIES_3CL.map(t => `<option ${item.energie === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-            <div style="display:flex; flex-direction:column;"><label style="font-size:0.7rem; margin:0; color:#555;">Puissance (kW)</label>
-                <input type="number" class="form-control" style="width:80px; padding:6px;" min="0" step="0.1" value="${item.puissanceKw || ''}"
-                       onchange="updateBiblio3clItem('systemes', ${idx}, 'puissanceKw', parseFloat(this.value) || 0)"></div>
-            <div style="display:flex; flex-direction:column;"><label style="font-size:0.7rem; margin:0; color:#555;">COP / rendement</label>
-                <input type="number" class="form-control" style="width:80px; padding:6px;" min="0" step="0.01" value="${item.copOuRendement != null ? item.copOuRendement : ''}"
-                       onchange="updateBiblio3clItem('systemes', ${idx}, 'copOuRendement', parseFloat(this.value) || 0)"></div>
-            <select class="form-control" style="width:70px; padding:6px;" onchange="updateBiblio3clItem('systemes', ${idx}, 'unite', this.value)">
-                ${['COP', '%'].map(t => `<option ${item.unite === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-        </div>`;
-}
-
 function updateTypesPostePerfCibles(tpId, val) {
     const e = typesPosteList().find(t => t.id === tpId);
     if (!e) return;
     e.perfCibles = String(val || '').split('\n').map(x => x.trim()).filter(Boolean);
     saveLocalState();
-    renderBiblio3clManager();
     renderPDFPreview();
     renderPostesEditor();
-}
-
-function renderBiblio3clTpSection(e) {
-    const b = biblio3clState();
-    const cat = e.bdd6cat;
-    const all = [];
-    ['parois', 'menuiseries', 'systemes'].forEach(c => {
-        (b[c] || []).forEach((it, idx) => {
-            const tp = tpOf3clItem(c, it);
-            if (tp && tp.id === e.id) all.push({ cat: c, it: it, idx: idx });
-        });
-    });
-    const renderOne = x => x.cat === 'parois' ? renderParoiCard(x.it, x.idx) : (x.cat === 'menuiseries' ? renderMenCard(x.it, x.idx) : renderSysCard(x.it, x.idx));
-    const listHtml = all.length ? all.map(renderOne).join('') : '<p style="font-style:italic; color:#64748b; font-size:0.8rem;">Aucun élément de ce type — créez-en un ci-dessous.</p>';
-    const icon = { parois: '🧱', menuiseries: '🪟', systemes: '⚙️', '': '🧰' }[cat] || '🔹';
-    let addForm = '';
-    if (cat === 'parois') {
-        addForm = `<input type="text" id="new3cl_${e.id}_nom" class="form-control" style="min-width:240px; flex:1;" placeholder="Nom de l’élément (ex: Mur nord ITE 16 cm)…">`;
-    } else if (cat === 'menuiseries') {
-        addForm = `<input type="text" id="new3cl_${e.id}_nom" class="form-control" style="min-width:240px; flex:1;" placeholder="Nom de la menuiserie…">
-            <select id="new3cl_${e.id}_type" class="form-control" style="width:150px;">${TYPES_MEN_3CL.map(t => `<option>${t}</option>`).join('')}</select>
-            <input type="number" id="new3cl_${e.id}_uw" class="form-control" style="width:90px;" min="0" step="0.1" placeholder="Uw" value="1.3">`;
-    } else if (cat === 'systemes') {
-        addForm = `<input type="text" id="new3cl_${e.id}_nom" class="form-control" style="min-width:240px; flex:1;" placeholder="Nom du système…">
-            <select id="new3cl_${e.id}_type" class="form-control" style="width:220px;">${TYPES_SYS_3CL.map(t => `<option>${t}</option>`).join('')}</select>`;
-    }
-    const themeField = `<input type="text" id="new3cl_${e.id}_theme" class="form-control bdd-theme-input" list="bdd-themes-list" placeholder="Thème (auto si vide)" style="width:150px;">`;
-    const perfArr = (Array.isArray(e.perfCibles) && e.perfCibles.length) ? e.perfCibles : perfCiblesForType3cl(e.type);
-    const perfBlock = false ? `
-        <div style="margin-top:6px; background:#eef7fc; border:1px solid #bce0fd; border-left:3px solid #3498db; border-radius:4px; padding:6px 9px;">
-            <div style="font-size:0.78rem; color:#1b4f72; margin-bottom:3px;">🎯 <strong>Conseils des performances à atteindre pour ce type</strong> — affichés par défaut dans les préconisations et la priorisation ; modifiables ici (un par ligne) :</div>
-            <textarea class="form-control" rows="3" style="font-size:0.8rem; background:#fff;" placeholder="Un conseil par ligne…"
-                onchange="updateTypesPostePerfCibles('${e.id}', this.value)">${escapeHtml(perfArr.join('\n'))}</textarea>
-        </div>` : '';
-    return `
-        <div class="bdd-section-label" style="background:#16a085; margin-top:14px;">${icon} ${escapeHtml(e.nom)} <span class="bdd-section-count">${all.length}</span>
-            <span style="font-size:0.72rem; opacity:0.9; margin-left:6px; font-weight:normal; text-transform:none;">⠿ glisser une ligne pour la déplacer · type de poste BDD8</span>
-        </div>
-        ${perfBlock}
-        <div style="margin-bottom:12px; margin-top:6px;">
-            ${listHtml}
-            ${cat ? `<div class="brique-item" style="margin-top:8px; flex-wrap:wrap; background:#f0fdfa; border:1px dashed #5eead4; border-radius:6px; padding:8px;">
-                ${addForm}
-                ${themeField}
-                <button class="btn btn-success" onclick="addBiblio3clItem('${cat}', '${e.id}')">+ Ajouter</button>
-            </div>` : '<p style="font-style:italic; color:#64748b; font-size:0.8rem; margin-top:6px;">Travaux divers : hors BDD6 — aucun élément à créer ici.</p>'}
-        </div>`;
-}
-function renderBiblio3clManager() {
-    const container = document.getElementById('bdd-biblio-container');
-    if (!container) return;
-    ensureBiblio3clUsage();
-    const cb = document.getElementById('biblio3clPdfCb');
-    if (cb) cb.checked = currentReport.biblio3clPdf !== false;
-    let html = '';
-    html += renderMateriauxInfoBlock();
-    const entries = typesPosteList().slice().sort((a, b) => (parseInt(a.usage, 10) || 9999) - (parseInt(b.usage, 10) || 9999));
-    html += entries.map(e => renderBiblio3clTpSection(e)).join('');
-    container.innerHTML = html;
-}
-
-function updateBiblio3clItem(cat, idx, field, val) {
-    const it = biblio3clState()[cat][idx];
-    if (!it) return;
-    if (field === 'usage') it.usage = Math.max(0, parseInt(val, 10) || 0);
-    else if (field === 'theme') it.theme = (val || '').trim() || guessBddTheme(it.nom || '');
-    else if (field === 'lambda') it.lambda = (val === '' || val == null) ? null : (parseFloat(val) || 0);
-    else if (field === 'resistanceR') it.resistanceR = (val === '' || val == null) ? null : (parseFloat(val) || 0);
-    else it[field] = (['uw', 'largeurCm', 'hauteurCm', 'puissanceKw', 'copOuRendement'].includes(field)) ? (parseFloat(val) || 0) : val;
-    biblio3clCommit();
-}
-
-function updateBiblio3clPerfCibles(cat, idx, val) {
-    const it = biblio3clState()[cat][idx];
-    if (!it) return;
-    it.perfCibles = String(val || '').split('\n').map(s => s.trim()).filter(Boolean);
-    it.perfCible = it.perfCibles.join(' · ');
-    biblio3clCommit();
-}
-
-function updateBiblio3clCouche(cat, idx, ci, field, val) {
-    const it = biblio3clState()[cat][idx];
-    if (!it || !it.couches || !it.couches[ci]) return;
-    if (field === 'materiau') it.couches[ci].materiau = val;
-    biblio3clCommit();
-}
-
-function addBiblio3clCouche(cat, idx) {
-    const it = biblio3clState()[cat][idx];
-    if (!it) return;
-    if (!Array.isArray(it.couches)) it.couches = [];
-    it.couches.push({ materiau: (typeof materiauxBdd !== 'undefined' && materiauxBdd.length) ? materiauxBdd[0].designation : "BA13 / Plâtre" });
-    biblio3clCommit();
-}
-
-function removeBiblio3clCouche(cat, idx, ci) {
-    const it = biblio3clState()[cat][idx];
-    if (it && it.couches) it.couches.splice(ci, 1);
-    biblio3clCommit();
-}
-
-function addBiblio3clItem(cat, tpId) {
-    const nomInp = document.getElementById('new3cl_' + tpId + '_nom');
-    if (!nomInp || !nomInp.value.trim()) { showToast("⚠️ Saisissez un nom."); return; }
-    const b = biblio3clState();
-    const themeInp = document.getElementById('new3cl_' + tpId + '_theme');
-    const usageInp = document.getElementById('new3cl_' + tpId + '_usage');
-    const nom = nomInp.value.trim();
-    const tpEntry = tpId ? typesPosteList().find(t => t.id === tpId) : null;
-    const item = { id: cat.slice(0, 3) + '_' + Date.now(), nom: nom, theme: (themeInp && themeInp.value.trim()) ? themeInp.value.trim() : guessBddTheme(nom), usage: 0, tpId: tpId || '' };
-    if (cat === 'parois') {
-        item.typeParoi = tpEntry ? tpEntry.type : (typesPosteOfPoste('murs')[0] || "Murs extérieurs");
-        item.couches = [ { materiau: "Parpaing creux", epaisseurCm: 20, lambda: 1.0, resistanceR: '' }, { materiau: "BA13 / Plâtre", epaisseurCm: 1.3, lambda: 0.35, resistanceR: '' } ];
-    } else if (cat === 'menuiseries') {
-        item.type = (document.getElementById('new3cl_' + tpId + '_type') || {}).value || "Fenêtre";
-        item.materiau = "PVC";
-        item.vitrage = "4/16/4 argon";
-        item.uw = parseFloat((document.getElementById('new3cl_' + tpId + '_uw') || {}).value) || 1.3;
-        item.largeurCm = 120; item.hauteurCm = 135; item.orientation = "S";
-    } else {
-        item.type = (document.getElementById('new3cl_' + tpId + '_type') || {}).value || "PAC air/eau";
-        item.theme = tpEntry ? tpEntry.type : (themesSys3cl()[0] || "Chauffage");
-        item.energie = "Électricité"; item.puissanceKw = 0; item.copOuRendement = 0; item.unite = "COP";
-    }
-    const u = usageInp ? parseInt(usageInp.value, 10) : 0;
-    item.usage = u > 0 ? u : b[cat].length + 1;
-    b[cat].push(item);
-    biblio3clCommit();
-    showToast("✅ Élément ajouté à la bibliothèque 3CL !");
-}
-function deleteBiblio3clItem(cat, idx) {
-    biblio3clState()[cat].splice(idx, 1);
-    biblio3clCommit();
-}
-
-function moveBiblio3clItem(cat, from, to) {
-    const arr = biblio3clState()[cat];
-    if (from === to || from < 0 || from >= arr.length || to < 0 || to >= arr.length) return;
-    const moved = arr.splice(from, 1)[0];
-    arr.splice(to, 0, moved);
-    biblio3clCommit();
-}
-
-function sortBiblio3clByUsage(cat) {
-    const arr = biblio3clState()[cat];
-    if (arr.length < 2) return;
-    const order = biblio3clSortedIndexes(cat);
-    const sorted = order.map(i => arr[i]);
-    arr.length = 0;
-    sorted.forEach(it => arr.push(it));
-    arr.forEach((it, i) => { it.usage = i + 1; });
-    biblio3clCommit();
-    showToast("✅ Trié par N° d’usage (n°1 en haut).");
-}
-
-function updateBiblio3clPdf(v) {
-    currentReport.biblio3clPdf = v;
-    saveLocalState();
-    renderPDFPreview();
-}
-
-function buildBiblio3clPdfHtml(pCol, secNum) {
-    if (currentReport.biblio3clPdf === false) return { html: '', secNum: secNum };
-    const b = biblio3clState();
-    if (!['parois', 'menuiseries', 'systemes', 'materiaux'].some(c => b[c].length > 0)) return { html: '', secNum: secNum };
-    secNum++;
-    const fmt = (v, d) => (typeof v === 'number' && v > 0) ? v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '-';
-    let out = `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${secNum}. ANNEXE — BIBLIOTHÈQUE 3CL DU PROJET</span><span style="font-size:7.5pt; opacity:0.9;">Parois · Menuiseries · Systèmes sur-mesure</span></div><div class="pdf-section-body">`;
-    if (b.parois.length) {
-        out += `<div class="pdf-subhead" style="color:${pCol};">🧱 Parois composées (matériaux empilés issus de la BDD)</div>
-        <table class="pdf-finance-table"><thead><tr><th>N°</th><th>Paroi</th><th>Type</th><th>Composition (matériaux empilés)</th></tr></thead><tbody>`;
-        biblio3clSortedIndexes('parois').forEach((idx, rank) => {
-            const it = b.parois[idx];
-            const compo = (it.couches || []).map(c => c.materiau).join(' + ');
-            out += `<tr><td>${rank + 1}</td><td><strong>${escapeHtml(it.nom)}</strong></td><td>${escapeHtml(it.typeParoi || '')}</td><td style="font-size:7.6pt;">${escapeHtml(compo)}</td></tr>`;
-        });
-        out += '</tbody></table>';
-    }
-    if (b.materiaux.length) {
-        out += `<div class="pdf-subhead" style="color:${pCol}; margin-top:8px;">🧪 Matériaux</div>
-        <table class="pdf-finance-table"><thead><tr><th>N°</th><th>Désignation</th><th>Type</th></tr></thead><tbody>`;
-        biblio3clSortedIndexes('materiaux').forEach((idx, rank) => {
-            const it = b.materiaux[idx];
-            out += `<tr><td>${rank + 1}</td><td><strong>${escapeHtml(it.designation || it.nom || '')}</strong></td><td>${escapeHtml(it.type || '')}</td></tr>`;
-        });
-        out += '</tbody></table>';
-    }
-    if (b.menuiseries.length) {
-        out += `<div class="pdf-subhead" style="color:${pCol}; margin-top:8px;">🪟 Menuiseries &amp; vitrages</div>
-        <table class="pdf-finance-table"><thead><tr><th>N°</th><th>Menuiserie</th><th>Type</th><th>Matériau</th><th>Vitrage</th><th class="num">Uw</th><th class="num">Dimensions</th><th>Orient.</th></tr></thead><tbody>`;
-        biblio3clSortedIndexes('menuiseries').forEach((idx, rank) => {
-            const it = b.menuiseries[idx];
-            out += `<tr><td>${rank + 1}</td><td><strong>${escapeHtml(it.nom)}</strong></td><td>${escapeHtml(it.type || '')}</td><td>${escapeHtml(it.materiau || '')}</td><td>${escapeHtml(it.vitrage || '')}</td><td class="num">${fmt(it.uw, 2)}</td><td class="num">${it.largeurCm ? fmt(it.largeurCm, 0) + '×' + fmt(it.hauteurCm, 0) + ' cm' : '-'}</td><td>${escapeHtml(it.orientation || '-')}</td></tr>`;
-        });
-        out += '</tbody></table>';
-    }
-    if (b.systemes.length) {
-        out += `<div class="pdf-subhead" style="color:${pCol}; margin-top:8px;">⚙️ Systèmes</div>
-        <table class="pdf-finance-table"><thead><tr><th>N°</th><th>Système</th><th>Type</th><th>Énergie</th><th class="num">Puissance (kW)</th><th class="num">COP / rdt</th></tr></thead><tbody>`;
-        biblio3clSortedIndexes('systemes').forEach((idx, rank) => {
-            const it = b.systemes[idx];
-            out += `<tr><td>${rank + 1}</td><td><strong>${escapeHtml(it.nom)}</strong></td><td>${escapeHtml(it.type || '')}</td><td>${escapeHtml(it.energie || '')}</td><td class="num">${fmt(it.puissanceKw, 1)}</td><td class="num">${it.copOuRendement > 0 ? fmt(it.copOuRendement, 2) + (it.unite === '%' ? ' %' : '') : '-'}</td></tr>`;
-        });
-        out += '</tbody></table>';
-    }
-    out += '</div></div>';
-    return { html: out, secNum: secNum };
 }
 
 /* --- UI 6e BDD : Matériaux (désignation + type), alimente la bibliothèque 3CL --- */
@@ -9789,123 +9417,12 @@ function materiauTypesOf(it) {
     return (it && it.type) ? [it.type] : [];
 }
 
-function updateMateriauxBddTypes(idx, sel) {
-    const it = materiauxBdd[idx];
-    if (!it || !sel) return;
-    it.types = Array.from(sel.selectedOptions).map(o => o.value);
-    it.type = it.types[0] || '';
-    saveLocalState();
-    renderMateriauxBDDManager();
-    renderBiblio3clManager();
-    renderPDFPreview();
-}
-
-function materiauxBddSortedIndexes() {
-    return (materiauxBdd || []).map((it, i) => i).sort((a, b) => ((parseInt(materiauxBdd[a].usage, 10) || 9999) - (parseInt(materiauxBdd[b].usage, 10) || 9999)) || (a - b));
-}
-
-function renderMateriauxBDDManager() {
-    const container = document.getElementById('bdd-materiaux-container');
-    if (!container) return;
-    ensureMateriauxBddUsage();
-    let html = `
-        <div style="margin-bottom:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.78rem; color:#64748b;">
-            <span>⠿ Glissez une ligne pour la déplacer dans la hiérarchie · cette BDD alimente la bibliothèque 3CL</span>
-        </div>
-        <div style="overflow-x:auto;">
-            <table class="finance-table">
-                <thead>
-                    <tr>
-                        <th style="width:28px;" title="Glisser-déposer pour réordonner">⠿</th>
-                                                <th>Désignation</th>
-                        <th style="width:170px;">Type</th>
-                        <th style="width:6%; text-align:center;">Suppr.</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${materiauxBdd.map((it, idx) => `
-                        <tr class="bdd-row"
-                            ondragstart="onBddDragStart(event, '__materiaux__', 'items', ${idx})"
-                            ondragover="onBddDragOver(event)" ondragleave="onBddDragLeave(event)"
-                            ondrop="onBddDrop(event, '__materiaux__', 'items', ${idx})" ondragend="onBddDragEnd(event)">
-                            <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
-                            <td><input type="text" class="form-control" style="width:100%; min-width:300px;" value="${escapeHtml(it.designation || '')}" placeholder="Désignation…"
-                                       onchange="updateMateriauxBddItem(${idx}, 'designation', this.value)"></td>
-                            <td><select multiple class="form-control" style="height:auto;" title="Un matériau peut cumuler plusieurs types (Ctrl/Cmd + clic)" onchange="updateMateriauxBddTypes(${idx}, this)">
-                                ${TYPES_MATERIAUX_BDD.map(t => `<option ${materiauTypesOf(it).includes(t) ? 'selected' : ''}>${t}</option>`).join('')}
-                            </select></td>
-                            <td style="text-align:center;">
-                                <button class="btn btn-danger" style="padding:4px 7px;" onclick="deleteMateriauxBddItem(${idx})" title="Supprimer">&times;</button>
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </div>
-        <div class="brique-item" style="margin-top:8px; flex-wrap:wrap; background:#f0fdfa; border:1px dashed #5eead4; border-radius:6px; padding:8px;">
-            <input type="text" id="new_mat_designation" class="form-control" style="min-width:340px; flex:1;" placeholder="Désignation (ex: Laine de verre, Pierre, Parpaing…)">
-            <select id="new_mat_types" multiple class="form-control" style="width:170px; height:auto;" title="Un matériau peut cumuler plusieurs types (Ctrl/Cmd + clic)">
-                ${TYPES_MATERIAUX_BDD.map(t => `<option>${t}</option>`).join('')}
-            </select>
-            <button class="btn btn-success" onclick="addMateriauxBddItem()">+ Ajouter</button>
-        </div>`;
-    container.innerHTML = html;
-}
-
-function addMateriauxBddItem() {
-    const desInp = document.getElementById('new_mat_designation');
-    if (!desInp || !desInp.value.trim()) { showToast("⚠️ Saisissez une désignation."); return; }
-    const typeSel = document.getElementById('new_mat_types');
-    const types = typeSel ? Array.from(typeSel.selectedOptions).map(o => o.value) : [];
-    materiauxBdd.push({
-        id: 'mat_bd_' + Date.now(),
-        designation: desInp.value.trim(),
-        type: types[0] || "Autre",
-        types: types.length ? types : ["Autre"],
-        usage: materiauxBdd.length + 1
-    });
-    saveLocalState();
-    renderMateriauxBDDManager();
-    renderBiblio3clManager();
-    renderPDFPreview();
-    showToast("✅ Matériau ajouté à la BDD !");
-}
-
-function updateMateriauxBddItem(idx, field, val) {
-    const it = materiauxBdd[idx];
-    if (!it) return;
-    if (field === 'usage') it.usage = Math.max(0, parseInt(val, 10) || 0);
-    else it[field] = val;
-    saveLocalState();
-    renderMateriauxBDDManager();
-    renderBiblio3clManager();
-    renderPDFPreview();
-}
-
-function deleteMateriauxBddItem(idx) {
-    materiauxBdd.splice(idx, 1);
-    saveLocalState();
-    renderMateriauxBDDManager();
-    renderBiblio3clManager();
-    renderPDFPreview();
-    showToast("🗑️ Matériau supprimé de la BDD.");
-}
-
-function moveMateriauxBddItem(from, to) {
-    if (!Array.isArray(materiauxBdd) || from === to || from < 0 || from >= materiauxBdd.length || to < 0 || to >= materiauxBdd.length) return;
-    const moved = materiauxBdd.splice(from, 1)[0];
-    materiauxBdd.splice(to, 0, moved);
-    saveLocalState();
-    renderMateriauxBDDManager();
-    renderBiblio3clManager();
-}
 /* --- BDD TYPES DE POSTE : UI + CRUD + Excel --- */
 function typesPosteCommit() {
     ensureTypesPosteUsage();
     saveLocalState();
     renderTypesPosteBDDManager();
         renderDescriptifs3clBDDManager();
-    renderBiblio3clManager();
     renderConstatsBDDManager();
     renderPrecosBDDManager();
     renderPostesEditor();
@@ -10061,34 +9578,6 @@ function importTypesPosteExcel(event) {
     event.target.value = '';
 }
 
-
-function sortMateriauxBddByUsage() {
-    if (!Array.isArray(materiauxBdd) || materiauxBdd.length < 2) return;
-    const order = materiauxBddSortedIndexes();
-    const sorted = order.map(i => materiauxBdd[i]);
-    materiauxBdd.length = 0;
-    sorted.forEach(it => materiauxBdd.push(it));
-    materiauxBdd.forEach((it, i) => { it.usage = i + 1; });
-    saveLocalState();
-    renderMateriauxBDDManager();
-    renderBiblio3clManager();
-    showToast("✅ BDD Matériaux triée par N° d’usage (n°1 en haut).");
-}
-
-function renderMateriauxInfoBlock() {
-    ensureMateriauxBddUsage();
-    return `
-        <div class="bdd-section-label" style="background:#0d9488; margin-top:14px;">🧪 Matériaux (alimente la 3CL) <span class="bdd-section-count">${materiauxBdd.length}</span>
-            <button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.72rem; margin-left:8px;" onclick="switchBddSubTab('materiaux', document.querySelectorAll('.bdd-subtab-btn')[6])">🧪 Gérer les matériaux</button>
-        </div>
-        <div style="font-size:0.8rem; color:#64748b; margin:6px 0 10px;">Sélectionnez ces matériaux par leur <strong>désignation</strong> dans la composition des éléments ci-dessous (type : murs, toiture, isolation…).</div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-            ${materiauxBddSortedIndexes().map(i => {
-                const it = materiauxBdd[i];
-                return `<span style="background:#f0fdfa; border:1px solid #99f6e4; color:#0f766e; border-radius:14px; padding:3px 10px; font-size:0.78rem;">${escapeHtml(it.designation)} <em style="opacity:0.7;">· ${escapeHtml(materiauTypesOf(it).join(', '))}</em></span>`;
-            }).join('')}
-        </div>`;
-}
 
 /* --- UI des 2 BDD dissociées : Constats & Préconisations (base BDD6) --- */
 function bddSplitSortedIndexes(arr) {
@@ -10281,148 +9770,7 @@ function sortBddSplitByUsage(kind) {
 /* --- Export / Import Excel des 2 BDD --- */
 
 /* --- Export / Import Excel : Bibliothèque 3CL (parois, menuiseries, systèmes) --- */
-function exportBiblio3clExcel() {
-    if (typeof XLSX === 'undefined') return;
-    const b = biblio3clState();
-    const wb = XLSX.utils.book_new();
-    const paroiRows = (b.parois || []).map(p => ({
-        ID: p.id, Usage: p.usage || '', Nom: p.nom || '', TypePoste: ((tpOf3clItem('parois', p) || {}).type) || p.typeParoi || '', TypeParoi: p.typeParoi || '', Theme: p.theme || '',
-        Couches: (p.couches || []).map(c => c.materiau || '').filter(Boolean).join(' | ')
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(paroiRows), 'Parois');
-    const menRows = (b.menuiseries || []).map(m => ({
-        ID: m.id, Usage: m.usage || '', Nom: m.nom || '', TypePoste: ((tpOf3clItem('menuiseries', m) || {}).type) || '', Type: materiauTypesOf(m).join(', ') || '', Materiau: m.materiau || '',
-        Vitrage: m.vitrage || '', Uw: (m.uw != null ? m.uw : ''), LargeurCm: m.largeurCm || '', HauteurCm: m.hauteurCm || '',
-        Orientation: m.orientation || '', Theme: m.theme || ''
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(menRows), 'Menuiseries');
-    const sysRows = (b.systemes || []).map(s => ({
-        ID: s.id, Usage: s.usage || '', Nom: s.nom || '', TypePoste: ((tpOf3clItem('systemes', s) || {}).type) || s.theme || '', Type: s.type || '', Energie: s.energie || '',
-        PuissanceKw: s.puissanceKw || '', CopOuRendement: (s.copOuRendement != null ? s.copOuRendement : ''), Unite: s.unite || '', Theme: s.theme || ''
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sysRows), 'Systemes');
-    XLSX.writeFile(wb, 'BDD_Bibliotheque_3CL.xlsx');
-}
-
-function triggerImportBiblio3clExcel() {
-    const inp = document.getElementById('excelBiblio3clInputFile');
-    if (inp) inp.click();
-}
-
-function importBiblio3clExcel(event) {
-    const file = event.target.files[0];
-    if (!file || typeof XLSX === 'undefined') return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        try {
-            const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            const read = name => (workbook.SheetNames.indexOf(name) >= 0) ? XLSX.utils.sheet_to_json(workbook.Sheets[name]) : [];
-            const b = biblio3clState();
-            const parois = read('Parois').map((r, i) => ({
-                id: (r.ID || ('par_' + Date.now() + '_' + i)).toString(),
-                usage: parseInt(r.Usage, 10) || (i + 1),
-                nom: (r.Nom || '').toString().trim(),
-                typeParoi: (r.TypeParoi || (TYPES_PAROI_3CL[0] || 'Mur extérieur')).toString(),
-                theme: (r.Theme || '').toString(),
-                couches: (r.Couches || '').toString().split('|').map(s => s.trim()).filter(Boolean).map(m => ({ materiau: m }))
-            })).filter(p => p.nom);
-            const men = read('Menuiseries').map((r, i) => ({
-                id: (r.ID || ('men_' + Date.now() + '_' + i)).toString(),
-                usage: parseInt(r.Usage, 10) || (i + 1),
-                nom: (r.Nom || '').toString().trim(),
-                type: (r.Type || (TYPES_MEN_3CL[0] || 'Fenêtre')).toString(),
-                materiau: (r.Materiau || '').toString(),
-                vitrage: (r.Vitrage || '').toString(),
-                uw: parseFloat(r.Uw) || 0,
-                largeurCm: parseFloat(r.LargeurCm) || 0,
-                hauteurCm: parseFloat(r.HauteurCm) || 0,
-                orientation: (r.Orientation || 'S').toString(),
-                theme: (r.Theme || '').toString()
-            })).filter(m => m.nom);
-            const sys = read('Systemes').map((r, i) => ({
-                id: (r.ID || ('sys_' + Date.now() + '_' + i)).toString(),
-                usage: parseInt(r.Usage, 10) || (i + 1),
-                nom: (r.Nom || '').toString().trim(),
-                type: (r.Type || (TYPES_SYS_3CL[0] || '')).toString(),
-                energie: (r.Energie || '').toString(),
-                puissanceKw: parseFloat(r.PuissanceKw) || 0,
-                copOuRendement: parseFloat(r.CopOuRendement) || 0,
-                unite: (r.Unite || '%').toString(),
-                theme: (r.Theme || '').toString()
-            })).filter(s => s.nom);
-            if (parois.length + men.length + sys.length > 0) {
-                if (parois.length) b.parois = parois;
-                if (men.length) b.menuiseries = men;
-                if (sys.length) b.systemes = sys;
-                biblio3clCommit();
-                showToast('✅ Bibliothèque 3CL importée avec succès !');
-            } else {
-                showToast('⚠️ Aucune donnée reconnue dans le fichier Excel.');
-            }
-        } catch (err) {
-            showToast('❌ Erreur lors de l’import Excel.');
-        }
-    };
-    reader.readAsArrayBuffer(file);
-    event.target.value = '';
-}
-
 /* --- Export / Import Excel : BDD Matériaux (BDD n°6) --- */
-function exportMateriauxExcel() {
-    if (typeof XLSX === 'undefined') return;
-    const rows = (materiauxBdd || []).map(m => ({ ID: m.id, Usage: m.usage || '', Designation: m.designation || '', Type: materiauTypesOf(m).join(', ') || '' }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'BDD_Materiaux');
-    XLSX.writeFile(wb, 'BDD_Materiaux.xlsx');
-}
-
-function triggerImportMateriauxExcel() {
-    const inp = document.getElementById('excelMateriauxInputFile');
-    if (inp) inp.click();
-}
-
-function importMateriauxExcel(event) {
-    const file = event.target.files[0];
-    if (!file || typeof XLSX === 'undefined') return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        try {
-            const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
-            const arr = [];
-            rows.forEach((r, idx) => {
-                const des = (r.Designation || '').toString().trim();
-                if (!des) return;
-                const typeRaw = (r.Type || '').toString();
-                const types = typeRaw.split(/[;,]/).map(s => s.trim()).filter(Boolean);
-                arr.push({
-                    id: (r.ID || ('mat_bd_' + Date.now() + '_' + idx)).toString(),
-                    designation: des,
-                    type: types[0] || 'Autre',
-                    types: types.length ? types : ['Autre'],
-                    usage: parseInt(r.Usage, 10) || (idx + 1)
-                });
-            });
-            if (arr.length > 0) {
-                materiauxBdd = arr;
-                ensureMateriauxBddUsage();
-                ensureBiblio3clUsage();
-                saveLocalState();
-                renderMateriauxBDDManager();
-                renderBiblio3clManager();
-                renderPDFPreview();
-                showToast('✅ BDD Matériaux importée avec succès !');
-            } else {
-                showToast('⚠️ Aucune désignation reconnue dans le fichier Excel.');
-            }
-        } catch (err) {
-            showToast('❌ Erreur lors de l’import Excel.');
-        }
-    };
-    reader.readAsArrayBuffer(file);
-    event.target.value = '';
-}
-
 function exportBddSplitExcel(kind) {
     if (typeof XLSX === 'undefined') return;
     const arr = kind === 'constats' ? constatsBdd : precosBdd;
@@ -18340,8 +17688,6 @@ window.addEventListener('DOMContentLoaded', () => {
     renderFinanceBDDManager();
     renderLocalAidsBDDManager();
     renderAdaptationBDDManager();
-    renderBiblio3clManager();
-    renderMateriauxBDDManager();
     renderTypesPosteBDDManager();
         renderDescriptifs3clBDDManager();
     renderFichesAdemeBDD();
