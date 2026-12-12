@@ -2312,21 +2312,18 @@
                 ♿ 5. Travaux MaPrimeAdapt'
             </button>
                                     <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('types_poste', this)">
-                🔗 8. Types de poste (BDD8 — lien postes ↔ BDD1/2)
+                🔗 6. Types de poste (BDD6 — lien postes ↔ BDD1/2)
             </button>
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('fiches_ademe', this)">
-                📑 9. Fiches CEE ADEME (BAR)
+                📑 7. Fiches CEE ADEME (BAR)
             </button>
-            <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('descriptifs3cl', this)">
-                📋 10. Descriptifs travaux 3CL (postes × matériaux)
-            </button>
-        </div>
+                    </div>
 
         <!-- SOUS-ONGLET 1 : CONSTATS -->
         <div id="bdd-subtab-constats" class="bdd-subtab-panel active">
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:10px;" class="card-title">
-                    <h3 style="margin:0;">Constats (BDD1 — rattachés à un type de poste BDD8)</h3>
+                    <h3 style="margin:0;">Constats (BDD1 — rattachés à un type de poste BDD6)</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportBddSplitExcel('constats')" title="Exporter les constats en Excel (.xlsx)">📥 Export Excel</button>
                         <button class="btn btn-primary" onclick="triggerImportBddSplitExcel('constats')" title="Importer les constats depuis Excel (.xlsx)">📂 Import Excel</button>
@@ -2334,7 +2331,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('constats')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de poste BDD8</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation et type. ⠿ glisser-déposer pour réordonner. Cette BDD alimente les menus déroulants de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de poste BDD6</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation et type. ⠿ glisser-déposer pour réordonner. Cette BDD alimente les menus déroulants de l’onglet Rénovation.</div>
                 <div id="bdd-constats-container"></div>
             </div>
         </div>
@@ -2343,7 +2340,7 @@
         <div id="bdd-subtab-precos" class="bdd-subtab-panel">
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:10px;" class="card-title">
-                    <h3 style="margin:0;">Préconisations (BDD2 — rattachées à un type de poste BDD8)</h3>
+                    <h3 style="margin:0;">Préconisations (BDD2 — rattachées à un type de poste BDD6)</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportBddSplitExcel('precos')" title="Exporter les préconisations en Excel (.xlsx)">📥 Export Excel</button>
                         <button class="btn btn-primary" onclick="triggerImportBddSplitExcel('precos')" title="Importer les préconisations depuis Excel (.xlsx)">📂 Import Excel</button>
@@ -2351,7 +2348,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('precos')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">🛠️ Chaque préconisation est rattachée à un <strong>type de poste BDD8</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation, type, <strong>quantité</strong> et <strong>coût unitaire (€ TTC)</strong>. ⠿ glisser-déposer. Cette BDD alimente les menus déroulants et le chiffrage de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">🛠️ Chaque préconisation est rattachée à un <strong>type de poste BDD6</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation, type, <strong>quantité</strong> et <strong>coût unitaire (€ TTC)</strong>. ⠿ glisser-déposer. Cette BDD alimente les menus déroulants et le chiffrage de l’onglet Rénovation.</div>
                 <div id="bdd-precos-container"></div>
             </div>
         </div>
@@ -2437,7 +2434,7 @@
                         <input type="file" id="excelTypesPosteInputFile" accept=".xlsx, .xls" style="display:none;" onchange="importTypesPosteExcel(event)">
                     </div>
                 </div>
-                <div class="bdd-help-banner">🔗 Chaque <strong>type de poste</strong> relie trois choses : le <strong>poste technique</strong> de l’onglet Rénovation (il pilote le tri des menus déroulants), le <strong>type de paroi</strong> des BDD1 &amp; BDD2 (constats / préconisations), et le <strong>type de poste BDD8</strong> (paroi · menuiserie · système : ventilation, chauffage, ECS). ⠿ glissez une ligne pour réordonner. Dans chaque ligne, le <strong>poste technique</strong>, la <strong>catégorie</strong> et le <strong>type BDD1-BDD2</strong> s’affichent avec le titre du type de poste de la ligne.</div>
+                <div class="bdd-help-banner">🔗 Chaque <strong>type de poste</strong> relie trois choses : le <strong>poste technique</strong> de l’onglet Rénovation (il pilote le tri des menus déroulants), le <strong>type de paroi</strong> des BDD1 &amp; BDD2 (constats / préconisations), et le <strong>type de poste BDD6</strong> (paroi · menuiserie · système : ventilation, chauffage, ECS). ⠿ glissez une ligne pour réordonner. Dans chaque ligne, le <strong>poste technique</strong>, la <strong>catégorie</strong> et le <strong>type BDD1-BDD2</strong> s’affichent avec le titre du type de poste de la ligne.</div>
                 <div id="bdd-types-poste-container"></div>
             </div>
         </div>
@@ -2464,19 +2461,6 @@
     </div>
 
     <!-- SOUS-ONGLET 10 : DESCRIPTIFS DE TRAVAUX 3CL -->
-        <div id="bdd-subtab-descriptifs3cl" class="bdd-subtab-panel">
-            <div class="card">
-                <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h3 style="margin:0;">Descriptifs de travaux 3CL — par poste, type de poste et matériau</h3>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-info" onclick="exportDescriptifs3clExcel()" title="Exporter les descriptifs de travaux 3CL en Excel (.xlsx)">📥 Export Excel (.xlsx)</button>
-                        <button class="btn btn-primary" onclick="triggerImportDescriptifs3clExcel()" title="Importer les descriptifs de travaux 3CL depuis Excel (.xlsx)">📂 Import Excel (.xlsx)</button>
-                        <input type="file" id="excelDescriptifs3clInputFile" accept=".xlsx, .xls" style="display:none;" onchange="importDescriptifs3clExcel(event)">
-                    </div>
-                </div>
-                <div class="bdd-help-banner">📋 <strong>Bibliothèque des descriptifs de travaux</strong> utilisés lors de l'édition des audits énergétiques / DPE en méthode 3CL (type Liciel, CAP RENOV', Renodit…). Chaque ligne croise un <strong>poste de rénovation</strong> (6 postes de l'audit), un <strong>type de poste 3CL</strong> (BDD8) et un <strong>matériau / technique</strong> avec son <strong>descriptif de travaux</strong>. Réordonnez avec ▲▼. Export/import Excel disponible.</div>
-                <div id="bdd-descriptifs-3cl-container"></div>
-            </div>
         </div>
 
         <!-- TAB 9: PERSONNALISER LE PDF -->
@@ -3301,123 +3285,11 @@ const DEFAULT_TYPES_POSTE_BDD = [
 const D3_POSTES = ["Toitures / combles", "Murs", "Plancher bas", "Menuiseries", "Ventilation", "Chauffage", "ECS", "Photovoltaïque", "Travaux induits"];
 const DEFAULT_DESCRIPTIFS_3CL = [{"id": "d3_01", "poste": "Toitures / combles", "typePoste": "Combles perdus", "materiau": "Ouate de cellulose (soufflée)", "descriptif": "Isolation des combles perdus par soufflage d'ouate de cellulose, viser R ≥ 7 m².K/W (épaisseur ~30 cm), avec traitement de la trappe de visite et maintien de la ventilation en rive de toiture."}, {"id": "d3_02", "poste": "Toitures / combles", "typePoste": "Combles perdus", "materiau": "Laine de verre / laine de roche (soufflée ou déroulée)", "descriptif": "Isolation des combles perdus par laine minérale soufflée ou rouleaux déroulés en 2 couches croisées, viser R ≥ 7 m².K/W, pare-vapeur côté chauffé si requis."}, {"id": "d3_03", "poste": "Toitures / combles", "typePoste": "Combles perdus", "materiau": "Fibre de bois (soufflée)", "descriptif": "Isolation des combles perdus en fibre de bois soufflée, viser R ≥ 7 m².K/W, solution biosourcée à bon déphasage estival."}, {"id": "d3_04", "poste": "Toitures / combles", "typePoste": "Rampants de toiture", "materiau": "Panneaux fibre de bois entre chevrons + pare-vapeur", "descriptif": "Isolation des rampants de toiture par l'intérieur : panneaux de fibre de bois entre chevrons (R ≥ 6 m².K/W au total avec complément sous chevrons), pare-vapeur continu, finition plaque de plâtre."}, {"id": "d3_05", "poste": "Toitures / combles", "typePoste": "Rampants de toiture", "materiau": "Sarking (isolation par l'extérieur)", "descriptif": "Isolation des rampants par l'extérieur (sarking) : panneaux isolants rigides (PSE/PUR ou fibre de bois) sur volige, écran de sous-toiture, liteaux et couverture repris, viser R ≥ 6 m².K/W."}, {"id": "d3_06", "poste": "Toitures / combles", "typePoste": "Combles perdus", "materiau": "Laine de roche haute densité (rouleaux)", "descriptif": "Isolation du plancher de combles perdus par rouleaux de laine de roche haute densité en 2 couches croisées, R ≥ 7 m².K/W, avec rehausse des solives si nécessaire."}, {"id": "d3_07", "poste": "Toitures / combles", "typePoste": "Toiture terrasse", "materiau": "Isolant rigide + complexe d'étanchéité", "descriptif": "Isolation de la toiture-terrasse par le dessus : panneaux isolants rigides (PSE/PUR, R ≥ 4,5 m².K/W) posés sur le pare-vapeur, puis réfection totale du complexe d'étanchéité (membrane bitumineuse ou EPDM)."}, {"id": "d3_08", "poste": "Murs", "typePoste": "Murs extérieurs", "materiau": "ITE — fibre de bois + enduit", "descriptif": "Isolation thermique par l'extérieur (ITE) des murs : panneaux de fibre de bois 14 cm + enduit de finition, viser R ≥ 4,5 m².K/W (ajouté), traitement des appuis, linteaux et tableaux."}, {"id": "d3_09", "poste": "Murs", "typePoste": "Murs extérieurs", "materiau": "ITE — PSE + enduit mince", "descriptif": "ITE des murs en polystyrène expansé graphité 12-16 cm + enduit mince sur trame, viser R ≥ 3,7 m².K/W (critère aides), avec bardage ventilé possible en alternative."}, {"id": "d3_10", "poste": "Murs", "typePoste": "Murs extérieurs", "materiau": "ITI — laine de verre + ossature métallique + placo", "descriptif": "Isolation thermique par l'intérieur (ITI) : laine de verre 10-12 cm entre montants d'ossature métallique, pare-vapeur, plaques de plâtre, viser R ≥ 3,7 m².K/W. Impact sur le volume chauffé (SHAB/HSP) à reporter dans l'audit."}, {"id": "d3_11", "poste": "Murs", "typePoste": "Murs extérieurs", "materiau": "ITI — panneaux isolants rigides (PUR/PSE)", "descriptif": "ITI des murs par panneaux isolants rigides collés (PUR/PSE) + plaque de plâtre, viser R ≥ 3,7 m².K/W avec le moindre encombrement."}, {"id": "d3_12", "poste": "Murs", "typePoste": "Murs extérieurs", "materiau": "ITE — laine de roche + bardage ventilé", "descriptif": "ITE des murs en laine de roche 14 cm sous bardage ventilé (ossature bois ou métal), lame d'air ventilée, viser R ≥ 4,5 m².K/W."}, {"id": "d3_13", "poste": "Murs", "typePoste": "Murs enterrés / soubassement", "materiau": "PSE/XPS + protection", "descriptif": "Isolation des murs enterrés ou soubassements par l'extérieur : panneaux XPS/PSE imputrescibles, protection mécanique et drainage périphérique, viser R ≥ 3 m².K/W."}, {"id": "d3_14", "poste": "Plancher bas", "typePoste": "Plancher bas", "materiau": "Sous-face — laine de roche projetée ou panneaux", "descriptif": "Isolation du plancher bas par le dessous (vide sanitaire ou local non chauffé) : laine de roche projetée ou panneaux fixés en sous-face, viser R ≥ 3 m².K/W, traitement des réseaux."}, {"id": "d3_15", "poste": "Plancher bas", "typePoste": "Plancher bas", "materiau": "Sur terre-plein — chape isolante ou panneaux", "descriptif": "Isolation du plancher sur terre-plein : panneaux isolants rigides (XPS/PUR) sous chape flottante, ou chape isolante, viser R ≥ 3 m².K/W, avec traitement des ponts thermiques en périphérie."}, {"id": "d3_16", "poste": "Plancher bas", "typePoste": "Plancher bas", "materiau": "Panneaux sous dallage / hérisson ventilé", "descriptif": "Isolation du plancher bas sur terre-plein par panneaux sous hérisson avec vide sanitaire ventilé, R ≥ 3 m².K/W, membrane d'étanchéité à l'air en périphérie."}, {"id": "d3_17", "poste": "Menuiseries", "typePoste": "Menuiserie", "materiau": "Fenêtres PVC double vitrage 4/16/4 argon", "descriptif": "Remplacement des menuiseries extérieures par des fenêtres PVC double vitrage 4/16/4 argon, Uw ≤ 1,3 W/m².K, avec pose selon les règles de l'art (appuis, rejingots, étanchéité à l'air)."}, {"id": "d3_18", "poste": "Menuiseries", "typePoste": "Menuiserie", "materiau": "Fenêtres bois ou aluminium à rupture de pont thermique, double vitrage renforcé", "descriptif": "Remplacement des menuiseries par châssis bois ou aluminium à rupture de pont thermique, double vitrage à isolation renforcée (Uw ≤ 1,3 W/m².K, voire triple vitrage Uw ≤ 0,8)."}, {"id": "d3_19", "poste": "Menuiseries", "typePoste": "Menuiserie", "materiau": "Triple vitrage (Uw ≤ 0,8)", "descriptif": "Menuiseries à triple vitrage (Uw ≤ 0,8 W/m².K) en remplacement des simple/double vitrage existants, adapté aux façades nord et aux zones très froides."}, {"id": "d3_20", "poste": "Menuiseries", "typePoste": "Menuiserie", "materiau": "Porte d'entrée isolante", "descriptif": "Remplacement de la porte d'entrée par un bloc-porte isolant (Ud ≤ 1,5 W/m².K) avec seuil isolé et joint périphérique."}, {"id": "d3_21", "poste": "Menuiseries", "typePoste": "Menuiserie", "materiau": "Volets roulants isolants + coffre isolé", "descriptif": "Pose de volets roulants aluminium isolés (lames avec mousse) avec isolation du coffre existant, complément des menuiseries pour le confort d'été et l'isolation nocturne."}, {"id": "d3_22", "poste": "Menuiseries", "typePoste": "Menuiserie", "materiau": "Protections solaires (stores, brise-soleil, films)", "descriptif": "Mise en place de protections solaires des parois vitrées (stores extérieurs orientables, brise-soleil) pour limiter les surchauffes estivales."}, {"id": "d3_23", "poste": "Ventilation", "typePoste": "Ventilation", "materiau": "VMC simple flux hygroréglable B", "descriptif": "Installation d'une VMC simple flux hygroréglable de type B : entrées d'air hygroréglables + bouches d'extraction hygroréglables, moteur basse consommation, conforme à la réglementation en vigueur."}, {"id": "d3_24", "poste": "Ventilation", "typePoste": "Ventilation", "materiau": "VMC double flux à haut rendement", "descriptif": "Installation d'une VMC double flux à haut rendement (≥ 85 %) avec échangeur de chaleur, récupération des calories de l'air extrait, débits conformes au logement."}, {"id": "d3_25", "poste": "Ventilation", "typePoste": "Ventilation", "materiau": "VMC simple flux autoréglable + entrées d'air", "descriptif": "Remplacement de la ventilation existante par une VMC simple flux autoréglable avec entrées d'air neuf en menuiseries ou façades, assurant le renouvellement d'air réglementaire."}, {"id": "d3_26", "poste": "Ventilation", "typePoste": "Ventilation", "materiau": "Traitement de l'étanchéité à l'air", "descriptif": "Travaux d'étanchéité à l'air : traitement des pénétrations (gaines, conduits, coffres), membranes et enduits d'étanchéité, mesure de perméabilité Q4Pa-surf visée < 0,6 m³/h.m² en BBC."}, {"id": "d3_27", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Pompe à chaleur air/eau", "descriptif": "Remplacement de la chaudière par une pompe à chaleur air/eau haute température (COP ≥ 3, ETAS ≥ 111-126 % selon régime), dimensionnée sur les déperditions après isolation, avec régulation par loi d'eau."}, {"id": "d3_28", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Pompe à chaleur air/air (climatisation réversible)", "descriptif": "Installation d'une PAC air/air multisplit (climatisation réversible) en remplacement du chauffage électrique direct, COP ≥ 3, émetteurs muraux dans les pièces de vie."}, {"id": "d3_29", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Pompe à chaleur géothermique (sol/eau)", "descriptif": "Installation d'une PAC géothermique sol/eau avec capteurs horizontaux ou sondes verticales, COP ≥ 4, émetteurs basse température (plancher chauffant ou radiateurs BT)."}, {"id": "d3_30", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Chaudière gaz à condensation", "descriptif": "Remplacement par une chaudière gaz à condensation (ETAS ≥ 92-94 %), régulation par sonde extérieure, émetteurs compatibles basse température."}, {"id": "d3_31", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Chaudière bois bûches / granulés (biomasse)", "descriptif": "Installation d'une chaudière biomasse (bûches ou granulés) à haut rendement (ETAS ≥ 79-90 %), avec silo ou bûcher, en remplacement d'une chaudière fioul/gaz."}, {"id": "d3_32", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Poêle à granulés / insert bois", "descriptif": "Pose d'un poêle à granulés (ou insert bois) en appoint ou en chauffage principal d'une pièce de vie, rendement ≥ 85 %, avec conduit de fumée conforme."}, {"id": "d3_33", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Émetteurs basse température + régulation", "descriptif": "Remplacement des émetteurs haute température par des radiateurs basse température ou plancher chauffant, avec robinets thermostatiques (CA ≤ 0,3 K) et équilibrage des réseaux."}, {"id": "d3_34", "poste": "Chauffage", "typePoste": "Chauffage", "materiau": "Régulation et calorifugeage des réseaux", "descriptif": "Mise en place d'une régulation centrale (sonde extérieure, loi d'eau), calorifugeage des réseaux hydrauliques en volume non chauffé (classe 4 min), dépose de la cuve fioul et abandon de citerne."}, {"id": "d3_35", "poste": "ECS", "typePoste": "ECS", "materiau": "Chauffe-eau thermodynamique (CET)", "descriptif": "Remplacement du ballon électrique par un chauffe-eau thermodynamique sur air ambiant/extrait, COP ≥ 2,5-3, capacité adaptée au foyer."}, {"id": "d3_36", "poste": "ECS", "typePoste": "ECS", "materiau": "Chauffe-eau solaire individuel (CESI)", "descriptif": "Installation d'un chauffe-eau solaire individuel : capteurs solaires en toiture (2-4 m²), ballon solaire avec appoint (électrique ou chaudière), couverture ≥ 50 % des besoins d'ECS."}, {"id": "d3_37", "poste": "ECS", "typePoste": "ECS", "materiau": "Ballon électrique performant / régulation", "descriptif": "Remplacement du chauffe-eau électrique ancien par un ballon performant (classe A) avec régulation et programmation, ou production d'ECS liée à la chaudière/PAC."}, {"id": "d3_38", "poste": "Photovoltaïque", "typePoste": "Travaux divers", "materiau": "Panneaux photovoltaïques en toiture", "descriptif": "Installation de panneaux photovoltaïques en surimposition ou intégration de toiture (2-6 kWc), onduleur ou micro-onduleurs, raccordement au tableau électrique en autoconsommation."}, {"id": "d3_39", "poste": "Travaux induits", "typePoste": "Travaux divers", "materiau": "Reprises après ITI (électricité, plomberie, plâtrerie, peintures)", "descriptif": "Travaux induits par l'isolation par l'intérieur : déplacement des réseaux électriques et plomberie, reprise des appuis/lintaux/tableaux, lambris/faux-plafond/placo pour tenir l'isolant, peintures et revêtements de sol."}, {"id": "d3_40", "poste": "Travaux induits", "typePoste": "Travaux divers", "materiau": "Ravalement de façade après ITE", "descriptif": "Travaux induits par l'ITE : ravalement de façade, bardage des murs, reprise des appuis de fenêtre, corniches et évacuations d'eaux pluviales."}, {"id": "d3_41", "poste": "Travaux induits", "typePoste": "Travaux divers", "materiau": "Étanchéité de toiture et points singuliers", "descriptif": "Travaux induits sur toiture : remplacement des tuiles/ardoises nécessaires à l'étanchéité lors de l'isolation, réfection des points singuliers (souches, fenêtres de toit), réfection totale d'étanchéité des toitures-terrasses."}, {"id": "d3_42", "poste": "Travaux induits", "typePoste": "Travaux divers", "materiau": "Dépose équipements + génie civil + local technique", "descriptif": "Travaux induits sur les équipements : dépose et mise en décharge des chaudières/cuves (abandon de cuve fioul), socles et carottage, adaptation du local technique, modification de toiture liée au nouvel équipement."}];
 let descriptifs3cl = JSON.parse(__store.getItem('renov_descriptifs_3cl')) || JSON.parse(JSON.stringify(DEFAULT_DESCRIPTIFS_3CL));
-function descriptifs3clCommit() {
-    if (!Array.isArray(descriptifs3cl)) descriptifs3cl = [];
-    descriptifs3cl.forEach((it, i) => {
-        if (!it || typeof it !== 'object') return;
-        if (!it.id) it.id = 'd3_' + Date.now() + '_' + i;
-        if (!(parseInt(it.usage, 10) > 0)) it.usage = i + 1;
-        ['poste', 'typePoste', 'materiau', 'descriptif'].forEach(k => { if (typeof it[k] !== 'string') it[k] = ''; });
-    });
-    saveLocalState();
-    renderDescriptifs3clBDDManager();
-}
-function renderDescriptifs3clBDDManager() {
-    const container = document.getElementById('bdd-descriptifs-3cl-container');
-    if (!container) return;
-    if (!Array.isArray(descriptifs3cl)) descriptifs3cl = [];
-    const typeSet = {};
-    typesPosteList().forEach(t => { if (t && t.type) typeSet[t.type] = true; });
-    descriptifs3cl.forEach(it => { if (it && it.typePoste) typeSet[it.typePoste] = true; });
-    const typeOpts = sel => Object.keys(typeSet).sort().map(t => '<option value="' + escapeHtml(t) + '"' + (t === sel ? ' selected' : '') + '>' + escapeHtml(t) + '</option>').join('');
-    const posteOpts = sel => D3_POSTES.map(p => '<option value="' + escapeHtml(p) + '"' + (p === sel ? ' selected' : '') + '>' + escapeHtml(p) + '</option>').join('');
-    let html = '<div style="margin-bottom:6px; font-size:0.78rem; color:#64748b;">📋 ' + descriptifs3cl.length + ' descriptif(s) · BDD des descriptifs de travaux édités en audit / DPE méthode 3CL</div>';
-    html += '<div style="overflow-x:auto;"><table class="finance-table"><thead><tr>'
-        + '<th style="width:56px;">Ordre</th><th style="width:170px;">Poste de rénovation</th><th style="width:190px;">Type de poste 3CL (BDD8)</th><th style="width:230px;">Matériau / technique</th><th>Descriptif de travaux</th><th style="width:6%; text-align:center;">Suppr.</th>'
-        + '</tr></thead><tbody>';
-    descriptifs3cl.forEach((it, idx) => {
-        html += '<tr>'
-            + '<td style="white-space:nowrap;"><button type="button" class="btn btn-secondary" style="padding:1px 7px; font-size:0.72rem;" onclick="moveDescriptif3clItem(' + idx + ', ' + (idx - 1) + ')"' + (idx === 0 ? ' disabled' : '') + '>▲</button> <button type="button" class="btn btn-secondary" style="padding:1px 7px; font-size:0.72rem;" onclick="moveDescriptif3clItem(' + idx + ', ' + (idx + 1) + ')"' + (idx === descriptifs3cl.length - 1 ? ' disabled' : '') + '>▼</button></td>'
-            + '<td><select class="form-control" onchange="updateDescriptif3clItem(' + idx + ', ' + "'poste'" + ', this.value)">' + posteOpts(it.poste) + '</select></td>'
-            + '<td><select class="form-control" onchange="updateDescriptif3clItem(' + idx + ', ' + "'typePoste'" + ', this.value)">' + typeOpts(it.typePoste) + '</select></td>'
-            + '<td><input type="text" class="form-control" value="' + escapeHtml(it.materiau || '') + '" placeholder="Matériau / technique…" onchange="updateDescriptif3clItem(' + idx + ', ' + "'materiau'" + ', this.value)"></td>'
-            + '<td><input type="text" class="form-control" value="' + escapeHtml(it.descriptif || '') + '" placeholder="Descriptif de travaux (édition audit / DPE 3CL)…" onchange="updateDescriptif3clItem(' + idx + ', ' + "'descriptif'" + ', this.value)"></td>'
-            + '<td style="text-align:center;"><button type="button" class="btn btn-danger" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteDescriptif3clItem(' + idx + ')">🗑️</button></td>'
-            + '</tr>';
-    });
-    html += '</tbody></table></div>';
-    html += '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0;">'
-        + '<div><label style="font-size:0.7rem;">Poste</label><select id="new_d3_poste" class="form-control" style="width:170px;">' + posteOpts('Murs') + '</select></div>'
-        + '<div><label style="font-size:0.7rem;">Type de poste 3CL</label><select id="new_d3_type" class="form-control" style="width:190px;">' + typeOpts('') + '</select></div>'
-        + '<div style="flex:1; min-width:200px;"><label style="font-size:0.7rem;">Matériau / technique</label><input type="text" id="new_d3_mat" class="form-control" placeholder="ex: Laine de verre 12 cm ITI…"></div>'
-        + '<div style="flex:2; min-width:260px;"><label style="font-size:0.7rem;">Descriptif de travaux</label><input type="text" id="new_d3_desc" class="form-control" placeholder="Descriptif complet (R visé, technique, détails)…"></div>'
-        + '<button class="btn btn-success" onclick="addDescriptif3clItem()">+ Ajouter</button></div>';
-    container.innerHTML = html;
-}
-function addDescriptif3clItem() {
-    const posteEl = document.getElementById('new_d3_poste');
-    const typeEl = document.getElementById('new_d3_type');
-    const matEl = document.getElementById('new_d3_mat');
-    const descEl = document.getElementById('new_d3_desc');
-    const poste = posteEl ? posteEl.value : 'Murs';
-    const typePoste = typeEl ? typeEl.value : '';
-    const materiau = (matEl && matEl.value ? matEl.value : '').trim();
-    const descriptif = (descEl && descEl.value ? descEl.value : '').trim();
-    if (!materiau && !descriptif) { showToast('⚠️ Saisissez un matériau/technique ou un descriptif.'); return; }
-    descriptifs3cl.push({ id: 'd3_' + Date.now(), poste: poste, typePoste: typePoste, materiau: materiau, descriptif: descriptif, usage: descriptifs3cl.length + 1 });
-    descriptifs3clCommit();
-    showToast('✅ Descriptif de travaux 3CL ajouté !');
-}
-function updateDescriptif3clItem(idx, field, val) {
-    const it = descriptifs3cl[idx];
-    if (!it) return;
-    it[field] = val;
-    descriptifs3clCommit();
-}
-function deleteDescriptif3clItem(idx) {
-    descriptifs3cl.splice(idx, 1);
-    descriptifs3clCommit();
-}
-function moveDescriptif3clItem(from, to) {
-    if (!Array.isArray(descriptifs3cl) || from === to || from < 0 || from >= descriptifs3cl.length || to < 0 || to >= descriptifs3cl.length) return;
-    const moved = descriptifs3cl.splice(from, 1)[0];
-    descriptifs3cl.splice(to, 0, moved);
-    descriptifs3clCommit();
-}
-function exportDescriptifs3clExcel() {
-    if (typeof XLSX === 'undefined') return;
-    const rows = (descriptifs3cl || []).map(d => ({ ID: d.id, Usage: d.usage || '', Poste: d.poste || '', TypePoste3CL: d.typePoste || '', MateriauTechnique: d.materiau || '', DescriptifTravaux: d.descriptif || '' }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'BDD_Descriptifs_3CL');
-    XLSX.writeFile(wb, 'BDD_Descriptifs_3CL.xlsx');
-}
-function triggerImportDescriptifs3clExcel() {
-    const inp = document.getElementById('excelDescriptifs3clInputFile');
-    if (inp) inp.click();
-}
-function importDescriptifs3clExcel(event) {
-    const file = event.target.files[0];
-    if (!file || typeof XLSX === 'undefined') return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        try {
-            const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
-            const arr = [];
-            rows.forEach((r, idx) => {
-                const descriptif = (r.DescriptifTravaux || r.Descriptif || '').toString().trim();
-                const materiau = (r.MateriauTechnique || r.Materiau || '').toString().trim();
-                if (!descriptif && !materiau) return;
-                arr.push({ id: (r.ID || ('d3_' + Date.now() + '_' + idx)).toString(), poste: (r.Poste || '').toString().trim(), typePoste: (r.TypePoste3CL || r.TypePoste || '').toString().trim(), materiau: materiau, descriptif: descriptif, usage: parseInt(r.Usage, 10) || (idx + 1) });
-            });
-            if (arr.length > 0) {
-                descriptifs3cl = arr;
-                descriptifs3clCommit();
-                showToast('✅ BDD Descriptifs travaux 3CL importée avec succès !');
-            } else {
-                showToast('⚠️ Aucune donnée reconnue dans le fichier Excel.');
-            }
-        } catch (err) { showToast('❌ Erreur lors de l’import Excel'); }
-        event.target.value = '';
-    };
-    reader.readAsArrayBuffer(file);
-}
-
 let typesPosteBdd = JSON.parse(__store.getItem('renov_types_poste_bdd')) || JSON.parse(JSON.stringify(DEFAULT_TYPES_POSTE_BDD));
 
 function ensureTypesPosteUsage() {
     if (!Array.isArray(typesPosteBdd)) typesPosteBdd = [];
-    // « Combles & rampants » supprimé de la BDD8/BDD6 : les combles sont couverts par « Combles perdus » + « Rampants de toiture »
+    // « Combles & rampants » supprimé de la BDD6/BDD6 : les combles sont couverts par « Combles perdus » + « Rampants de toiture »
     typesPosteBdd = typesPosteBdd.filter(t => t && t.id !== 'tp_12' && t.type !== 'Combles & rampants' && t.nom !== 'Combles & rampants');
     typesPosteBdd.forEach((it, i) => {
         if (!it || typeof it !== 'object') return;
@@ -3506,12 +3378,12 @@ function perfCiblesFor3cl(cat, item) {
 
 function perfCibleFor3cl(cat, item) { return perfCiblesFor3cl(cat, item).join(' · '); }
 
-/* Objectifs de performance d’un TYPE de la BDD6 (types de poste BDD8), sans élément précis */
+/* Objectifs de performance d’un TYPE de la BDD6 (types de poste BDD6), sans élément précis */
 function perfCiblesForType3cl(tp) {
     return []; // conseils de performances à atteindre supprimés
 }
 
-/* Intitulé d'un poste dans le rapport : le(s) type(s) BDD8 du poste (ex. « Combles perdus · Rampants de toiture »), sinon le titre du poste */
+/* Intitulé d'un poste dans le rapport : le(s) type(s) BDD6 du poste (ex. « Combles perdus · Rampants de toiture »), sinon le titre du poste */
 function posteTypeLabel(posteId) {
     const t = typesPosteList().filter(x => x.posteId === posteId).map(x => x.nom || x.type).join(' · ');
     return t || ((db[posteId] || {}).title || posteId);
@@ -3756,8 +3628,8 @@ function posteTypeFor(posteId) {
 let constatsBdd = JSON.parse(__store.getItem('renov_constats_bdd')) || JSON.parse(JSON.stringify(DEFAULT_CONSTATS_BDD));
 let precosBdd = JSON.parse(__store.getItem('renov_precos_bdd')) || JSON.parse(JSON.stringify(DEFAULT_PRECOS_BDD));
 
-/* Descriptifs de travaux (BDD10 « Descriptifs travaux 3CL ») associés à un type de poste BDD8 :
-   les BDD1/BDD2 ne stockent plus leurs propres descriptifs, ils proviennent de la BDD10. */
+/* Descriptifs de travaux 3CL associés à un type de poste BDD6 :
+   les BDD1/BDD2 ne stockent plus leurs propres descriptifs, ils proviennent des descriptifs travaux 3CL. */
 function descriptifs3clForType(typeParoi) {
     if (!typeParoi || !Array.isArray(descriptifs3cl)) return [];
     return descriptifs3cl.filter(d => d && d.typePoste === typeParoi && (d.descriptif || '').trim()).map(d => d.descriptif.trim());
@@ -4764,7 +4636,6 @@ function undoLastAction() {
         renderLocalAidsBDDManager();
         renderAdaptationBDDManager();
         renderTypesPosteBDDManager();
-        renderDescriptifs3clBDDManager();
         renderPlanTab();
         renderAnnexesTab();
         renderPDFPreview();
@@ -6006,7 +5877,6 @@ function switchTab(tabId, btnEl) {
         renderLocalAidsBDDManager();
         renderAdaptationBDDManager();
         renderTypesPosteBDDManager();
-        renderDescriptifs3clBDDManager();
     } else if (tabId === 'plan') {
         renderPlanTab();
     } else if (tabId === 'annexes') {
@@ -7331,7 +7201,7 @@ function setActiveRenoType(tpId) {
     renderPostesEditor();
 }
 
-/* Menu « Type de poste (BDD8) » de l’onglet Rénovation : un type choisi filtre les menus constats/précos ; le placeholder ouvre la BDD8 */
+/* Menu « Type de poste (BDD6) » de l’onglet Rénovation : un type choisi filtre les menus constats/précos ; le placeholder ouvre la BDD6 */
 function switchRenoPoste(pId, typeId) {
     if (!db[pId]) return;
     activeRenoPosteId = pId;
@@ -7360,14 +7230,13 @@ function posteRenoLabel(pId) {
     return noms.length ? noms.join(' · ') : ((db[pId] || {}).title || pId);
 }
 
-/* Ouvre l’onglet BDD sur le sous-onglet Types de poste (BDD8), avec la ligne du type surlignée */
+/* Ouvre l’onglet BDD sur le sous-onglet Types de poste (BDD6), avec la ligne du type surlignée */
 function openBdd8Type(tpId) {
     const sel = document.getElementById('reno-bdd8-select');
     if (sel) sel.value = '';
     switchTab('bdd', Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').indexOf("'bdd'") >= 0));
     switchBddSubTab('types_poste', document.querySelectorAll('.bdd-subtab-btn')[5]);
     renderTypesPosteBDDManager();
-        renderDescriptifs3clBDDManager();
     if (tpId) {
         const idx = typesPosteBdd.findIndex(t => t.id === tpId);
         const row = document.querySelectorAll('#bdd-types-poste-container tr.bdd-row')[idx];
@@ -7414,7 +7283,7 @@ function renderPostesEditor() {
     });
     selectorBar.innerHTML = `
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-            <span style="font-size:0.82rem; color:#64748b;">Les onglets du classeur à gauche sont les types de poste de la BDD8 (ex. Combles perdus / Rampants de toiture).</span>
+            <span style="font-size:0.82rem; color:#64748b;">Les onglets du classeur à gauche sont les types de poste de la BDD6 (ex. Combles perdus / Rampants de toiture).</span>
 
         </div>
     `;
@@ -7424,7 +7293,7 @@ function renderPostesEditor() {
     classeur.className = 'classeur';
     const nav = document.createElement('div');
     nav.className = 'classeur-nav';
-    // Onglets du classeur = les types de poste de la BDD8 (les postes techniques ne sont plus listés tels quels)
+    // Onglets du classeur = les types de poste de la BDD6 (les postes techniques ne sont plus listés tels quels)
     nav.innerHTML = typesPosteList().map(t => {
         const pId = t.posteId;
         const badge = posteBadge[pId] ? `<span class="classeur-tab-badge">${escapeHtml(posteBadge[pId])}</span>` : '';
@@ -9393,7 +9262,7 @@ function biblio3clState() {
     return biblio3cl;
 }
 
-/* Lien BDD8 : chaque élément de la BDD6 est rattaché à un type de poste de la BDD8 (it.tpId) */
+/* Lien BDD6 : chaque élément de la BDD6 est rattaché à un type de poste de la BDD6 (it.tpId) */
 function tpOf3clItem(cat, item) {
     if (item && item.tpId) { const e = typesPosteList().find(t => t.id === item.tpId); if (e) return e; }
     const catOf = cat === 'parois' ? 'parois' : (cat === 'menuiseries' ? 'menuiseries' : 'systemes');
@@ -9422,7 +9291,6 @@ function typesPosteCommit() {
     ensureTypesPosteUsage();
     saveLocalState();
     renderTypesPosteBDDManager();
-        renderDescriptifs3clBDDManager();
     renderConstatsBDDManager();
     renderPrecosBDDManager();
     renderPostesEditor();
@@ -9520,7 +9388,6 @@ function moveTypesPosteBddItem(from, to) {
     typesPosteBdd.splice(to, 0, moved);
     saveLocalState();
     renderTypesPosteBDDManager();
-        renderDescriptifs3clBDDManager();
 }
 
 function exportTypesPosteExcel() {
@@ -9643,7 +9510,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
     const dragKey = kind === 'constats' ? '__constats__' : '__precos__';
     let html = `
         <div style="margin-bottom:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.78rem; color:#64748b;">
-            <span>⠿ Glissez une ligne pour la déplacer · chaque ligne est rattachée à un <strong>type de poste BDD8</strong> (combles perdus, rampants : combles perdus, rampants, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS…)</span>
+            <span>⠿ Glissez une ligne pour la déplacer · chaque ligne est rattachée à un <strong>type de poste BDD6</strong> (combles perdus, rampants : combles perdus, rampants, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS…)</span>
         </div>
         <div style="overflow-x:auto;">
             <table class="finance-table">
@@ -9651,8 +9518,8 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                     <tr>
                         <th style="width:28px;">⠿</th>
                         <th style="width:38%;">Désignation</th>
-                        <th style="width:170px;">Type de poste (BDD8)</th>
-                        <th>Descriptif de travaux (BDD10)</th>
+                        <th style="width:170px;">Type de poste (BDD6)</th>
+                        <th>Descriptif de travaux (3CL)</th>
                         ${withCosts ? '<th style="width:80px;">Quantité</th><th style="width:110px;">Coût unit. (€ TTC)</th>' : ''}
                         <th style="width:6%; text-align:center;">Suppr.</th>
                     </tr>
@@ -9666,7 +9533,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                             <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
                             <td><textarea class="form-control" rows="2" style="padding:4px 6px; font-weight:600; width:100%; min-width:340px; resize:vertical;" placeholder="Désignation…"
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'designation', this.value)">${escapeHtml(it.designation || '')}</textarea></td>
-                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de poste (BDD8)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
+                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de poste (BDD6)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
                             <td style="font-size:0.78rem; color:#475569;">${escapeHtml(descriptifs3clForType(it.typeParoi).join(' • '))}</td>
                             ${withCosts ? `
                             <td><input type="number" class="form-control" style="width:76px; padding:4px 6px;" min="0" step="0.5" value="${it.quantite != null ? it.quantite : 1}"
@@ -9681,7 +9548,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
         </div>
         <div class="brique-item" style="margin-top:8px; flex-wrap:wrap; background:#f0fdf4; border:1px dashed #86efac; border-radius:6px; padding:8px;">
             <textarea id="new_${kind}_designation" class="form-control" rows="2" style="min-width:340px; flex:1; resize:vertical;" placeholder="Désignation…"></textarea>
-            <select id="new_${kind}_type" class="form-control" style="width:200px;" title="Type de poste (BDD8)">${typeParoiOptions('Travaux divers')}</select>
+            <select id="new_${kind}_type" class="form-control" style="width:200px;" title="Type de poste (BDD6)">${typeParoiOptions('Travaux divers')}</select>
             ${withCosts ? `
             <input type="number" id="new_${kind}_qty" class="form-control" style="width:76px;" min="0" step="0.5" value="1" placeholder="Qté">
             <input type="number" id="new_${kind}_cost" class="form-control" style="width:100px;" min="0" step="1" value="0" placeholder="€ TTC">` : ''}
@@ -11836,7 +11703,7 @@ function renderPDFPreview() {
             const hasCustomPreco = !!(state.customPreco && state.customPreco.trim() !== '');
             if (!descsAll.length && !precoKeysAll.length && !hasPhotos && !hasCustomDesc && !hasCustomPreco) return;
 
-            // Un bloc du rapport par type BDD8 du poste : le titre du bloc est l'intitulé du type
+            // Un bloc du rapport par type BDD6 du poste : le titre du bloc est l'intitulé du type
             // (ex. « Combles perdus », « Rampants de toiture ») — jamais une liste de types
             const posteTypes = typesPosteList().filter(t => t.posteId === posteId);
             const fallbackType = posteTypes.length ? posteTypes[0].type : '';
@@ -17689,7 +17556,6 @@ window.addEventListener('DOMContentLoaded', () => {
     renderLocalAidsBDDManager();
     renderAdaptationBDDManager();
     renderTypesPosteBDDManager();
-        renderDescriptifs3clBDDManager();
     renderFichesAdemeBDD();
     renderPlanTab();
     renderProjetsManager();
