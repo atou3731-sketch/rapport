@@ -2311,11 +2311,8 @@
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('adaptation', this)">
                 ♿ 5. Travaux MaPrimeAdapt'
             </button>
-                                    <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('types_poste', this)">
-                🔗 6. Types de poste (BDD6 — lien postes ↔ BDD1/2)
-            </button>
-            <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('fiches_ademe', this)">
-                📑 7. Fiches CEE ADEME (BAR)
+                                                <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('fiches_ademe', this)">
+                📑 6. Fiches CEE ADEME (BAR)
             </button>
                     </div>
 
@@ -2323,7 +2320,7 @@
         <div id="bdd-subtab-constats" class="bdd-subtab-panel active">
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:10px;" class="card-title">
-                    <h3 style="margin:0;">Constats (BDD1 — rattachés à un type de poste BDD6)</h3>
+                    <h3 style="margin:0;">Constats (BDD1 — rattachés à un type de poste)</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportBddSplitExcel('constats')" title="Exporter les constats en Excel (.xlsx)">📥 Export Excel</button>
                         <button class="btn btn-primary" onclick="triggerImportBddSplitExcel('constats')" title="Importer les constats depuis Excel (.xlsx)">📂 Import Excel</button>
@@ -2331,7 +2328,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('constats')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de poste BDD6</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation et type. ⠿ glisser-déposer pour réordonner. Cette BDD alimente les menus déroulants de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de poste</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation et type. ⠿ glisser-déposer pour réordonner. Cette BDD alimente les menus déroulants de l’onglet Rénovation.</div>
                 <div id="bdd-constats-container"></div>
             </div>
         </div>
@@ -2340,7 +2337,7 @@
         <div id="bdd-subtab-precos" class="bdd-subtab-panel">
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:10px;" class="card-title">
-                    <h3 style="margin:0;">Préconisations (BDD2 — rattachées à un type de poste BDD6)</h3>
+                    <h3 style="margin:0;">Préconisations (BDD2 — rattachées à un type de poste)</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportBddSplitExcel('precos')" title="Exporter les préconisations en Excel (.xlsx)">📥 Export Excel</button>
                         <button class="btn btn-primary" onclick="triggerImportBddSplitExcel('precos')" title="Importer les préconisations depuis Excel (.xlsx)">📂 Import Excel</button>
@@ -2348,7 +2345,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('precos')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">🛠️ Chaque préconisation est rattachée à un <strong>type de poste BDD6</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation, type, <strong>quantité</strong> et <strong>coût unitaire (€ TTC)</strong>. ⠿ glisser-déposer. Cette BDD alimente les menus déroulants et le chiffrage de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">🛠️ Chaque préconisation est rattachée à un <strong>type de poste</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation, type, <strong>quantité</strong> et <strong>coût unitaire (€ TTC)</strong>. ⠿ glisser-déposer. Cette BDD alimente les menus déroulants et le chiffrage de l’onglet Rénovation.</div>
                 <div id="bdd-precos-container"></div>
             </div>
         </div>
@@ -2424,19 +2421,6 @@
         <!-- SOUS-ONGLET 6 : MATÉRIAUX -->
         </div>
         <!-- SOUS-ONGLET 8 : TYPES DE POSTE -->
-        <div id="bdd-subtab-types_poste" class="bdd-subtab-panel">
-            <div class="card">
-                <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h3 style="margin:0;">Types de poste — lien poste technique (Rénovation) ↔ type BDD1/BDD2</h3>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-info" onclick="exportTypesPosteExcel()" title="Exporter les types de poste en Excel (.xlsx)">📥 Export Excel (.xlsx)</button>
-                        <button class="btn btn-primary" onclick="triggerImportTypesPosteExcel()" title="Importer les types de poste depuis Excel (.xlsx)">📂 Import Excel (.xlsx)</button>
-                        <input type="file" id="excelTypesPosteInputFile" accept=".xlsx, .xls" style="display:none;" onchange="importTypesPosteExcel(event)">
-                    </div>
-                </div>
-                <div class="bdd-help-banner">🔗 Chaque <strong>type de poste</strong> relie trois choses : le <strong>poste technique</strong> de l’onglet Rénovation (il pilote le tri des menus déroulants), le <strong>type de paroi</strong> des BDD1 &amp; BDD2 (constats / préconisations), et le <strong>type de poste BDD6</strong> (paroi · menuiserie · système : ventilation, chauffage, ECS). ⠿ glissez une ligne pour réordonner. Dans chaque ligne, le <strong>poste technique</strong>, la <strong>catégorie</strong> et le <strong>type BDD1-BDD2</strong> s’affichent avec le titre du type de poste de la ligne.</div>
-                <div id="bdd-types-poste-container"></div>
-            </div>
         </div>
 
         <!-- SOUS-ONGLET 9 : FICHES CEE ADEME -->
@@ -3170,7 +3154,6 @@ function onBddDrop(e, posteId, category, index) {
     if (posteId === '__adaptation__') moveAdaptationBddItem(from, index);
     else if (posteId === '__constats__') moveBddSplitItem('constats', from, index);
     else if (posteId === '__precos__') moveBddSplitItem('precos', from, index);
-    else if (posteId === '__types_poste__') moveTypesPosteBddItem(from, index);
     else moveBrique(posteId, category, from, index);
 }
 function onBddDragEnd(e) {
@@ -3266,7 +3249,7 @@ function ensureMateriauxBddUsage() {
 }
 ensureMateriauxBddUsage();
 
-/* --- BDD TYPES DE POSTE : lien poste technique (onglet Rénovation) <-> type de paroi (BDD1/BDD2) <-> type BDD6 --- */
+/* --- BDD TYPES DE POSTE : lien poste technique (onglet Rénovation) <-> type de paroi (BDD1/BDD2) <-> type  --- */
 const DEFAULT_TYPES_POSTE_BDD = [
     { id: "tp_01", nom: "Combles perdus", posteId: "toiture", bdd6cat: "parois", type: "Combles perdus", usage: 1 },
     { id: "tp_02", nom: "Rampants de toiture", posteId: "toiture", bdd6cat: "parois", type: "Rampants de toiture", usage: 2 },
@@ -3289,7 +3272,7 @@ let typesPosteBdd = JSON.parse(__store.getItem('renov_types_poste_bdd')) || JSON
 
 function ensureTypesPosteUsage() {
     if (!Array.isArray(typesPosteBdd)) typesPosteBdd = [];
-    // « Combles & rampants » supprimé de la BDD6/BDD6 : les combles sont couverts par « Combles perdus » + « Rampants de toiture »
+    // « Combles & rampants » supprimé de la BDD1/BDD2 : les combles sont couverts par « Combles perdus » + « Rampants de toiture »
     typesPosteBdd = typesPosteBdd.filter(t => t && t.id !== 'tp_12' && t.type !== 'Combles & rampants' && t.nom !== 'Combles & rampants');
     typesPosteBdd.forEach((it, i) => {
         if (!it || typeof it !== 'object') return;
@@ -3368,7 +3351,7 @@ const RSI_RSE_3CL = {
     "Cloison": { rsi: 0.13, rse: 0.13 }
 };
 
-/* --- Objectifs de performance conseillés par type (BDD6) : plusieurs objectifs possibles par élément,
+/* --- Objectifs de performance conseillés par type  : plusieurs objectifs possibles par élément,
        repris dans les préconisations de l’onglet Rénovation et dans la section Priorisation du rapport --- */
 const PERF_CIBLES_3CL = {};
 
@@ -3378,18 +3361,18 @@ function perfCiblesFor3cl(cat, item) {
 
 function perfCibleFor3cl(cat, item) { return perfCiblesFor3cl(cat, item).join(' · '); }
 
-/* Objectifs de performance d’un TYPE de la BDD6 (types de poste BDD6), sans élément précis */
+/* Objectifs de performance d’un TYPE de les types de poste (types de poste), sans élément précis */
 function perfCiblesForType3cl(tp) {
     return []; // conseils de performances à atteindre supprimés
 }
 
-/* Intitulé d'un poste dans le rapport : le(s) type(s) BDD6 du poste (ex. « Combles perdus · Rampants de toiture »), sinon le titre du poste */
+/* Intitulé d'un poste dans le rapport : le(s) type(s)  du poste (ex. « Combles perdus · Rampants de toiture »), sinon le titre du poste */
 function posteTypeLabel(posteId) {
     const t = typesPosteList().filter(x => x.posteId === posteId).map(x => x.nom || x.type).join(' · ');
     return t || ((db[posteId] || {}).title || posteId);
 }
 
-/* Conseils des performances à atteindre d'un poste (onglet Rénovation) : surcharge propre au poste, sinon ceux du type (BDD6) */
+/* Conseils des performances à atteindre d'un poste (onglet Rénovation) : surcharge propre au poste, sinon ceux du type  */
 function perfCiblesForPoste(posteId, activeType) {
     return []; // conseils de performances à atteindre supprimés
 }
@@ -3490,7 +3473,7 @@ const DEFAULT_BIBLIO_3CL = {
     });
 })();
 
-/* --- Solutions existantes et reconnues supplémentaires pour la bibliothèque 3CL (BDD6) --- */
+/* --- Solutions existantes et reconnues supplémentaires pour la bibliothèque 3CL  --- */
 (function enrichDefaultBiblio3clSolutions() {
     if (typeof DEFAULT_BIBLIO_3CL !== 'object' || !DEFAULT_BIBLIO_3CL) return;
     const addParoi = (id, nom, typeParoi, theme, usage, couches) => {
@@ -3590,7 +3573,7 @@ function ensureBiblio3clUsage() {
 }
 ensureBiblio3clUsage();
 
-/* --- BDD dissociées : Constats & Préconisations (base = éléments de la BDD6 : parois, menuiseries, ventilation, chauffage, ECS) --- */
+/* --- BDD dissociées : Constats & Préconisations (base = éléments de les types de poste : parois, menuiseries, ventilation, chauffage, ECS) --- */
 function matchParoiIdForText(t) {
     const s = (t || '').toLowerCase();
     if (/tuffeau|pierre de|avant 1948|pis\b|bauge|torchis|colombage|troglodytique/.test(s)) return 'par_1';
@@ -3661,7 +3644,7 @@ function mergeDescriptifs3clIntoPrecosBdd() {
 }
 mergeDescriptifs3clIntoPrecosBdd();
 
-/* Descriptifs de travaux 3CL associés à un type de poste BDD6 :
+/* Descriptifs de travaux 3CL associés à un type de poste :
    les BDD1/BDD2 ne stockent plus leurs propres descriptifs, ils proviennent des descriptifs travaux 3CL. */
 function descriptifs3clForType(typeParoi) {
     if (!typeParoi || !Array.isArray(descriptifs3cl)) return [];
@@ -3711,7 +3694,7 @@ function bddItemKey(item) {
 }
 
 
-/* --- Enrichissement BDD7 / BDD6 / BDD1 / BDD2 : âge du bâti, types de construction, matériaux --- */
+/* --- Enrichissement BDD7 /  / BDD1 / BDD2 : âge du bâti, types de construction, matériaux --- */
 (function enrichBddsByEra() {
     const addMat = (id, designation, types) => {
         if (!Array.isArray(materiauxBdd)) return;
@@ -4668,7 +4651,6 @@ function undoLastAction() {
         renderFinanceBDDManager();
         renderLocalAidsBDDManager();
         renderAdaptationBDDManager();
-        renderTypesPosteBDDManager();
         renderPlanTab();
         renderAnnexesTab();
         renderPDFPreview();
@@ -5909,7 +5891,6 @@ function switchTab(tabId, btnEl) {
         renderFinanceBDDManager();
         renderLocalAidsBDDManager();
         renderAdaptationBDDManager();
-        renderTypesPosteBDDManager();
     } else if (tabId === 'plan') {
         renderPlanTab();
     } else if (tabId === 'annexes') {
@@ -7234,7 +7215,7 @@ function setActiveRenoType(tpId) {
     renderPostesEditor();
 }
 
-/* Menu « Type de poste (BDD6) » de l’onglet Rénovation : un type choisi filtre les menus constats/précos ; le placeholder ouvre la BDD6 */
+/* Menu « Type de poste » de l’onglet Rénovation : un type choisi filtre les menus constats/précos ; le placeholder ouvre les types de poste */
 function switchRenoPoste(pId, typeId) {
     if (!db[pId]) return;
     activeRenoPosteId = pId;
@@ -7249,7 +7230,6 @@ function switchRenoPoste(pId, typeId) {
 }
 
 function onRenoTypePosteChange(tpId) {
-    if (!tpId) { openBdd8Type(''); return; }
     setActiveRenoType(tpId);
 }
 
@@ -7263,25 +7243,7 @@ function posteRenoLabel(pId) {
     return noms.length ? noms.join(' · ') : ((db[pId] || {}).title || pId);
 }
 
-/* Ouvre l’onglet BDD sur le sous-onglet Types de poste (BDD6), avec la ligne du type surlignée */
-function openBdd8Type(tpId) {
-    const sel = document.getElementById('reno-bdd8-select');
-    if (sel) sel.value = '';
-    switchTab('bdd', Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').indexOf("'bdd'") >= 0));
-    switchBddSubTab('types_poste', document.querySelectorAll('.bdd-subtab-btn')[5]);
-    renderTypesPosteBDDManager();
-    if (tpId) {
-        const idx = typesPosteBdd.findIndex(t => t.id === tpId);
-        const row = document.querySelectorAll('#bdd-types-poste-container tr.bdd-row')[idx];
-        if (row) {
-            row.style.background = '#eef2ff';
-            row.setAttribute('data-flash', '1');
-            if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' });
-            setTimeout(() => { row.style.background = ''; row.removeAttribute('data-flash'); }, 2200);
-        }
-    }
-}
-
+/* Ouvre l’onglet BDD sur le sous-onglet Types de poste , avec la ligne du type surlignée */
 function renderPostesEditor() {
     const container = document.getElementById('postes-editor-container');
     if (!container) return;
@@ -7316,7 +7278,7 @@ function renderPostesEditor() {
     });
     selectorBar.innerHTML = `
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-            <span style="font-size:0.82rem; color:#64748b;">Les onglets du classeur à gauche sont les types de poste de la BDD6 (ex. Combles perdus / Rampants de toiture).</span>
+            <span style="font-size:0.82rem; color:#64748b;">Les onglets du classeur à gauche sont les types de poste (ex. Combles perdus / Rampants de toiture).</span>
 
         </div>
     `;
@@ -7326,7 +7288,7 @@ function renderPostesEditor() {
     classeur.className = 'classeur';
     const nav = document.createElement('div');
     nav.className = 'classeur-nav';
-    // Onglets du classeur = les types de poste de la BDD6 (les postes techniques ne sont plus listés tels quels)
+    // Onglets du classeur = les types de poste (les postes techniques ne sont plus listés tels quels)
     nav.innerHTML = typesPosteList().map(t => {
         const pId = t.posteId;
         const badge = posteBadge[pId] ? `<span class="classeur-tab-badge">${escapeHtml(posteBadge[pId])}</span>` : '';
@@ -7382,6 +7344,7 @@ function renderPostesEditor() {
         const arr = (db[pId] && db[pId][category]) || [];
         return idxs.filter(idx => {
             const tp = ((splitByKey[keyPrefix + arr[idx]] || {}).typeParoi || '');
+            if (pId === posteId && activeRenoType) return tp === activeRenoType;
             return !tp || types.includes(tp);
         });
     };
@@ -7495,10 +7458,10 @@ function renderPostesEditor() {
                 <label style="margin:0; font-size:0.8rem; color:#1b4f72; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
                     <input type="checkbox" ${state.perfInPdf !== false ? 'checked' : ''} onchange="updatePostePerfInPdf('${posteId}', this.checked)"> Intégrer au rapport PDF
                 </label>
-                ${perfOverride ? `<button type="button" class="btn btn-danger" style="padding:2px 8px; font-size:0.72rem;" onclick="deletePostePerfCibles('${posteId}')" title="Supprimer ce champ pour ce type — les conseils restent enregistrés sous le type (BDD6)">🗑️ Supprimer pour ce type</button>` : ''}
+                ${perfOverride ? `<button type="button" class="btn btn-danger" style="padding:2px 8px; font-size:0.72rem;" onclick="deletePostePerfCibles('${posteId}')" title="Supprimer ce champ pour ce type — les conseils restent enregistrés sous le type ">🗑️ Supprimer pour ce type</button>` : ''}
             </div>
-            <textarea class="form-control" rows="3" style="margin-top:5px; font-size:0.8rem; background:#fff;" placeholder="Un conseil par ligne… (vide = conseils du type BDD6)" oninput="updatePostePerfCibles('${posteId}', this.value)">${escapeHtml(objsPoste.join('\n'))}</textarea>
-            ${!perfOverride && objsPoste.length ? '<div style="font-size:0.72rem; color:#64748b; margin-top:3px;">Repris du type (BDD6) — modifiez ici pour personnaliser ce poste uniquement.</div>' : ''}
+            <textarea class="form-control" rows="3" style="margin-top:5px; font-size:0.8rem; background:#fff;" placeholder="Un conseil par ligne… (vide = conseils du type )" oninput="updatePostePerfCibles('${posteId}', this.value)">${escapeHtml(objsPoste.join('\n'))}</textarea>
+            ${!perfOverride && objsPoste.length ? '<div style="font-size:0.72rem; color:#64748b; margin-top:3px;">Repris du type  — modifiez ici pour personnaliser ce poste uniquement.</div>' : ''}
         </div>` : ''}
         <div class="reno-dropdown-picker">
             <select id="select_preco_${posteId}">
@@ -7865,7 +7828,7 @@ function updateCustomText(posteId, field, value) {
     saveLocalState();
 }
 
-/* Conseils des performances à atteindre d'un poste (onglet Rénovation) : surcharge propre au poste, sinon repris du type (BDD6) */
+/* Conseils des performances à atteindre d'un poste (onglet Rénovation) : surcharge propre au poste, sinon repris du type  */
 function updatePostePerfCibles(posteId, val) {
     const st = currentReport.postes[posteId];
     if (!st) return;
@@ -7886,7 +7849,7 @@ function deletePostePerfCibles(posteId) {
     saveLocalState();
     renderPostesEditor();
     renderPDFPreview();
-    showToast('🗑️ Conseils supprimés de ce poste — ceux du type restent enregistrés dans la BDD6');
+    showToast('🗑️ Conseils supprimés de ce poste — ceux du type restent enregistrés dans les types de poste');
 }
 function updatePostePerfInPdf(posteId, checked) {
     const st = currentReport.postes[posteId];
@@ -7973,7 +7936,7 @@ function renderPriorityBuilder() {
                 <div style="margin-top: 8px;">
                     <textarea class="form-control" style="min-height:40px; font-size:0.85rem;" placeholder="Commentaire..." oninput="updatePriorityComment(${idx}, this.value)">${item.comment || ''}</textarea>
                 </div>
-                ${objsP.length ? `<div style="margin-top:6px; font-size:0.78rem; background:#eef7fc; border:1px solid #bce0fd; border-left:3px solid #3498db; border-radius:4px; padding:5px 8px; color:#1b4f72;">🎯 <strong>Conseils des performances à atteindre (BDD6) :</strong> ${escapeHtml(objsP.join(' · '))}</div>` : ''}
+                ${objsP.length ? `<div style="margin-top:6px; font-size:0.78rem; background:#eef7fc; border:1px solid #bce0fd; border-left:3px solid #3498db; border-radius:4px; padding:5px 8px; color:#1b4f72;">🎯 <strong>Conseils des performances à atteindre  :</strong> ${escapeHtml(objsP.join(' · '))}</div>` : ''}
             </div>
         `;
     });
@@ -9295,7 +9258,7 @@ function biblio3clState() {
     return biblio3cl;
 }
 
-/* Lien BDD6 : chaque élément de la BDD6 est rattaché à un type de poste de la BDD6 (it.tpId) */
+/* Lien  : chaque élément de les types de poste est rattaché à un type de poste de les types de poste (it.tpId) */
 function tpOf3clItem(cat, item) {
     if (item && item.tpId) { const e = typesPosteList().find(t => t.id === item.tpId); if (e) return e; }
     const catOf = cat === 'parois' ? 'parois' : (cat === 'menuiseries' ? 'menuiseries' : 'systemes');
@@ -9304,15 +9267,6 @@ function tpOf3clItem(cat, item) {
     if (!e) e = typesPosteEntriesOfCat(catOf)[0] || null;
     return e;
 }
-function updateTypesPostePerfCibles(tpId, val) {
-    const e = typesPosteList().find(t => t.id === tpId);
-    if (!e) return;
-    e.perfCibles = String(val || '').split('\n').map(x => x.trim()).filter(Boolean);
-    saveLocalState();
-    renderPDFPreview();
-    renderPostesEditor();
-}
-
 /* --- UI 6e BDD : Matériaux (désignation + type), alimente la bibliothèque 3CL --- */
 function materiauTypesOf(it) {
     if (it && Array.isArray(it.types) && it.types.length) return it.types;
@@ -9320,168 +9274,15 @@ function materiauTypesOf(it) {
 }
 
 /* --- BDD TYPES DE POSTE : UI + CRUD + Excel --- */
-function typesPosteCommit() {
-    ensureTypesPosteUsage();
-    saveLocalState();
-    renderTypesPosteBDDManager();
-    renderConstatsBDDManager();
-    renderPrecosBDDManager();
-    renderPostesEditor();
-    renderPDFPreview();
-}
-
-function renderTypesPosteBDDManager() {
-    const container = document.getElementById('bdd-types-poste-container');
-    if (!container) return;
-    ensureTypesPosteUsage();
-    const posteLabel = p => {
-        const noms = typesPosteList().filter(t => t.posteId === p).map(t => t.nom);
-        return noms.length ? noms.join(' · ') : ((DEFAULT_DATABASE[p] || {}).title || p);
-    };
-    const posteOpts = (sel, rowNom) => Object.keys(DEFAULT_DATABASE).map(p => `<option value="${p}" ${p === sel ? 'selected' : ''}>${escapeHtml(rowNom && p === sel ? rowNom : posteLabel(p))}</option>`).join('');
-    const catLabel = (v, fallback) => {
-        if (v === '') return 'Travaux divers';
-        const noms = typesPosteEntriesOfCat(v).map(e => e.nom);
-        return noms.length ? noms.join(' · ') : fallback;
-    };
-    const catOpts = (sel, rowNom) => [['', 'Travaux divers'], ['parois', 'BDD6 · Paroi'], ['menuiseries', 'BDD6 · Menuiserie'], ['systemes', 'BDD6 · Système']].map(([v, l]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${escapeHtml(rowNom && v === (sel || '') ? rowNom : catLabel(v, l))}</option>`).join('');
-    let html = `
-        <div style="margin-bottom:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.78rem; color:#64748b;">
-            <span>⠿ Glissez une ligne pour la déplacer · cette BDD pilote le tri des menus de l’onglet Rénovation et les types des BDD1/BDD2</span>
-        </div>
-        <div style="overflow-x:auto;">
-            <table class="finance-table">
-                <thead>
-                    <tr>
-                        <th style="width:28px;" title="Glisser-déposer pour réordonner">⠿</th>
-                        <th>Type de poste</th>
-                        <th style="width:230px;">Poste technique (Rénovation)</th>
-                        <th style="width:150px;">Catégorie</th>
-                        <th style="width:180px;">Type BDD1-BDD2</th>
-                        <th style="width:6%; text-align:center;">Suppr.</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${typesPosteBdd.map((it, idx) => `
-                        <tr class="bdd-row"
-                            ondragstart="onBddDragStart(event, '__types_poste__', 'items', ${idx})"
-                            ondragover="onBddDragOver(event)" ondragleave="onBddDragLeave(event)"
-                            ondrop="onBddDrop(event, '__types_poste__', 'items', ${idx})" ondragend="onBddDragEnd(event)">
-                            <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
-                            <td><input type="text" class="form-control" style="font-weight:600;" value="${escapeHtml(it.nom || '')}" placeholder="Type de poste…" onchange="updateTypesPosteItem(${idx}, 'nom', this.value)"></td>
-                            <td><select class="form-control" style="padding:4px 6px;" title="Poste technique — intitulé du type de poste de la ligne" onchange="updateTypesPosteItem(${idx}, 'posteId', this.value)">${posteOpts(it.posteId, it.nom)}</select></td>
-                            <td><select class="form-control" style="padding:4px 6px;" title="Catégorie — intitulé du type de poste de la ligne" onchange="updateTypesPosteItem(${idx}, 'bdd6cat', this.value)">${catOpts(it.bdd6cat, it.nom)}</select></td>
-                            <td><input type="text" class="form-control" value="${escapeHtml(it.nom || it.type || '')}" placeholder="Type BDD1-BDD2…" title="Type BDD1-BDD2 — intitulé du type de poste" onchange="updateTypesPosteItem(${idx}, 'type', this.value)"></td>
-                            <td style="text-align:center;"><button class="btn btn-danger" style="padding:4px 7px;" onclick="deleteTypesPosteItem(${idx})" title="Supprimer">&times;</button></td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </div>
-        <div class="brique-item" style="margin-top:8px; flex-wrap:wrap; background:#eef2ff; border:1px dashed #a5b4fc; border-radius:6px; padding:8px;">
-            <input type="text" id="new_tp_nom" class="form-control" style="min-width:180px; flex:1;" placeholder="Type de poste (ex: Combles perdus)…">
-            <select id="new_tp_poste" class="form-control" style="width:230px;">${posteOpts('travaux_divers')}</select>
-            <select id="new_tp_cat" class="form-control" style="width:150px;">${catOpts('parois')}</select>
-            <input type="text" id="new_tp_type" class="form-control" style="width:180px;" placeholder="Type BDD1-2…">
-            <button class="btn btn-success" onclick="addTypesPosteItem()">+ Ajouter</button>
-        </div>`;
-    container.innerHTML = html;
-}
-
-function addTypesPosteItem() {
-    const nomInp = document.getElementById('new_tp_nom');
-    const nom = nomInp ? nomInp.value.trim() : '';
-    if (!nom) { showToast("⚠️ Saisissez un type de poste."); return; }
-    const posteSel = document.getElementById('new_tp_poste');
-    const catSel = document.getElementById('new_tp_cat');
-    const typeInp = document.getElementById('new_tp_type');
-    const type = (typeInp && typeInp.value.trim()) ? typeInp.value.trim() : nom;
-    typesPosteBdd.push({ id: 'tp_' + Date.now(), nom: nom, posteId: posteSel ? posteSel.value : 'travaux_divers', bdd6cat: catSel ? catSel.value : '', type: type, usage: typesPosteBdd.length + 1 });
-    typesPosteCommit();
-    showToast("✅ Type de poste ajouté !");
-}
-
-function updateTypesPosteItem(idx, field, val) {
-    const it = typesPosteBdd[idx];
-    if (!it) return;
-    it[field] = val;
-    if (field === 'nom') it.type = val;
-    if (field === 'type') it.nom = val;
-    typesPosteCommit();
-}
-
-function deleteTypesPosteItem(idx) {
-    typesPosteBdd.splice(idx, 1);
-    typesPosteCommit();
-}
-
-function moveTypesPosteBddItem(from, to) {
-    if (!Array.isArray(typesPosteBdd) || from === to || from < 0 || from >= typesPosteBdd.length || to < 0 || to >= typesPosteBdd.length) return;
-    const moved = typesPosteBdd.splice(from, 1)[0];
-    typesPosteBdd.splice(to, 0, moved);
-    saveLocalState();
-    renderTypesPosteBDDManager();
-}
-
-function exportTypesPosteExcel() {
-    if (typeof XLSX === 'undefined') return;
-    const rows = (typesPosteBdd || []).map(t => ({
-        ID: t.id, Usage: t.usage || '',
-        TypePoste: t.nom || '',
-        Poste: t.posteId ? (((DEFAULT_DATABASE[t.posteId] || {}).title) || t.posteId) : '',
-        BDD6: t.bdd6cat || '',
-        TypeBDD6: t.type || ''
-    }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'BDD_Types_Poste');
-    XLSX.writeFile(wb, 'BDD_Types_Poste.xlsx');
-}
-
-function triggerImportTypesPosteExcel() {
-    const inp = document.getElementById('excelTypesPosteInputFile');
-    if (inp) inp.click();
-}
-
-function importTypesPosteExcel(event) {
-    const file = event.target.files[0];
-    if (!file || typeof XLSX === 'undefined') return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        try {
-            const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
-            const arr = [];
-            rows.forEach((r, idx) => {
-                const nom = (r.TypePoste || r.Type || '').toString().trim();
-                if (!nom) return;
-                const posteRaw = (r.Poste || '').toString().trim();
-                let posteId = Object.keys(DEFAULT_DATABASE).find(p => p === posteRaw);
-                if (!posteId) posteId = Object.keys(DEFAULT_DATABASE).find(p => (((DEFAULT_DATABASE[p] || {}).title || '').toLowerCase()) === posteRaw.toLowerCase()) || 'travaux_divers';
-                const catRaw = (r.BDD6 || '').toString().trim().toLowerCase();
-                const bdd6cat = ['parois', 'menuiseries', 'systemes'].includes(catRaw) ? catRaw
-                    : (/paroi/.test(catRaw) ? 'parois' : (/menuis/.test(catRaw) ? 'menuiseries' : (/syst/.test(catRaw) ? 'systemes' : '')));
-                const type = (r.TypeBDD6 || r.Type || nom).toString().trim() || nom;
-                arr.push({ id: (r.ID || ('tp_' + Date.now() + '_' + idx)).toString(), nom: nom, posteId: posteId, bdd6cat: bdd6cat, type: type, usage: parseInt(r.Usage, 10) || (idx + 1) });
-            });
-            if (arr.length > 0) {
-                typesPosteBdd = arr;
-                typesPosteCommit();
-                showToast('✅ BDD Types de poste importée avec succès !');
-            } else {
-                showToast('⚠️ Aucun type de poste reconnu dans le fichier Excel.');
-            }
-        } catch (err) {
-            showToast("❌ Erreur lors de l’import Excel.");
-        }
-    };
-    reader.readAsArrayBuffer(file);
-    event.target.value = '';
-}
-
-
-/* --- UI des 2 BDD dissociées : Constats & Préconisations (base BDD6) --- */
+/* --- UI des 2 BDD dissociées : Constats & Préconisations (base ) --- */
 function bddSplitSortedIndexes(arr) {
-    return (arr || []).map((it, i) => i).sort((a, b) => ((parseInt(arr[a].usage, 10) || 9999) - (parseInt(arr[b].usage, 10) || 9999)) || (a - b));
+    const typeOrder = {};
+    typesPosteList().forEach((t, i) => { if (t && t.type && typeOrder[t.type] == null) typeOrder[t.type] = i; });
+    return (arr || []).map((it, i) => i).sort((a, b) => {
+        const oa = typeOrder[(arr[a] || {}).typeParoi], ob = typeOrder[(arr[b] || {}).typeParoi];
+        const ta = (oa == null ? 999 : oa), tb = (ob == null ? 999 : ob);
+        return (ta - tb) || ((parseInt(arr[a].usage, 10) || 9999) - (parseInt(arr[b].usage, 10) || 9999)) || (a - b);
+    });
 }
 
 function biblio3clItemById(id) {
@@ -9501,7 +9302,7 @@ function paroiBdd5Options(selectedId) {
     const b = (typeof biblio3clState === 'function') ? biblio3clState() : { parois: [], menuiseries: [], systemes: [] };
     const opt = (id, label) => `<option value="${escapeHtml(id)}" ${id === selectedId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
     let out = '<option value="">— Travaux divers —</option>';
-    // Parois de la BDD6 : plancher haut (combles perdus & rampants), murs extérieurs, planchers bas
+    // Parois de les types de poste : plancher haut (combles perdus & rampants), murs extérieurs, planchers bas
     typesPosteEntriesOfCat('parois').forEach(e => {
         const tp = e.type;
         const sub = (b.parois || []).filter(p => (p.typeParoi || typesPosteOfPoste('murs')[0] || "Murs extérieurs") === tp);
@@ -9511,7 +9312,7 @@ function paroiBdd5Options(selectedId) {
     if (parRest.length) out += '<optgroup label="Autres">' + parRest.map(p => opt(p.id, p.nom)).join('') + '</optgroup>';
     const men = b.menuiseries || [];
     if (men.length) out += `<optgroup label="${escapeHtml((typesPosteEntriesOfCat('menuiseries')[0] || {}).nom || 'Menuiseries')}">` + men.map(m => opt(m.id, m.nom)).join('') + '</optgroup>';
-    // Systèmes de la BDD6 : ventilation, chauffage, ECS (issus de la BDD Types de poste)
+    // Systèmes de les types de poste : ventilation, chauffage, ECS (issus de la BDD Types de poste)
     typesPosteEntriesOfCat('systemes').forEach(e => {
         const th = e.type;
         const sub = (b.systemes || []).filter(s => (s.theme || th) === th);
@@ -9543,7 +9344,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
     const dragKey = kind === 'constats' ? '__constats__' : '__precos__';
     let html = `
         <div style="margin-bottom:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.78rem; color:#64748b;">
-            <span>⠿ Glissez une ligne pour la déplacer · chaque ligne est rattachée à un <strong>type de poste BDD6</strong> (combles perdus, rampants : combles perdus, rampants, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS…)</span>
+            <span>⠿ Glissez une ligne pour la déplacer · chaque ligne est rattachée à un <strong>type de poste</strong> (combles perdus, rampants : combles perdus, rampants, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS…)</span>
         </div>
         <div style="overflow-x:auto;">
             <table class="finance-table">
@@ -9551,14 +9352,13 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                     <tr>
                         <th style="width:28px;">⠿</th>
                         <th style="width:38%;">Désignation</th>
-                        <th style="width:170px;">Type de poste (BDD6)</th>
-                        <th>Descriptif de travaux (3CL)</th>
+                        <th style="width:170px;">Type de poste</th>
                         ${withCosts ? '<th style="width:80px;">Quantité</th><th style="width:110px;">Coût unit. (€ TTC)</th>' : ''}
                         <th style="width:6%; text-align:center;">Suppr.</th>
                     </tr>
                 </thead>
                 <tbody>
-                    ${arr.map((it, idx) => `
+                    ${bddSplitSortedIndexes(arr).map(idx => { const it = arr[idx]; return `
                         <tr class="bdd-row"
                             ondragstart="onBddDragStart(event, '${dragKey}', 'items', ${idx})"
                             ondragover="onBddDragOver(event)" ondragleave="onBddDragLeave(event)"
@@ -9566,8 +9366,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                             <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
                             <td><textarea class="form-control" rows="2" style="padding:4px 6px; font-weight:600; width:100%; min-width:340px; resize:vertical;" placeholder="Désignation…"
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'designation', this.value)">${escapeHtml(it.designation || '')}</textarea></td>
-                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de poste (BDD6)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
-                            <td style="font-size:0.78rem; color:#475569;">${escapeHtml(descriptifs3clForType(it.typeParoi).join(' • '))}</td>
+                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de poste" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
                             ${withCosts ? `
                             <td><input type="number" class="form-control" style="width:76px; padding:4px 6px;" min="0" step="0.5" value="${it.quantite != null ? it.quantite : 1}"
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'quantite', parseFloat(this.value) || 0)"></td>
@@ -9575,13 +9374,13 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'coutUnitaire', parseFloat(this.value) || 0)"></td>` : ''}
                             <td style="text-align:center;"><button class="btn btn-danger" style="padding:4px 7px;" onclick="deleteBddSplitItem('${kind}', ${idx})" title="Supprimer">&times;</button></td>
                         </tr>
-                    `).join('')}
+                    `; }).join('')}
                 </tbody>
             </table>
         </div>
         <div class="brique-item" style="margin-top:8px; flex-wrap:wrap; background:#f0fdf4; border:1px dashed #86efac; border-radius:6px; padding:8px;">
             <textarea id="new_${kind}_designation" class="form-control" rows="2" style="min-width:340px; flex:1; resize:vertical;" placeholder="Désignation…"></textarea>
-            <select id="new_${kind}_type" class="form-control" style="width:200px;" title="Type de poste (BDD6)">${typeParoiOptions('Travaux divers')}</select>
+            <select id="new_${kind}_type" class="form-control" style="width:200px;" title="Type de poste">${typeParoiOptions('Travaux divers')}</select>
             ${withCosts ? `
             <input type="number" id="new_${kind}_qty" class="form-control" style="width:76px;" min="0" step="0.5" value="1" placeholder="Qté">
             <input type="number" id="new_${kind}_cost" class="form-control" style="width:100px;" min="0" step="1" value="0" placeholder="€ TTC">` : ''}
@@ -11736,7 +11535,7 @@ function renderPDFPreview() {
             const hasCustomPreco = !!(state.customPreco && state.customPreco.trim() !== '');
             if (!descsAll.length && !precoKeysAll.length && !hasPhotos && !hasCustomDesc && !hasCustomPreco) return;
 
-            // Un bloc du rapport par type BDD6 du poste : le titre du bloc est l'intitulé du type
+            // Un bloc du rapport par type  du poste : le titre du bloc est l'intitulé du type
             // (ex. « Combles perdus », « Rampants de toiture ») — jamais une liste de types
             const posteTypes = typesPosteList().filter(t => t.posteId === posteId);
             const fallbackType = posteTypes.length ? posteTypes[0].type : '';
@@ -17588,7 +17387,6 @@ window.addEventListener('DOMContentLoaded', () => {
     renderFinanceBDDManager();
     renderLocalAidsBDDManager();
     renderAdaptationBDDManager();
-    renderTypesPosteBDDManager();
     renderFichesAdemeBDD();
     renderPlanTab();
     renderProjetsManager();
