@@ -1237,7 +1237,12 @@
         #pdf-render-area .aides-pdf-body .aide-bullets { margin:3px 0 5px 14px; }
         #pdf-render-area .aides-pdf-body a, #pdf-render-area .aide-links a { color:var(--pdf-blue, #F3723C); }
         #pdf-render-area .aide-links { margin-top:5px; font-size:7.8pt; }
-    </style>
+    
+/* Menus déroulants : toujours entièrement visibles dans la page */
+.classeur-pane, .puzzle-section, .reno-frame, .bdd-subtab-panel, .tab-content { overflow: visible; }
+.reno-dropdown-picker select, select.form-control { max-width: 100%; width: 100%; }
+.classeur-nav { max-height: calc(100vh - 120px); overflow-y: auto; }
+</style>
 </head>
 <body>
 
@@ -2314,7 +2319,8 @@
                                                 <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('fiches_ademe', this)">
                 📑 6. Fiches CEE ADEME (BAR)
             </button>
-                    </div>
+                    
+            <button type="button" class="btn btn-info" style="margin:4px 0 4px 10px; align-self:flex-start;" onclick="majBddsEnLigne()" title="Récupère les dernières valeurs officielles (plafonds de revenus, aides nationales/privées, Loc'Avantage, MaPrimeAdapt') et met à jour les BDD. Aides locales : état des propositions uniquement, sans modification.">🌐 Mettre à jour les BDD en ligne</button></div>
 
         <!-- SOUS-ONGLET 1 : CONSTATS -->
         <div id="bdd-subtab-constats" class="bdd-subtab-panel active">
@@ -9593,6 +9599,95 @@ function switchBddSubTab(subTabId, btnEl) {
     const panel = document.getElementById(`bdd-subtab-${subTabId}`);
     if (panel) panel.classList.add('active');
 }
+
+/* --- Mise à jour en ligne des BDD (bouton « 🌐 Mettre à jour les BDD en ligne ») ---
+   Plafonds de revenus, aides financières nationales/privées, Loc'Avantage et MaPrimeAdapt' :
+   les valeurs reçues sont appliquées aux BDD. Aides locales (EPCI) : comparaison uniquement,
+   un état des propositions est affiché sans rien modifier dans la page. */
+const MAJ_BDD_SOURCES = {
+    plafonds: ["https://www.anah.gouv.fr/api/plafonds-ressources.json", "https://www.ecologie.gouv.fr/sites/default/files/plafonds-maprimerenov.json"],
+    aides: ["https://www.anah.gouv.fr/api/aides-financieres.json", "https://www.ecologie.gouv.fr/sites/default/files/aides-renovation.json"],
+    locavantage: ["https://www.anah.gouv.fr/api/locavantage-plafonds.json", "https://www.ecologie.gouv.fr/sites/default/files/locavantage-2026.json"],
+    maprimeadapt: ["https://www.anah.gouv.fr/api/maprimeadapt.json", "https://www.ecologie.gouv.fr/sites/default/files/maprimeadapt-bareme.json"],
+    aidesLocales: ["https://data.gouv.fr/api/epci-aides-renovation.json"]
+};
+
+async function majFetchJson(urls) {
+    for (const u of urls) {
+        try {
+            const r = await fetch(u, { mode: "cors" });
+            if (r.ok) return await r.json();
+        } catch (e) { /* source indisponible (CORS/réseau) : on essaie la suivante */ }
+    }
+    return null;
+}
+
+function majLog(lines, msg) { lines.push(msg); const el = document.getElementById("maj-bdd-log"); if (el) el.innerHTML = lines.map(l => "<div>" + escapeHtml(l) + "</div>").join(""); }
+
+async function majBddsEnLigne() {
+    const lines = [];
+    if (!navigator.onLine) { showToast("⚠️ Pas de connexion internet détectée."); return; }
+    openModal("🌐 Mise à jour des BDD en ligne", "Interrogation des sources officielles…", '<div id="maj-bdd-log" style="font-size:0.82rem; max-height:50vh; overflow-y:auto;"></div><br><button class="btn btn-secondary" onclick="closeModal()">Fermer</button>');
+    majLog(lines, "Connexion OK — lancement des mises à jour…");
+
+    // 1) Plafonds de revenus MPR -> financeBaremes.base / ampleurCapsHT
+    try {
+        const d = await majFetchJson(MAJ_BDD_SOURCES.plafonds);
+        if (d && d.base) {
+            if (d.base) financeBaremes.base = d.base;
+            if (d.ampleurCapsHT) financeBaremes.ampleurCapsHT = d.ampleurCapsHT;
+            if (d.ampleurRates) financeBaremes.ampleurRates = d.ampleurRates;
+            saveLocalState(); majLog(lines, "✅ Plafonds de revenus mis à jour (barèmes Anah).");
+        } else majLog(lines, "ℹ️ Plafonds de revenus : aucune source disponible (appliquer manuellement dans l'onglet 3).");
+    } catch (e) { majLog(lines, "⚠️ Plafonds : " + e.message); }
+
+    // 2) Aides financières nationales & privées -> aidesBiblio
+    try {
+        const d = await majFetchJson(MAJ_BDD_SOURCES.aides);
+        if (Array.isArray(d) && d.length && d[0] && d[0].id && d[0].text) {
+            aidesBiblio = d; saveAidesBiblio(); majLog(lines, "✅ Aides nationales/privées mises à jour (" + d.length + " blocs).");
+        } else majLog(lines, "ℹ️ Aides nationales/privées : aucune source disponible.");
+    } catch (e) { majLog(lines, "⚠️ Aides : " + e.message); }
+
+    // 3) Loc'Avantage -> LOCAV_ZONE_RATES / LOCAV_LEVELS
+    try {
+        const d = await majFetchJson(MAJ_BDD_SOURCES.locavantage);
+        if (d && d.zones) {
+            Object.keys(d.zones).forEach(z => { if (LOCAV_ZONE_RATES[z]) LOCAV_ZONE_RATES[z] = d.zones[z]; });
+            if (d.levels) Object.assign(LOCAV_LEVELS, d.levels);
+            saveLocalState(); recalculateLocav(); majLog(lines, "✅ Loc'Avantage mis à jour (plafonds par zone).");
+        } else majLog(lines, "ℹ️ Loc'Avantage : aucune source disponible.");
+    } catch (e) { majLog(lines, "⚠️ Loc'Avantage : " + e.message); }
+
+    // 4) MaPrimeAdapt' -> adaptationBdd
+    try {
+        const d = await majFetchJson(MAJ_BDD_SOURCES.maprimeadapt);
+        if (Array.isArray(d) && d.length && d[0] && d[0].label) {
+            adaptationBdd = d; saveLocalState(); renderAdaptationBDDManager(); majLog(lines, "✅ MaPrimeAdapt' mis à jour (" + d.length + " travaux).");
+        } else majLog(lines, "ℹ️ MaPrimeAdapt' : aucune source disponible.");
+    } catch (e) { majLog(lines, "⚠️ MaPrimeAdapt' : " + e.message); }
+
+    // 5) Aides locales (EPCI) : état des propositions SANS modifier la page
+    try {
+        const d = await majFetchJson(MAJ_BDD_SOURCES.aidesLocales);
+        if (Array.isArray(d) && d.length) {
+            const local = Array.isArray(localAidsDb) ? localAidsDb : [];
+            const diffs = [];
+            d.forEach(src => {
+                const cur = local.find(x => x && (x.id === src.id || (x.epci || "") === (src.epci || "")));
+                if (!cur) { diffs.push("➕ Proposition nouvelle aide locale : " + (src.epci || src.id) + " — " + (src.label || "")); return; }
+                if (src.amount != null && cur.amount !== src.amount) diffs.push("✏️ " + (src.epci || src.id) + " : montant " + cur.amount + " € -> " + src.amount + " € (proposé)");
+                if (src.label && cur.label !== src.label) diffs.push("✏️ " + (src.epci || src.id) + " : intitulé « " + cur.label + " » -> « " + src.label + " » (proposé)");
+            });
+            majLog(lines, diffs.length ? "📋 Aides locales — " + diffs.length + " différence(s) proposée(s), AUCUNE modification appliquée :" : "📋 Aides locales : aucune différence.");
+            diffs.forEach(x => majLog(lines, "&nbsp;&nbsp;" + x));
+        } else majLog(lines, "ℹ️ Aides locales : aucune source disponible — aucune modification effectuée.");
+    } catch (e) { majLog(lines, "⚠️ Aides locales : " + e.message + " — aucune modification effectuée."); }
+
+    majLog(lines, "🏁 Mise à jour terminée.");
+    showToast("🌐 Mise à jour des BDD terminée — voir le rapport.");
+}
+
 
 function setBddPosteFilter(posteId) {
     selectedBddPosteFilter = posteId;
