@@ -2297,10 +2297,10 @@
         <!-- BARRE DE NAVIGATION PAR SOUS-ONGLETS BDD -->
         <div class="bdd-subnav">
             <button type="button" class="bdd-subtab-btn active" onclick="switchBddSubTab('constats', this)">
-                📝 1. Constats (base : BDD6)
+                📝 1. Constats (BDD1)
             </button>
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('precos', this)">
-                🛠️ 2. Préconisations (base : BDD6)
+                🛠️ 2. Préconisations (BDD2)
             </button>
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('baremes', this)">
                 💶 3. Barèmes ANAH &amp; CEE
@@ -2312,7 +2312,7 @@
                 ♿ 5. Travaux MaPrimeAdapt'
             </button>
                                     <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('types_poste', this)">
-                🔗 8. Types de poste (lien postes ↔ BDD1/2 ↔ BDD6)
+                🔗 8. Types de poste (BDD8 — lien postes ↔ BDD1/2)
             </button>
             <button type="button" class="bdd-subtab-btn" onclick="switchBddSubTab('fiches_ademe', this)">
                 📑 9. Fiches CEE ADEME (BAR)
@@ -2326,7 +2326,7 @@
         <div id="bdd-subtab-constats" class="bdd-subtab-panel active">
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:10px;" class="card-title">
-                    <h3 style="margin:0;">Constats (base : types de la BDD6)</h3>
+                    <h3 style="margin:0;">Constats (BDD1 — rattachés à un type de poste BDD8)</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportBddSplitExcel('constats')" title="Exporter les constats en Excel (.xlsx)">📥 Export Excel</button>
                         <button class="btn btn-primary" onclick="triggerImportBddSplitExcel('constats')" title="Importer les constats depuis Excel (.xlsx)">📂 Import Excel</button>
@@ -2334,7 +2334,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('constats')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de la BDD6</strong> (types de poste BDD8 : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation et type. ⠿ glisser-déposer pour réordonner. Cette BDD alimente les menus déroulants de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de poste BDD8</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation et type. ⠿ glisser-déposer pour réordonner. Cette BDD alimente les menus déroulants de l’onglet Rénovation.</div>
                 <div id="bdd-constats-container"></div>
             </div>
         </div>
@@ -2343,7 +2343,7 @@
         <div id="bdd-subtab-precos" class="bdd-subtab-panel">
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:10px;" class="card-title">
-                    <h3 style="margin:0;">Préconisations (base : types de la BDD6)</h3>
+                    <h3 style="margin:0;">Préconisations (BDD2 — rattachées à un type de poste BDD8)</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportBddSplitExcel('precos')" title="Exporter les préconisations en Excel (.xlsx)">📥 Export Excel</button>
                         <button class="btn btn-primary" onclick="triggerImportBddSplitExcel('precos')" title="Importer les préconisations depuis Excel (.xlsx)">📂 Import Excel</button>
@@ -2351,7 +2351,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('precos')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">🛠️ Chaque préconisation est rattachée à un <strong>type de la BDD6</strong> (types de poste BDD8 : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation, type, <strong>quantité</strong> et <strong>coût unitaire (€ TTC)</strong>. ⠿ glisser-déposer. Cette BDD alimente les menus déroulants et le chiffrage de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">🛠️ Chaque préconisation est rattachée à un <strong>type de poste BDD8</strong> (combles perdus, rampants : combles perdus, rampants de toiture, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS) : désignation, type, <strong>quantité</strong> et <strong>coût unitaire (€ TTC)</strong>. ⠿ glisser-déposer. Cette BDD alimente les menus déroulants et le chiffrage de l’onglet Rénovation.</div>
                 <div id="bdd-precos-container"></div>
             </div>
         </div>
@@ -2430,14 +2430,14 @@
         <div id="bdd-subtab-types_poste" class="bdd-subtab-panel">
             <div class="card">
                 <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h3 style="margin:0;">Types de poste — lien poste technique ↔ type BDD1/BDD2 ↔ type BDD6</h3>
+                    <h3 style="margin:0;">Types de poste — lien poste technique (Rénovation) ↔ type BDD1/BDD2</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="exportTypesPosteExcel()" title="Exporter les types de poste en Excel (.xlsx)">📥 Export Excel (.xlsx)</button>
                         <button class="btn btn-primary" onclick="triggerImportTypesPosteExcel()" title="Importer les types de poste depuis Excel (.xlsx)">📂 Import Excel (.xlsx)</button>
                         <input type="file" id="excelTypesPosteInputFile" accept=".xlsx, .xls" style="display:none;" onchange="importTypesPosteExcel(event)">
                     </div>
                 </div>
-                <div class="bdd-help-banner">🔗 Chaque <strong>type de poste</strong> relie trois choses : le <strong>poste technique</strong> de l’onglet Rénovation (il pilote le tri des menus déroulants), le <strong>type de paroi</strong> des BDD1 &amp; BDD2 (constats / préconisations), et le <strong>type de la BDD6</strong> (paroi · menuiserie · système : ventilation, chauffage, ECS). ⠿ glissez une ligne pour réordonner. Dans chaque ligne, le <strong>poste technique</strong>, la <strong>catégorie BDD6</strong> et le <strong>type BDD1-BDD2</strong> s’affichent avec le titre du type de poste de la ligne.</div>
+                <div class="bdd-help-banner">🔗 Chaque <strong>type de poste</strong> relie trois choses : le <strong>poste technique</strong> de l’onglet Rénovation (il pilote le tri des menus déroulants), le <strong>type de paroi</strong> des BDD1 &amp; BDD2 (constats / préconisations), et le <strong>type de poste BDD8</strong> (paroi · menuiserie · système : ventilation, chauffage, ECS). ⠿ glissez une ligne pour réordonner. Dans chaque ligne, le <strong>poste technique</strong>, la <strong>catégorie</strong> et le <strong>type BDD1-BDD2</strong> s’affichent avec le titre du type de poste de la ligne.</div>
                 <div id="bdd-types-poste-container"></div>
             </div>
         </div>
@@ -9446,7 +9446,7 @@ function renderTypesPosteBDDManager() {
     const catOpts = (sel, rowNom) => [['', 'Travaux divers'], ['parois', 'BDD6 · Paroi'], ['menuiseries', 'BDD6 · Menuiserie'], ['systemes', 'BDD6 · Système']].map(([v, l]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${escapeHtml(rowNom && v === (sel || '') ? rowNom : catLabel(v, l))}</option>`).join('');
     let html = `
         <div style="margin-bottom:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.78rem; color:#64748b;">
-            <span>⠿ Glissez une ligne pour la déplacer · cette BDD pilote le tri des menus de l’onglet Rénovation, les types des BDD1/BDD2 et les types de la BDD6</span>
+            <span>⠿ Glissez une ligne pour la déplacer · cette BDD pilote le tri des menus de l’onglet Rénovation et les types des BDD1/BDD2</span>
         </div>
         <div style="overflow-x:auto;">
             <table class="finance-table">
@@ -9455,8 +9455,8 @@ function renderTypesPosteBDDManager() {
                         <th style="width:28px;" title="Glisser-déposer pour réordonner">⠿</th>
                         <th>Type de poste</th>
                         <th style="width:230px;">Poste technique (Rénovation)</th>
-                        <th style="width:150px;">Catégorie BDD6</th>
-                        <th style="width:180px;">Type BDD6 / BDD1-BDD2</th>
+                        <th style="width:150px;">Catégorie</th>
+                        <th style="width:180px;">Type BDD1-BDD2</th>
                         <th style="width:6%; text-align:center;">Suppr.</th>
                     </tr>
                 </thead>
@@ -9469,8 +9469,8 @@ function renderTypesPosteBDDManager() {
                             <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
                             <td><input type="text" class="form-control" style="font-weight:600;" value="${escapeHtml(it.nom || '')}" placeholder="Type de poste…" onchange="updateTypesPosteItem(${idx}, 'nom', this.value)"></td>
                             <td><select class="form-control" style="padding:4px 6px;" title="Poste technique — intitulé du type de poste de la ligne" onchange="updateTypesPosteItem(${idx}, 'posteId', this.value)">${posteOpts(it.posteId, it.nom)}</select></td>
-                            <td><select class="form-control" style="padding:4px 6px;" title="Catégorie BDD6 — intitulé du type de poste de la ligne" onchange="updateTypesPosteItem(${idx}, 'bdd6cat', this.value)">${catOpts(it.bdd6cat, it.nom)}</select></td>
-                            <td><input type="text" class="form-control" value="${escapeHtml(it.nom || it.type || '')}" placeholder="Type BDD6 / BDD1-BDD2…" title="Type BDD1-BDD2 — intitulé du type de poste de la ligne" onchange="updateTypesPosteItem(${idx}, 'type', this.value)"></td>
+                            <td><select class="form-control" style="padding:4px 6px;" title="Catégorie — intitulé du type de poste de la ligne" onchange="updateTypesPosteItem(${idx}, 'bdd6cat', this.value)">${catOpts(it.bdd6cat, it.nom)}</select></td>
+                            <td><input type="text" class="form-control" value="${escapeHtml(it.nom || it.type || '')}" placeholder="Type BDD1-BDD2…" title="Type BDD1-BDD2 — intitulé du type de poste" onchange="updateTypesPosteItem(${idx}, 'type', this.value)"></td>
                             <td style="text-align:center;"><button class="btn btn-danger" style="padding:4px 7px;" onclick="deleteTypesPosteItem(${idx})" title="Supprimer">&times;</button></td>
                         </tr>
                     `).join('')}
@@ -9481,7 +9481,7 @@ function renderTypesPosteBDDManager() {
             <input type="text" id="new_tp_nom" class="form-control" style="min-width:180px; flex:1;" placeholder="Type de poste (ex: Combles perdus)…">
             <select id="new_tp_poste" class="form-control" style="width:230px;">${posteOpts('travaux_divers')}</select>
             <select id="new_tp_cat" class="form-control" style="width:150px;">${catOpts('parois')}</select>
-            <input type="text" id="new_tp_type" class="form-control" style="width:180px;" placeholder="Type BDD6 / BDD1-2…">
+            <input type="text" id="new_tp_type" class="form-control" style="width:180px;" placeholder="Type BDD1-2…">
             <button class="btn btn-success" onclick="addTypesPosteItem()">+ Ajouter</button>
         </div>`;
     container.innerHTML = html;
@@ -9643,7 +9643,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
     const dragKey = kind === 'constats' ? '__constats__' : '__precos__';
     let html = `
         <div style="margin-bottom:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.78rem; color:#64748b;">
-            <span>⠿ Glissez une ligne pour la déplacer · chaque ligne est rattachée à un <strong>type de la BDD6</strong> (types de poste BDD8 : combles perdus, rampants, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS…)</span>
+            <span>⠿ Glissez une ligne pour la déplacer · chaque ligne est rattachée à un <strong>type de poste BDD8</strong> (combles perdus, rampants : combles perdus, rampants, murs extérieurs, plancher bas, menuiserie, ventilation, chauffage, ECS…)</span>
         </div>
         <div style="overflow-x:auto;">
             <table class="finance-table">
@@ -9651,7 +9651,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                     <tr>
                         <th style="width:28px;">⠿</th>
                         <th style="width:38%;">Désignation</th>
-                        <th style="width:170px;">Type de la BDD6</th>
+                        <th style="width:170px;">Type de poste (BDD8)</th>
                         <th>Descriptif de travaux (BDD10)</th>
                         ${withCosts ? '<th style="width:80px;">Quantité</th><th style="width:110px;">Coût unit. (€ TTC)</th>' : ''}
                         <th style="width:6%; text-align:center;">Suppr.</th>
@@ -9666,7 +9666,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
                             <td style="text-align:center;"><span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne" onmousedown="this.closest('tr').draggable=true">⠿</span></td>
                             <td><textarea class="form-control" rows="2" style="padding:4px 6px; font-weight:600; width:100%; min-width:340px; resize:vertical;" placeholder="Désignation…"
                                        onchange="updateBddSplitItem('${kind}', ${idx}, 'designation', this.value)">${escapeHtml(it.designation || '')}</textarea></td>
-                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de la BDD6 (types de poste BDD8)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
+                            <td><select class="form-control" style="padding:4px 6px; width:170px;" title="Type de poste (BDD8)" onchange="updateBddSplitItem('${kind}', ${idx}, 'typeParoi', this.value)">${typeParoiOptions(it.typeParoi)}</select></td>
                             <td style="font-size:0.78rem; color:#475569;">${escapeHtml(descriptifs3clForType(it.typeParoi).join(' • '))}</td>
                             ${withCosts ? `
                             <td><input type="number" class="form-control" style="width:76px; padding:4px 6px;" min="0" step="0.5" value="${it.quantite != null ? it.quantite : 1}"
@@ -9681,7 +9681,7 @@ function renderBddSplitTable(kind, containerId, withCosts) {
         </div>
         <div class="brique-item" style="margin-top:8px; flex-wrap:wrap; background:#f0fdf4; border:1px dashed #86efac; border-radius:6px; padding:8px;">
             <textarea id="new_${kind}_designation" class="form-control" rows="2" style="min-width:340px; flex:1; resize:vertical;" placeholder="Désignation…"></textarea>
-            <select id="new_${kind}_type" class="form-control" style="width:200px;" title="Type de la BDD6 (types de poste BDD8)">${typeParoiOptions('Travaux divers')}</select>
+            <select id="new_${kind}_type" class="form-control" style="width:200px;" title="Type de poste (BDD8)">${typeParoiOptions('Travaux divers')}</select>
             ${withCosts ? `
             <input type="number" id="new_${kind}_qty" class="form-control" style="width:76px;" min="0" step="0.5" value="1" placeholder="Qté">
             <input type="number" id="new_${kind}_cost" class="form-control" style="width:100px;" min="0" step="1" value="0" placeholder="€ TTC">` : ''}
