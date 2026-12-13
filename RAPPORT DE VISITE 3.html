@@ -1612,8 +1612,8 @@
                     <label for="finPacType">Équipement PAC (si Chauffage) :</label>
                     <select id="finPacType" class="form-control" onchange="updateFinanceField('pacType', this.value)">
                         <option value="aucune">Aucune modification</option>
-                        <option value="pac_air_eau">PAC Air/Eau (BAR-TH-171 — MPR 5k/4k/3k €)</option>
-                        <option value="pac_air_air">PAC Air/Air (climatisation réversible — MPR forfait air/air, modifiable)</option>
+                        <option value="pac_air_eau">PAC Air/Eau (BAR-TH-171)</option>
+                        <option value="pac_air_air">PAC Air/Air (climatisation réversible — BAR-TH-129)</option>
                         <option value="pac_geo">PAC Géothermique / Solarothermique (11k/9k/6k €)</option>
                     </select>
                 </div>
@@ -2916,7 +2916,7 @@ const DEFAULT_FINANCE_BAREMES = {
         menuiseries: { ficheCode: "BAR-EN-104", ficheLabel: "Fenêtre ou porte-fenêtre complète avec vitrage isolant (vA54-2, 01-01-2024)", defaultQty: 12, unitCostTTC: 650, cumacPerUnit: { combustible: { H1: 3800, H2: 3100, H3: 2100 }, electrique: { H1: 3800, H2: 3100, H3: 2100 } } },
         sol: { ficheCode: "BAR-EN-103", ficheLabel: "Isolation d’un plancher bas (vA64-6, en vigueur 01-01-2026)", defaultQty: 70, unitCostTTC: 50, cumacPerUnit: { combustible: { H1: 1100, H2: 890, H3: 590 }, electrique: { H1: 1100, H2: 890, H3: 590 } } },
         chauffage: { ficheCode: "BAR-TH-171", ficheLabel: "Pompe à chaleur de type air/eau", defaultQty: 1, unitCostTTC: 13500, cumacBasePac: { H1: 131040, H2: 109200, H3: 76440 } },
-        ecs: { ficheCode: "BAR-TH-148", ficheLabel: "Chauffe-eau thermodynamique individuel", defaultQty: 1, unitCostTTC: 3200, cumacPerUnit: { combustible: { H1: 24000, H2: 21000, H3: 15000 }, electrique: { H1: 24000, H2: 21000, H3: 15000 } } },
+        ecs: { ficheCode: "BAR-TH-148", ficheLabel: "Chauffe-eau thermodynamique individuel (CET) — forfait fixe, indépendant de la zone", defaultQty: 1, unitCostTTC: 3200, cumacForfaitCet: { maison: 14700, appartement: 11800 } }, // BAR-TH-148 vA78-4 (01-01-2026) : 14 700 kWhc maison / 11 800 kWhc appartement — un CET ne relève PAS de la BAR-TH-171 (PAC air/eau)
         vmc: { ficheCode: "BAR-TH-127", ficheLabel: "Ventilation mécanique contrôlée double flux", defaultQty: 1, unitCostTTC: 1400, cumacBaseVmc: { H1: 31600, H2: 25900, H3: 17200 } },
         vmc_simple_flux: { ficheCode: "BAR-TH-155", ficheLabel: "VMC simple flux basse consommation / hygroréglable", defaultQty: 1, unitCostTTC: 900, cumacPerUnit: { combustible: { H1: 16200, H2: 13500, H3: 9000 }, electrique: { H1: 16200, H2: 13500, H3: 9000 } } },
         chauffage_bois: { ficheCode: "BAR-TH-112", ficheLabel: "Appareil indépendant de chauffage au bois (poêle / insert) ou chaudière biomasse (BAR-TH-113)", defaultQty: 1, unitCostTTC: 6500, cumacPerUnit: { combustible: { H1: 40400, H2: 33700, H3: 23600 }, electrique: { H1: 40400, H2: 33700, H3: 23600 } } },
@@ -4462,7 +4462,8 @@ function ensureFinanceBaremesIntegrity() {
     });
     Object.keys(financeBaremes.workRatios || {}).forEach(k => {
         const r = financeBaremes.workRatios[k];
-        if (!r.cumacPerUnit && !r.cumacBasePac && !r.cumacBaseVmc) {
+        if (k === 'ecs' && !r.cumacForfaitCet) r.cumacForfaitCet = { maison: 14700, appartement: 11800 };
+        if (!r.cumacPerUnit && !r.cumacBasePac && !r.cumacBaseVmc && !r.cumacForfaitCet) {
             r.cumacPerUnit = { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } };
         }
     });
@@ -8146,8 +8147,12 @@ function ceeMethodLabel(w, profileKey) {
         const sf = surface < 70 ? 0.7 : (surface < 90 ? 0.9 : (surface < 110 ? 1.0 : 1.2));
         return `${fiche} — ${base.toLocaleString('fr-FR')} kWh × coef. surf. ${sf} (${surface} m²) × ${qty} × ${rateTxt} (zone ${zone})${bonifTxt}`;
     }
+    if (w.posteId === 'ecs' && rc.cumacForfaitCet) {
+        const forfait = (fin.logementType === 'appartement') ? rc.cumacForfaitCet.appartement : rc.cumacForfaitCet.maison;
+        return `${fiche} — forfait ${forfait.toLocaleString('fr-FR')} kWhc (${fin.logementType === 'appartement' ? 'appartement' : 'maison'}, sans coef. zone) × ${qty} × ${rateTxt}${bonifTxt}`;
+    }
     const unit = (rc.cumacPerUnit && rc.cumacPerUnit[energy] && rc.cumacPerUnit[energy][zone]) || 0;
-    const perUnit = (w.posteId === 'ecs' || w.posteId === 'ecs_solaire' || w.posteId === 'chauffage_bois' || w.posteId === 'vmc_simple_flux') ? 'forfait' : '/m² ou /unité';
+    const perUnit = (w.posteId === 'ecs_solaire' || w.posteId === 'chauffage_bois' || w.posteId === 'vmc_simple_flux') ? 'forfait' : '/m² ou /unité';
     return `${fiche} — ${unit.toLocaleString('fr-FR')} kWh ${perUnit} × ${qty} × ${rateTxt} (zone ${zone}, ${energy === 'electrique' ? 'élec.' : 'comb.'})${bonifTxt}`;
 }
 
@@ -8184,6 +8189,9 @@ function computeLineCee(workLine, fin, profileKey) {
             const base = ratioCfg.cumacBaseVmc[zone] || 25900;
             const surfFactor = surface < 70 ? 0.7 : (surface < 90 ? 0.9 : (surface < 110 ? 1.0 : 1.2));
             autoCumac = Math.round(base * surfFactor * qty);
+        } else if (workLine.posteId === 'ecs' && ratioCfg.cumacForfaitCet) {
+            // CET = BAR-TH-148 : forfait fixe (maison 14 700 / appartement 11 800 kWhc), sans coef. de zone
+            autoCumac = Math.round((fin.logementType === 'appartement' ? ratioCfg.cumacForfaitCet.appartement : ratioCfg.cumacForfaitCet.maison) * qty);
         } else if (ratioCfg.cumacPerUnit && ratioCfg.cumacPerUnit[energy]) {
             const unitCumac = ratioCfg.cumacPerUnit[energy][zone] || 0;
             autoCumac = Math.round(unitCumac * qty);
