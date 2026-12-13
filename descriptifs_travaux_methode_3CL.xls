@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="hdr"><Font ss:Bold="1"/><Interior ss:Color="#DDEBF7" ss:Pattern="Solid"/></Style>
+ </Styles>
+  <Worksheet ss:Name="Catégories de travaux">
+   <Table>
+    <Column ss:Width="40"/>
+    <Column ss:Width="480"/>
+    <Column ss:Width="300"/>
+    <Row>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">N°</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Catégorie de travaux (descriptif)</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Poste de rénovation associé (6 postes)</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">1</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">2</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation de la toiture</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">3</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des planchers bas</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">4</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement du système de chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage et ECS</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">5</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement du système de production d’eau chaude sanitaire</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage et ECS</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">6</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d’un système de ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">7</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement du système de ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">8</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement des menuiseries extérieures</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">9</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d’un système de refroidissement</Data></Cell>
+     <Cell><Data ss:Type="String">Hors 6 postes (autre)</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">10</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement du système de refroidissement</Data></Cell>
+     <Cell><Data ss:Type="String">Hors 6 postes (autre)</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">11</Data></Cell>
+     <Cell><Data ss:Type="String">Energie renouvelable (production d’électricité : panneaux photovoltaïques)</Data></Cell>
+     <Cell><Data ss:Type="String">Hors 6 postes (autre)</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">12</Data></Cell>
+     <Cell><Data ss:Type="String">Autre</Data></Cell>
+     <Cell><Data ss:Type="String">Autre</Data></Cell>
+    </Row>
+   </Table>
+  </Worksheet>
+  <Worksheet ss:Name="6 postes de rénovation">
+   <Table>
+    <Column ss:Width="220"/>
+    <Column ss:Width="900"/>
+    <Row>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Poste de rénovation (6 postes)</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Descriptif des travaux à renseigner (guide général audit 3CL)</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Type d’isolant, technique (soufflage, panneau déroulé…), R minimale attendue, surface isolée (m²), ratio surface isolée / surface totale du type de paroi.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Type d’isolant, technique (ITI ou ITE), R minimale, surface et ratio ; si ITI, le volume chauffé (HSP, SHAB) change et le calcul après travaux est refait avec la nouvelle SHAB.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Type de système.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Type (fenêtre battante/coulissante, porte-fenêtre, brique de verre…), matériau du cadre/dormant (PVC, bois, métal…), type de vitrage (simple/double/triple/survitrage), type de volet.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Type d’isolant, technique (sous-face, sur plancher, panneau, projection…), R minimale, surface et ratio.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Chauffage et ECS</Data></Cell>
+     <Cell><Data ss:Type="String">Individuel/collectif, énergie, générateur, solaire associé, émetteurs, performance minimale (ETAS, COP des PAC avec T° des sources), travaux connexes réseaux et régulation.</Data></Cell>
+    </Row>
+   </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Travaux induits (annexe 1)">
+   <Table>
+    <Column ss:Width="320"/>
+    <Column ss:Width="900"/>
+    <Row>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Domaine</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Descriptif des travaux induits</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Isolation (parois opaques / vitrées, volets, portes d’entrée)</Data></Cell>
+     <Cell><Data ss:Type="String">Modifications consécutives de l’installation électrique, plomberie, réseaux intérieurs, plâtrerie, peintures et revêtements de sol (ITI) : lambris, faux plafond, placo ; reprise des appuis, linteaux, tableaux…</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Isolation par l’extérieur (ITE)</Data></Cell>
+     <Cell><Data ss:Type="String">Ravalement de façade consécutif : bardage des murs ; reprise des appuis de fenêtre, corniches, évacuations des eaux pluviales…</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Toiture</Data></Cell>
+     <Cell><Data ss:Type="String">Maintien d’étanchéité et reprise des points singuliers : remplacement des tuiles/ardoises nécessaires (isolation intérieure ou extérieure) ; réfection totale de l’étanchéité des toitures-terrasses.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Volets / fermetures</Data></Cell>
+     <Cell><Data ss:Type="String">Fourniture et pose du coffre des volets et motorisation éventuelle ; isolation du coffre existant des volets roulants.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Remise en état</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux de remise en état suite à la dégradation due aux travaux.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Adaptation ou création d’un système de ventilation pour assurer un renouvellement d’air minimal.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">Chauffage / ECS (équipements)</Data></Cell>
+     <Cell><Data ss:Type="String">Dépose et mise en décharge des ouvrages/équipements existants (y compris abandon de cuve fioul) ; génie civil (socle, carottage…) ; adaptation du local technique ; modifications de toiture liées à l’équipement.</Data></Cell>
+    </Row>
+   </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Descriptifs détaillés 3CL">
+   <Table>
+    <Column ss:Width="50"/>
+    <Column ss:Width="170"/>
+    <Column ss:Width="190"/>
+    <Column ss:Width="260"/>
+    <Column ss:Width="900"/>
+    <Row>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">ID</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Poste de rénovation</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Type de poste 3CL (BDD8)</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Matériau / technique</Data></Cell>
+     <Cell ss:StyleID="hdr"><Data ss:Type="String">Descriptif de travaux</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_01</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Combles perdus</Data></Cell>
+     <Cell><Data ss:Type="String">Ouate de cellulose (soufflée)</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des combles perdus par soufflage d'ouate de cellulose, viser R ≥ 7 m².K/W (épaisseur ~30 cm), avec traitement de la trappe de visite et maintien de la ventilation en rive de toiture.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_02</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Combles perdus</Data></Cell>
+     <Cell><Data ss:Type="String">Laine de verre / laine de roche (soufflée ou déroulée)</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des combles perdus par laine minérale soufflée ou rouleaux déroulés en 2 couches croisées, viser R ≥ 7 m².K/W, pare-vapeur côté chauffé si requis.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_03</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Combles perdus</Data></Cell>
+     <Cell><Data ss:Type="String">Fibre de bois (soufflée)</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des combles perdus en fibre de bois soufflée, viser R ≥ 7 m².K/W, solution biosourcée à bon déphasage estival.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_04</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Rampants de toiture</Data></Cell>
+     <Cell><Data ss:Type="String">Panneaux fibre de bois entre chevrons + pare-vapeur</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des rampants de toiture par l'intérieur : panneaux de fibre de bois entre chevrons (R ≥ 6 m².K/W au total avec complément sous chevrons), pare-vapeur continu, finition plaque de plâtre.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_05</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Rampants de toiture</Data></Cell>
+     <Cell><Data ss:Type="String">Sarking (isolation par l'extérieur)</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des rampants par l'extérieur (sarking) : panneaux isolants rigides (PSE/PUR ou fibre de bois) sur volige, écran de sous-toiture, liteaux et couverture repris, viser R ≥ 6 m².K/W.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_06</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Combles perdus</Data></Cell>
+     <Cell><Data ss:Type="String">Laine de roche haute densité (rouleaux)</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation du plancher de combles perdus par rouleaux de laine de roche haute densité en 2 couches croisées, R ≥ 7 m².K/W, avec rehausse des solives si nécessaire.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_07</Data></Cell>
+     <Cell><Data ss:Type="String">Toitures / combles</Data></Cell>
+     <Cell><Data ss:Type="String">Toiture terrasse</Data></Cell>
+     <Cell><Data ss:Type="String">Isolant rigide + complexe d'étanchéité</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation de la toiture-terrasse par le dessus : panneaux isolants rigides (PSE/PUR, R ≥ 4,5 m².K/W) posés sur le pare-vapeur, puis réfection totale du complexe d'étanchéité (membrane bitumineuse ou EPDM).</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_08</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs extérieurs</Data></Cell>
+     <Cell><Data ss:Type="String">ITE — fibre de bois + enduit</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation thermique par l'extérieur (ITE) des murs : panneaux de fibre de bois 14 cm + enduit de finition, viser R ≥ 4,5 m².K/W (ajouté), traitement des appuis, linteaux et tableaux.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_09</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs extérieurs</Data></Cell>
+     <Cell><Data ss:Type="String">ITE — PSE + enduit mince</Data></Cell>
+     <Cell><Data ss:Type="String">ITE des murs en polystyrène expansé graphité 12-16 cm + enduit mince sur trame, viser R ≥ 3,7 m².K/W (critère aides), avec bardage ventilé possible en alternative.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_10</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs extérieurs</Data></Cell>
+     <Cell><Data ss:Type="String">ITI — laine de verre + ossature métallique + placo</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation thermique par l'intérieur (ITI) : laine de verre 10-12 cm entre montants d'ossature métallique, pare-vapeur, plaques de plâtre, viser R ≥ 3,7 m².K/W. Impact sur le volume chauffé (SHAB/HSP) à reporter dans l'audit.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_11</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs extérieurs</Data></Cell>
+     <Cell><Data ss:Type="String">ITI — panneaux isolants rigides (PUR/PSE)</Data></Cell>
+     <Cell><Data ss:Type="String">ITI des murs par panneaux isolants rigides collés (PUR/PSE) + plaque de plâtre, viser R ≥ 3,7 m².K/W avec le moindre encombrement.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_12</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs extérieurs</Data></Cell>
+     <Cell><Data ss:Type="String">ITE — laine de roche + bardage ventilé</Data></Cell>
+     <Cell><Data ss:Type="String">ITE des murs en laine de roche 14 cm sous bardage ventilé (ossature bois ou métal), lame d'air ventilée, viser R ≥ 4,5 m².K/W.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_13</Data></Cell>
+     <Cell><Data ss:Type="String">Murs</Data></Cell>
+     <Cell><Data ss:Type="String">Murs enterrés / soubassement</Data></Cell>
+     <Cell><Data ss:Type="String">PSE/XPS + protection</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation des murs enterrés ou soubassements par l'extérieur : panneaux XPS/PSE imputrescibles, protection mécanique et drainage périphérique, viser R ≥ 3 m².K/W.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_14</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Sous-face — laine de roche projetée ou panneaux</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation du plancher bas par le dessous (vide sanitaire ou local non chauffé) : laine de roche projetée ou panneaux fixés en sous-face, viser R ≥ 3 m².K/W, traitement des réseaux.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_15</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Sur terre-plein — chape isolante ou panneaux</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation du plancher sur terre-plein : panneaux isolants rigides (XPS/PUR) sous chape flottante, ou chape isolante, viser R ≥ 3 m².K/W, avec traitement des ponts thermiques en périphérie.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_16</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Plancher bas</Data></Cell>
+     <Cell><Data ss:Type="String">Panneaux sous dallage / hérisson ventilé</Data></Cell>
+     <Cell><Data ss:Type="String">Isolation du plancher bas sur terre-plein par panneaux sous hérisson avec vide sanitaire ventilé, R ≥ 3 m².K/W, membrane d'étanchéité à l'air en périphérie.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_17</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiserie</Data></Cell>
+     <Cell><Data ss:Type="String">Fenêtres PVC double vitrage 4/16/4 argon</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement des menuiseries extérieures par des fenêtres PVC double vitrage 4/16/4 argon, Uw ≤ 1,3 W/m².K, avec pose selon les règles de l'art (appuis, rejingots, étanchéité à l'air).</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_18</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiserie</Data></Cell>
+     <Cell><Data ss:Type="String">Fenêtres bois ou aluminium à rupture de pont thermique, double vitrage renforcé</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement des menuiseries par châssis bois ou aluminium à rupture de pont thermique, double vitrage à isolation renforcée (Uw ≤ 1,3 W/m².K, voire triple vitrage Uw ≤ 0,8).</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_19</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiserie</Data></Cell>
+     <Cell><Data ss:Type="String">Triple vitrage (Uw ≤ 0,8)</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries à triple vitrage (Uw ≤ 0,8 W/m².K) en remplacement des simple/double vitrage existants, adapté aux façades nord et aux zones très froides.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_20</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiserie</Data></Cell>
+     <Cell><Data ss:Type="String">Porte d'entrée isolante</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement de la porte d'entrée par un bloc-porte isolant (Ud ≤ 1,5 W/m².K) avec seuil isolé et joint périphérique.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_21</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiserie</Data></Cell>
+     <Cell><Data ss:Type="String">Volets roulants isolants + coffre isolé</Data></Cell>
+     <Cell><Data ss:Type="String">Pose de volets roulants aluminium isolés (lames avec mousse) avec isolation du coffre existant, complément des menuiseries pour le confort d'été et l'isolation nocturne.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_22</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiseries</Data></Cell>
+     <Cell><Data ss:Type="String">Menuiserie</Data></Cell>
+     <Cell><Data ss:Type="String">Protections solaires (stores, brise-soleil, films)</Data></Cell>
+     <Cell><Data ss:Type="String">Mise en place de protections solaires des parois vitrées (stores extérieurs orientables, brise-soleil) pour limiter les surchauffes estivales.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_23</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">VMC simple flux hygroréglable B</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d'une VMC simple flux hygroréglable de type B : entrées d'air hygroréglables + bouches d'extraction hygroréglables, moteur basse consommation, conforme à la réglementation en vigueur.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_24</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">VMC double flux à haut rendement</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d'une VMC double flux à haut rendement (≥ 85 %) avec échangeur de chaleur, récupération des calories de l'air extrait, débits conformes au logement.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_25</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">VMC simple flux autoréglable + entrées d'air</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement de la ventilation existante par une VMC simple flux autoréglable avec entrées d'air neuf en menuiseries ou façades, assurant le renouvellement d'air réglementaire.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_26</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Ventilation</Data></Cell>
+     <Cell><Data ss:Type="String">Traitement de l'étanchéité à l'air</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux d'étanchéité à l'air : traitement des pénétrations (gaines, conduits, coffres), membranes et enduits d'étanchéité, mesure de perméabilité Q4Pa-surf visée &lt; 0,6 m³/h.m² en BBC.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_27</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Pompe à chaleur air/eau</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement de la chaudière par une pompe à chaleur air/eau haute température (COP ≥ 3, ETAS ≥ 111-126 % selon régime), dimensionnée sur les déperditions après isolation, avec régulation par loi d'eau.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_28</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Pompe à chaleur air/air (climatisation réversible)</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d'une PAC air/air multisplit (climatisation réversible) en remplacement du chauffage électrique direct, COP ≥ 3, émetteurs muraux dans les pièces de vie.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_29</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Pompe à chaleur géothermique (sol/eau)</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d'une PAC géothermique sol/eau avec capteurs horizontaux ou sondes verticales, COP ≥ 4, émetteurs basse température (plancher chauffant ou radiateurs BT).</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_30</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chaudière gaz à condensation</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement par une chaudière gaz à condensation (ETAS ≥ 92-94 %), régulation par sonde extérieure, émetteurs compatibles basse température.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_31</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chaudière bois bûches / granulés (biomasse)</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d'une chaudière biomasse (bûches ou granulés) à haut rendement (ETAS ≥ 79-90 %), avec silo ou bûcher, en remplacement d'une chaudière fioul/gaz.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_32</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Poêle à granulés / insert bois</Data></Cell>
+     <Cell><Data ss:Type="String">Pose d'un poêle à granulés (ou insert bois) en appoint ou en chauffage principal d'une pièce de vie, rendement ≥ 85 %, avec conduit de fumée conforme.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_33</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Émetteurs basse température + régulation</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement des émetteurs haute température par des radiateurs basse température ou plancher chauffant, avec robinets thermostatiques (CA ≤ 0,3 K) et équilibrage des réseaux.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_34</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffage</Data></Cell>
+     <Cell><Data ss:Type="String">Régulation et calorifugeage des réseaux</Data></Cell>
+     <Cell><Data ss:Type="String">Mise en place d'une régulation centrale (sonde extérieure, loi d'eau), calorifugeage des réseaux hydrauliques en volume non chauffé (classe 4 min), dépose de la cuve fioul et abandon de citerne.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_35</Data></Cell>
+     <Cell><Data ss:Type="String">ECS</Data></Cell>
+     <Cell><Data ss:Type="String">ECS</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffe-eau thermodynamique (CET)</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement du ballon électrique par un chauffe-eau thermodynamique sur air ambiant/extrait, COP ≥ 2,5-3, capacité adaptée au foyer.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_36</Data></Cell>
+     <Cell><Data ss:Type="String">ECS</Data></Cell>
+     <Cell><Data ss:Type="String">ECS</Data></Cell>
+     <Cell><Data ss:Type="String">Chauffe-eau solaire individuel (CESI)</Data></Cell>
+     <Cell><Data ss:Type="String">Installation d'un chauffe-eau solaire individuel : capteurs solaires en toiture (2-4 m²), ballon solaire avec appoint (électrique ou chaudière), couverture ≥ 50 % des besoins d'ECS.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_37</Data></Cell>
+     <Cell><Data ss:Type="String">ECS</Data></Cell>
+     <Cell><Data ss:Type="String">ECS</Data></Cell>
+     <Cell><Data ss:Type="String">Ballon électrique performant / régulation</Data></Cell>
+     <Cell><Data ss:Type="String">Remplacement du chauffe-eau électrique ancien par un ballon performant (classe A) avec régulation et programmation, ou production d'ECS liée à la chaudière/PAC.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_38</Data></Cell>
+     <Cell><Data ss:Type="String">Photovoltaïque</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux divers</Data></Cell>
+     <Cell><Data ss:Type="String">Panneaux photovoltaïques en toiture</Data></Cell>
+     <Cell><Data ss:Type="String">Installation de panneaux photovoltaïques en surimposition ou intégration de toiture (2-6 kWc), onduleur ou micro-onduleurs, raccordement au tableau électrique en autoconsommation.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_39</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux divers</Data></Cell>
+     <Cell><Data ss:Type="String">Reprises après ITI (électricité, plomberie, plâtrerie, peintures)</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits par l'isolation par l'intérieur : déplacement des réseaux électriques et plomberie, reprise des appuis/lintaux/tableaux, lambris/faux-plafond/placo pour tenir l'isolant, peintures et revêtements de sol.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_40</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux divers</Data></Cell>
+     <Cell><Data ss:Type="String">Ravalement de façade après ITE</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits par l'ITE : ravalement de façade, bardage des murs, reprise des appuis de fenêtre, corniches et évacuations d'eaux pluviales.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_41</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux divers</Data></Cell>
+     <Cell><Data ss:Type="String">Étanchéité de toiture et points singuliers</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits sur toiture : remplacement des tuiles/ardoises nécessaires à l'étanchéité lors de l'isolation, réfection des points singuliers (souches, fenêtres de toit), réfection totale d'étanchéité des toitures-terrasses.</Data></Cell>
+    </Row>
+    <Row>
+     <Cell><Data ss:Type="String">d3_42</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux divers</Data></Cell>
+     <Cell><Data ss:Type="String">Dépose équipements + génie civil + local technique</Data></Cell>
+     <Cell><Data ss:Type="String">Travaux induits sur les équipements : dépose et mise en décharge des chaudières/cuves (abandon de cuve fioul), socles et carottage, adaptation du local technique, modification de toiture liée au nouvel équipement.</Data></Cell>
+    </Row>
+   </Table>
+  </Worksheet>
+</Workbook>
