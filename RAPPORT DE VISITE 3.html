@@ -3674,8 +3674,9 @@ ensureBddSplitUsage();
 function posteOfBddItem(item) {
     if (item.posteId && DEFAULT_DATABASE[item.posteId]) return item.posteId;
     const t = ((item.designation || '') + ' ' + (item.descriptif || '')).toLowerCase();
+    // ECS avant chauffage : un CET / chauffe-eau thermodynamique ne relève PAS du poste Chauffage (BAR-TH-171 = PAC uniquement)
+    if (/eau chaude|ecs|chauffe-eau|cumulus|ballon|thermodynamique|cet/.test(t)) return 'ecs';
     if (/chaudière|chauffage|pac|pompe à chaleur|poêle|radiateur|convecteur/.test(t)) return 'chauffage';
-    if (/eau chaude|ecs|chauffe-eau|cumulus|ballon/.test(t)) return 'ecs';
     if (/vmc|ventilation|aérateur/.test(t)) return 'vmc';
     if (/menuiserie|fenêtre|vitrage|volet|châssis/.test(t)) return 'menuiseries';
     if (/douche|pmr|handicap|barre d’appui|monte-escalier|rampe d’accès|adaptation/.test(t)) return 'adaptation';
