@@ -1297,7 +1297,7 @@
                 <input type="checkbox" id="annexeIncludeInPdf" onchange="updateAnnexeIncludeInPdf(this.checked)">
                 <span class="side-sec-num">7.</span> Intégrer les Annexes
             </label>
-            <label class="section-toggle-label" title="Cocher pour intégrer l’analyse de devis (éligibilité CEE / MPR) dans le rapport PDF">
+            <label class="section-toggle-label" title="Cocher pour intégrer l’analyse de devis (éligibilité CEE) dans le rapport PDF">
                 <input type="checkbox" id="devisIncludeInPdf" onchange="updateDevisIncludeInPdf(this.checked)">
                 <span class="side-sec-num">8.</span> Intégrer Analyse de devis
             </label>
@@ -1959,7 +1959,7 @@
             <h3 class="card-title">🧾 Analyse de devis — éligibilité CEE / MaPrimeRénov'
                 <span style="font-size: 0.8rem; font-weight: normal; color: #666;">(références : fiches Ademe BAR-…)</span>
             </h3>
-            <p style="font-size:0.85rem; color:#64748b; margin-top:4px;">Chargez le devis du professionnel (PDF ou image). Le texte est extrait automatiquement (OCR pour les images), puis analysé : mentions utiles ou manquantes, performances atteintes vs requises par les fiches BAR, éligibilité CEE / MPR. L'analyse peut être intégrée au rapport PDF (case « Intégrer Analyse de devis » dans le bandeau) et/ou imprimée seule. La fiche BAR concernée est détectée automatiquement et pr\u00e9s\u00e9lectionn\u00e9e (modifiable) ; chaque donnée (mentions CEE requises, performances, critères techniques de la fiche retenue) est corrigible à souhait. Deux états imprimables sont disponibles : l’analyse complète et un état dédié à la demande de prime CEE de la fiche retenue. L’analyse est présentée en deux volets — partie technique (fiche BAR, critères, performances) et partie réglementaire (informations du devis, requis CEE) — et chaque valeur peut être corrigée à souhait.</p>
+            <p style="font-size:0.85rem; color:#64748b; margin-top:4px;">Chargez le devis du professionnel (PDF ou image). Le texte est extrait automatiquement (OCR pour les images), puis analysé : mentions utiles ou manquantes, performances atteintes vs requises par les fiches BAR, éligibilité CEE. L'analyse peut être intégrée au rapport PDF (case « Intégrer Analyse de devis » dans le bandeau) et/ou imprimée seule. La fiche BAR concernée est détectée automatiquement et pr\u00e9s\u00e9lectionn\u00e9e (modifiable) ; chaque donnée (mentions CEE requises, performances, critères techniques de la fiche retenue) est corrigible à souhait. Deux états imprimables sont disponibles : l’analyse complète et un état dédié à la demande de prime CEE de la fiche retenue. L’analyse est présentée en deux volets — partie technique (fiche BAR, critères, performances) et partie réglementaire (informations du devis, requis CEE) — et chaque valeur peut être corrigée à souhait.</p>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;">
                 <button type="button" class="btn btn-primary" onclick="document.getElementById('devisFileInput').click()" title="Charger un devis PDF ou une image (PNG, JPG…)">📄 Charger un devis (PDF / image)…</button>
                 <input type="file" id="devisFileInput" accept="application/pdf,.pdf,image/*" style="display:none;" onchange="onDevisFileChosen(event)">
@@ -2901,7 +2901,6 @@ const DEFAULT_FINANCE_BAREMES = {
         3: { bleu: 80, jaune: 60, violet: 50, rose: 15 }
     },
     ampleurCapsHT: { 2: 30000, 3: 40000 },
-    ecretementGesteTTC: { bleu: 90, jaune: 75, violet: 60, rose: 40 },
     ecretementAmpleurTTC: { bleu: 100, jaune: 90, violet: 80, rose: 50 },
     ceeValuationPerMWh: { classique: 8.8, precarite: 14 }, // cours registre Emmy nov. 2026 (standard ~8,8 ; précarité ~14 €/MWh cumac)
     coupDePouceMin: { precarite: 4000, classique: 2500 },
@@ -4430,12 +4429,6 @@ function ensureFinanceBaremesIntegrity() {
     }
     if (!financeBaremes.marCapsByProfile) {
         financeBaremes.marCapsByProfile = { bleu: 2000, jaune: 1600, violet: 800, rose: 400 };
-    }
-    if (!financeBaremes.ecretementGesteTTC) {
-        financeBaremes.ecretementGesteTTC = { bleu: 90, jaune: 75, violet: 60, rose: 40 };
-    }
-    if (financeBaremes.ecretementGesteTTC.rose === undefined || financeBaremes.ecretementGesteTTC.rose === 0) {
-        financeBaremes.ecretementGesteTTC.rose = 40;
     }
     if (!financeBaremes.ecretementAmpleurTTC) {
         financeBaremes.ecretementAmpleurTTC = { bleu: 100, jaune: 90, violet: 80, rose: 50 };
@@ -8337,8 +8330,6 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
     let totalStandardCeeMax = 0;
     let totalCdpBonus = 0;
     let totalCee = 0;
-    let totalMprGeste = 0;
-    let mprChauffageApplied = false;
 
     const computedLines = lines.map(w => {
         const isIncluded = w.included !== false;
@@ -8356,8 +8347,6 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
             totalCee += ceeObj.euro;
         }
 
-        let lineMpr = 0;
-        if (isIncluded) totalMprGeste += lineMpr;
 
         return {
             ...w,
@@ -8369,8 +8358,8 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
             standardCeeEuroMax: ceeObj.standardCeeMax || 0,
             cdpBonusEuro: ceeObj.cdpBonus,
             ceeEuro: ceeObj.euro,
-            mprEuro: lineMpr,
-            lineRest: Math.max(0, lineTTC - ceeObj.euro - lineMpr)
+            mprEuro: 0,
+            lineRest: Math.max(0, lineTTC - ceeObj.euro)
         };
     });
 
@@ -8379,24 +8368,7 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
     let ecretementMessage = "";
     const aidesLocales = parseFloat(fin.aidesLocales) || 0;
 
-    if (parcoursType === 'geste') {
-        totalMpr = totalMprGeste;
-        const maxCumulPct = financeBaremes.ecretementGesteTTC[pKey] || 0;
-        const maxCumulEuro = (totalTTC * maxCumulPct) / 100;
-        if (totalTTC > 0 && (totalMpr + totalCee) > maxCumulEuro) {
-            ecretementApplied = true;
-            const excess = (totalMpr + totalCee) - maxCumulEuro;
-            totalMpr = Math.max(0, totalMpr - excess);
-            ecretementMessage = `Écrêtement Anah appliqué (${maxCumulPct}% max du coût TTC pour le profil ${profile.label} — MPR + CEE).`;
-        }
-        // Le total des aides publiques ne peut jamais dépasser le coût TTC des travaux
-        if (totalTTC > 0 && (totalMpr + totalCee + aidesLocales) > totalTTC) {
-            ecretementApplied = true;
-            const excess = (totalMpr + totalCee + aidesLocales) - totalTTC;
-            totalMpr = Math.max(0, totalMpr - excess);
-            ecretementMessage = `Écrêtement appliqué : le total des aides (MPR + CEE + aides locales) ne peut pas dépasser 100% du coût TTC.`;
-        }
-    } else {
+    if (parcoursType !== 'geste') {
         const eligCheck = evaluateAmpleurEligibility(fin, lines);
         if (!eligCheck.isEligible) {
             totalMpr = 0;
@@ -9041,7 +9013,7 @@ function renderFinanceTab() {
                     <div style="font-size:0.8rem; color:#64748b; margin-bottom:10px;">${subtitle}</div>
 
                     <div class="scenario-row"><span>Coût total travaux TTC (± 10%) :</span><strong>${formatEuroRange(scen.totalTTC)}</strong></div>
-                    <div class="scenario-row"><span>MaPrimeRénov' + CEE :</span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalMpr + scen.totalCee)} <span style="font-size:0.78rem; font-weight:normal; color:#555;">(MPR ${formatEuroRange(scen.totalMpr)} / CEE ${formatEuroRange(scen.totalCee)})</span></strong></div>
+<div class="scenario-row"><span>Aides CEE :</span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalCee)}</strong></div>
                     ${scen.ceeCumulable === false ? '<div class="scenario-row" style="font-size:0.74rem; color:#94a3b8; font-style:italic;">Primes CEE non cumulables avec le Parcours Accompagné (non décomptées ci-dessus).</div>' : ''}
                     ${fin.showLocalAids && scen.aidesLocales > 0 ? `<div class="scenario-row"><span>Aides locales (${summary.localInfo.epciName}) :</span><strong style="color:#d68910;">- ${formatEuro(scen.aidesLocales)}</strong></div>` : ''}
                     <div class="scenario-row"><span><strong>Total des aides :</strong></span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalAides)}</strong></div>
@@ -9135,7 +9107,6 @@ function renderFinanceTab() {
                         <td style="text-align:right; color:#64748b;">${Math.round(summary.scenGeste.lines.filter(l => l.included !== false).reduce((a, l) => a + (l.cumac || 0), 0)).toLocaleString('fr-FR')}</td>
                         <td style="text-align:right; color:#27ae60;" title="Prime CEE standard : fourchette min à max selon l'offre de l'obligé CEE">${formatEuroSpan(summary.scenGeste.totalStandardCeeMin || 0, summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee)}</td>
                         <td style="text-align:right; color:#1e8449; background:#eafaf1;">${formatEuroRange(summary.scenGeste.totalCdpBonus)}</td>
-                        <td style="text-align:right; color:#d35400; background:#fdf6ec;">${formatEuroRange(summary.scenGeste.totalMpr)}</td>
                         <td style="font-size:0.7rem; color:#64748b;">kWh cumac ÷ 1000 × taux €/MWh</td>
                         <td></td>
                     </tr>
@@ -11698,7 +11669,7 @@ function renderPDFPreview() {
                     </tr>
                     <tr>
                         <td style="padding:2px 0; color:#575756;">MaPrimeRénov' (${formatPercent(pctMpr, 0)}) :</td>
-                        <td style="padding:2px 0; text-align:right; color:#F3723C; font-weight:bold;">- ${formatEuro(scen.totalMpr)}</td>
+                        
                     </tr>
                     ${isAmpleurCard ? `<tr><td style="padding:2px 0; color:#575756;">Primes CEE :</td><td style="padding:2px 0; text-align:right; color:#94a3b8; font-style:italic; font-size:7.6pt;">non cumulables avec le Parcours Accompagné</td></tr>` : `<tr>
                         <td style="padding:2px 0; color:#575756;">Primes CEE (${formatPercent(pctCee, 0)}) :</td>
@@ -11841,7 +11812,7 @@ function renderPDFPreview() {
                         <span><strong style="color:${pCol};">Profil :</strong> ${summary.profile.label} — <strong style="color:${pCol};">Territoire :</strong> ${summary.localInfo.epciName}</span>
                     </div>
                 </div>
-                <div class="${secHidden('fin_geste')}" data-sec="fin_geste">${miniToggleHtml('fin_geste', '1. Étude par geste : travaux, CEE + coup de pouce + MPR chauffage')}
+                <div class="${secHidden('fin_geste')}" data-sec="fin_geste">${miniToggleHtml('fin_geste', '1. Étude par geste : travaux, CEE + coup de pouce')}
                 <table class="pdf-finance-table">
                     <thead>
                         <tr>
@@ -11851,8 +11822,7 @@ function renderPDFPreview() {
                             <th class="num" style="width:22%; ">Fourchette TTC (-10 % à +10 %)</th>
                             <th class="num" style="width:8%; ">CEE</th>
                             <th class="num" style="width:8%; ">Cdp</th>
-                            <th class="num" style="width:8%; ">MPR</th>
-                        </tr>
+                                                    </tr>
                     </thead>
                     <tbody>
                         ${summary.scenGeste.lines.filter(l => l.included !== false).map(l => `
@@ -11863,16 +11833,14 @@ function renderPDFPreview() {
                                 <td class="num">${formatPdfRangeVisual(l.lineTTC)}</td>
                                 <td class="num" style="color:${aCol}; font-weight:600;">${formatEuro(l.standardCeeEuro)}</td>
                                 <td class="num" style="color:#D73F2F; font-weight:600;">${formatEuro(l.cdpBonusEuro)}</td>
-                                <td class="num" style="color:#F3723C; font-weight:600;">${formatEuro(l.mprEuro)}</td>
-                            </tr>
+                                </tr>
                         `).join('')}
                         <tr style="background:#F9F5F0; font-weight:bold;">
                             <td colspan="3" style="text-align:right; vertical-align:middle; color:${pCol};">TOTAL PROJET :</td>
                             <td class="num">${formatPdfRangeVisual(summary.totalTTC)}</td>
                             <td class="num" style="color:${aCol};">${formatEuro(summary.scenGeste.totalStandardCee)}</td>
                             <td class="num" style="color:#D73F2F;">${formatEuro(summary.scenGeste.totalCdpBonus)}</td>
-                            <td class="num" style="color:#F3723C;">${formatEuro(summary.scenGeste.totalMpr)}</td>
-                        </tr>
+                            </tr>
                     </tbody>
                 </table>
                 ${(() => {
@@ -15156,7 +15124,7 @@ function initFillableTool() {
 
 
 
-/* ================= ONGLET ANALYSE DE DEVIS (éligibilité CEE / MPR, réf. fiches Ademe BAR) ================= */
+/* ================= ONGLET ANALYSE DE DEVIS (éligibilité CEE, réf. fiches Ademe BAR) ================= */
 const BDD_FICHES_ADEME_SEED = [
  {
   "id": "BAR-EN-101",
