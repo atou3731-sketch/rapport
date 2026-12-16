@@ -17917,14 +17917,14 @@ function defaultDevisFields(a) {
         const k = keyOf(c) || norm(c.label);
         if (seen.has(k) || seen.has(norm(c.label))) return;
         seen.add(k); seen.add(norm(c.label));
-        fields.push({ id: c.id, source: 'fiche', label: c.label || '', requis: c.requis || c.desc || '', valeur: (c.valeur === null || c.valeur === undefined) ? '' : String(c.valeur), sens: c.sens || null, seuil: (c.seuilEff !== undefined && c.seuilEff !== null) ? c.seuilEff : (c.seuil !== undefined ? c.seuil : null), unite: c.unite || '', kind: c.kind || null, ok: null, detail: '', priorite: c.sens ? 'obligatoire' : '', taille: 'M', partie: c.partie || (c.sens ? 'technique' : 'reglementaire') });
+        fields.push({ id: c.id, source: 'fiche', label: c.label || '', requis: c.requis || c.desc || '', valeur: (c.valeur === null || c.valeur === undefined) ? '' : String(c.valeur), sens: c.sens || null, seuil: (c.seuilEff !== undefined && c.seuilEff !== null) ? c.seuilEff : (c.seuil !== undefined ? c.seuil : null), unite: c.unite || '', kind: c.kind || null, ok: null, detail: '', priorite: 'obligatoire', taille: 'M', partie: c.partie || (c.sens ? 'technique' : 'reglementaire') });
     });
     const infoDefs = [ ['fournisseur', 'Fournisseur', 'fournisseur'], ['siret', 'SIRET', 'siret'], ['numDevis', 'N\u00b0 devis', 'num'], ['dates', 'Date(s)', 'date'], ['totalHt', 'Total HT (\u20ac)', 'ht'], ['totalTtc', 'Total TTC (\u20ac)', 'ttc'], ['tva', 'TVA', 'tva55'], ['barRefs', 'Fiches BAR cit\u00e9es', 'barrefs'], ['chantier', 'Adresse chantier', 'chantier'] ];
     infoDefs.forEach(([f, label, k]) => {
         if (seen.has(k) || seen.has(norm(label))) return;
         seen.add(k); seen.add(norm(label));
         const v = a[f];
-        fields.push({ id: f, source: 'info', label: label, requis: '', valeur: Array.isArray(v) ? v.join(', ') : (v === null || v === undefined ? '' : String(v)), sens: null, seuil: null, unite: '', kind: null, ok: null, detail: '', priorite: '', taille: 'M', partie: 'reglementaire' });
+        fields.push({ id: f, source: 'info', label: label, requis: '', valeur: Array.isArray(v) ? v.join(', ') : (v === null || v === undefined ? '' : String(v)), sens: null, seuil: null, unite: '', kind: null, ok: null, detail: '', priorite: 'obligatoire', taille: 'M', partie: 'reglementaire' });
     });
     (a.checks || []).forEach(c => {
         const k = keyOf(c) || norm(c.label);
@@ -18041,7 +18041,7 @@ function addDevisCheck() { const dv = devisState(); if (!dv.analysis) return; co
 function deleteDevisCheck(idx) { const dv = devisState(); if (!dv.analysis) return; const o = devisOverrides(dv); if (!Array.isArray(o.checksCustom)) return; o.checksCustom.splice(idx, 1); saveLocalState(); renderDevisTab(true); }
 function devisFieldList(dv) { const a = effectiveDevisAnalysis(dv); const o = devisOverrides(dv); if (!Array.isArray(o.fields) || !o.fields.length) o.fields = a.fields.map(f => Object.assign({}, f)); return o.fields; }
 function setDevisField(idx, prop, val) { const dv = devisState(); if (!dv.analysis) return; const o = devisOverrides(dv); const l = devisFieldList(dv); if (!l[idx]) return; l[idx][prop] = val; if (l[idx].source === 'option' && prop === 'valeur') { const a = effectiveDevisAnalysis(dv); if (a.ficheRetenue) o.criteres[a.ficheRetenue + '|' + l[idx].id] = { valeur: val }; } saveLocalState(); renderDevisTab(true); }
-function addDevisField() { const dv = devisState(); if (!dv.analysis) return; const l = devisFieldList(dv); l.push({ id: 'custom' + Date.now(), source: 'custom', label: 'Nouveau champ', requis: '', valeur: '', sens: null, seuil: null, unite: '', kind: null, ok: null, detail: '', priorite: '', taille: 'M', partie: 'reglementaire' }); saveLocalState(); renderDevisTab(true); }
+function addDevisField() { const dv = devisState(); if (!dv.analysis) return; const l = devisFieldList(dv); l.push({ id: 'custom' + Date.now(), source: 'custom', label: 'Nouveau champ', requis: '', valeur: '', sens: null, seuil: null, unite: '', kind: null, ok: null, detail: '', priorite: 'conseille', taille: 'M', partie: 'reglementaire' }); saveLocalState(); renderDevisTab(true); }
 function deleteDevisField(idx) { const dv = devisState(); if (!dv.analysis) return; const l = devisFieldList(dv); l.splice(idx, 1); saveLocalState(); renderDevisTab(true); }
 function moveDevisField(idx, dir) { const dv = devisState(); if (!dv.analysis) return; const l = devisFieldList(dv); const j = idx + dir; if (!l[idx] || j < 0 || j >= l.length) return; const t = l[idx]; l[idx] = l[j]; l[j] = t; saveLocalState(); renderDevisTab(true); }
 let __fieldDragIdx = null;
