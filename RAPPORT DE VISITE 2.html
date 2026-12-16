@@ -359,6 +359,9 @@
             gap: 8px;
             align-items: flex-start;
         }
+        .reno-drag-handle { cursor: grab; padding: 4px 6px; color: #64748b; user-select: none; font-size: 1rem; line-height: 1.4; }
+        .reno-drag-handle:active { cursor: grabbing; }
+        .reno-selected-card-header textarea { flex: 1; min-width: 0; }
         .reno-selected-card-header textarea {
             flex: 1;
             min-height: 46px;
@@ -3920,6 +3923,33 @@ function posteOfBddItem(item) {
     if (tp === 'Combles perdus' || tp === 'Rampants de toiture' || tp === 'Plancher haut') return 'combles';
     if (/^Mur/.test(tp) || tp === 'Cloison') return 'murs';
     return 'travaux_divers';
+}
+
+/* Type d'un constat / d'une préconisation retenu(e) pour le rapport :
+   mémorisé au moment de la sélection (survit à l'édition du texte), sinon déduit de la BDD */
+function selDescType(posteId, text) {
+    const st = currentReport.postes[posteId] || {};
+    if (st.descTypes && st.descTypes[text]) return st.descTypes[text];
+    const it = (constatsBdd || []).find(x => bddItemKey(x) === text);
+    return (it && it.typeParoi) || '';
+}
+function selPrecoType(posteId, key) {
+    const st = currentReport.postes[posteId] || {};
+    if (st.precoTypes && st.precoTypes[key]) return st.precoTypes[key];
+    const it = (precosBdd || []).find(x => bddItemKey(x) === key);
+    return (it && it.typeParoi) || '';
+}
+function ensureDescType(posteId, text) {
+    const st = currentReport.postes[posteId];
+    if (!st) return;
+    if (!st.descTypes) st.descTypes = {};
+    if (!st.descTypes[text]) st.descTypes[text] = selDescType(posteId, text) || activeRenoType || '';
+}
+function ensurePrecoType(posteId, key) {
+    const st = currentReport.postes[posteId];
+    if (!st) return;
+    if (!st.precoTypes) st.precoTypes = {};
+    if (!st.precoTypes[key]) st.precoTypes[key] = selPrecoType(posteId, key) || activeRenoType || '';
 }
 
 function bddItemKey(item) {
@@ -7617,7 +7647,7 @@ function renderPostesEditor() {
     // on n'affiche dans la liste "retenus pour le rapport" que ceux du type actif (ex. combles perdus ≠ rampants de toiture)
     const selTypeOk = key => {
         if (!activeRenoType) return true;
-        const tp = ((splitByKey[key] || {}).typeParoi || '');
+        const tp = (key.charAt(0) === 'C' ? selDescType(posteId, key.slice(2)) : selPrecoType(posteId, key.slice(2))) || ((splitByKey[key] || {}).typeParoi || '');
         return !tp || tp === activeRenoType;
     };
     const selDescs = state.selectedDescs.map((d, i) => ({ d: d, i: i })).filter(x => selTypeOk('C|' + x.d));
@@ -7677,12 +7707,14 @@ function renderPostesEditor() {
         </div>
 
         <!-- Liste des constats retenus pour le rapport (texte modifiable directement) -->
+        <div style="font-size:0.74rem; color:#64748b; margin:2px 0 6px;">⠿ glissez la poignée d'une carte pour changer l'ordre dans le rapport</div>
         <div style="margin-bottom:10px;">
             ${selDescs.length === 0
                 ? '<p style="font-size:0.84rem; color:#64748b; font-style:italic; margin:4px 0 8px;">Aucun constat ajouté au rapport pour ce type de poste.</p>'
                 : selDescs.map((x, selIdx) => `
-                    <div class="reno-selected-card">
+                    <div class="reno-selected-card" ondragover="onRenoSelDragOver(event)" ondrop="onRenoSelDrop(event, '${posteId}', 'desc', ${x.i})">
                         <div class="reno-selected-card-header">
+                            <span class="reno-drag-handle" draggable="true" ondragstart="onRenoSelDragStart(event, '${posteId}', 'desc', ${x.i})" ondragend="onRenoSelDragEnd(event)" title="⠿ Glisser pour réordonner dans le rapport">⠿</span>
                             <textarea oninput="editReportDescText('${posteId}', ${x.i}, this.value)" title="Texte qui apparaîtra dans le rapport">${escapeHtml(x.d)}</textarea>
                             <div style="display:flex; flex-direction:column; gap:4px;">
                                 <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:0.8rem;" onclick="removeDescFromReport('${posteId}', ${x.i})" title="Retirer du rapport">✕</button>
@@ -7750,6 +7782,7 @@ function renderPostesEditor() {
         </div>
 
         <!-- Liste des préconisations retenues pour le rapport (texte et coûts modifiables) -->
+        <div style="font-size:0.74rem; color:#64748b; margin:2px 0 6px;">⠿ glissez la poignée d'une carte pour changer l'ordre dans le rapport</div>
         <div style="margin-bottom:10px;">
             ${selPrecos.length === 0
                 ? '<p style="font-size:0.84rem; color:#64748b; font-style:italic; margin:4px 0 8px;">Aucune préconisation ajoutée au rapport pour ce type de poste.</p>'
@@ -7758,8 +7791,9 @@ function renderPostesEditor() {
                     const costData = state.selectedPrecos[precoKey] || { qty: 0, unitCost: 0 };
                     const totalLine = (parseFloat(costData.qty) || 0) * (parseFloat(costData.unitCost) || 0);
                     return `
-                    <div class="reno-selected-card" style="border-left-color:#2980b9;">
+                    <div class="reno-selected-card" style="border-left-color:#2980b9;" ondragover="onRenoSelDragOver(event)" ondrop="onRenoSelDrop(event, '${posteId}', 'preco', ${x.i})">
                         <div class="reno-selected-card-header">
+                            <span class="reno-drag-handle" draggable="true" ondragstart="onRenoSelDragStart(event, '${posteId}', 'preco', ${x.i})" ondragend="onRenoSelDragEnd(event)" title="⠿ Glisser pour réordonner dans le rapport">⠿</span>
                             <textarea onchange="editReportPrecoText('${posteId}', ${x.i}, this.value)" title="Texte qui apparaîtra dans le rapport et le chiffrage">${escapeHtml(precoKey)}</textarea>
                             <div style="display:flex; flex-direction:column; gap:4px;">
                                 <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:0.8rem;" onclick="removePrecoFromReport('${posteId}', ${x.i})" title="Retirer du rapport">✕</button>
@@ -7827,6 +7861,44 @@ function parseBddSelValue(v) {
     return { pId: v.slice(0, i), idx: parseInt(v.slice(i + 1), 10) };
 }
 
+/* --- Réordonnancement (⠿) des constats / préconisations retenus pour le rapport (onglet Rénovation) --- */
+let renoSelDragCtx = null;
+function onRenoSelDragStart(e, posteId, kind, selIdx) {
+    renoSelDragCtx = { posteId: posteId, kind: kind, selIdx: selIdx };
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(selIdx)); } catch (err) {}
+}
+function onRenoSelDragOver(e) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'; }
+function onRenoSelDrop(e, posteId, kind, targetIdx) {
+    e.preventDefault();
+    if (!renoSelDragCtx || renoSelDragCtx.posteId !== posteId || renoSelDragCtx.kind !== kind) { renoSelDragCtx = null; return; }
+    const from = renoSelDragCtx.selIdx;
+    renoSelDragCtx = null;
+    moveRenoSelItem(posteId, kind, from, targetIdx);
+}
+function onRenoSelDragEnd(e) { renoSelDragCtx = null; }
+function moveRenoSelItem(posteId, kind, from, to) {
+    const st = currentReport.postes[posteId];
+    if (!st) return;
+    if (kind === 'desc') {
+        const arr = st.selectedDescs || [];
+        if (from === to || from < 0 || from >= arr.length || to < 0 || to >= arr.length) return;
+        const it = arr.splice(from, 1)[0];
+        arr.splice(to, 0, it);
+    } else {
+        const map = st.selectedPrecos || {};
+        const keys = Object.keys(map);
+        if (from === to || from < 0 || from >= keys.length || to < 0 || to >= keys.length) return;
+        const k = keys.splice(from, 1)[0];
+        keys.splice(to, 0, k);
+        const rebuilt = {};
+        keys.forEach(kk => { rebuilt[kk] = map[kk]; });
+        st.selectedPrecos = rebuilt;
+    }
+    saveLocalState();
+    renderPostesEditor();
+    renderPDFPreview();
+}
+
 function addDescFromDropdown(posteId) {
     const sel = document.getElementById(`select_desc_${posteId}`);
     if (!sel || sel.value === '') {
@@ -7842,6 +7914,7 @@ function addDescFromDropdown(posteId) {
     const list = currentReport.postes[target].selectedDescs;
     if (!list.includes(text)) {
         list.push(text);
+        ensureDescType(target, text);
         saveLocalState();
         renderPostesEditor();
     } else {
@@ -7850,12 +7923,18 @@ function addDescFromDropdown(posteId) {
 }
 
 function editReportDescText(posteId, selIdx, newValue) {
-    currentReport.postes[posteId].selectedDescs[selIdx] = newValue;
+    const st = currentReport.postes[posteId];
+    const old = st.selectedDescs[selIdx];
+    st.selectedDescs[selIdx] = newValue;
+    if (st.descTypes && old && st.descTypes[old]) { st.descTypes[newValue] = st.descTypes[old]; delete st.descTypes[old]; }
     saveLocalState();
 }
 
 function removeDescFromReport(posteId, selIdx) {
-    currentReport.postes[posteId].selectedDescs.splice(selIdx, 1);
+    const st = currentReport.postes[posteId];
+    const old = st.selectedDescs[selIdx];
+    st.selectedDescs.splice(selIdx, 1);
+    if (st.descTypes && old) delete st.descTypes[old];
     saveLocalState();
     renderPostesEditor();
 }
@@ -7888,6 +7967,7 @@ function addNewDescToBddFromReno(posteId) {
     }
     if (!currentReport.postes[posteId].selectedDescs.includes(val)) {
         currentReport.postes[posteId].selectedDescs.push(val);
+        ensureDescType(posteId, val);
     }
     bddSplitCommit('constats');
     showToast("✅ Constat ajouté à la BDD et au rapport !");
@@ -7928,6 +8008,7 @@ function addPrecoFromDropdown(posteId) {
         const ratioCfg = financeBaremes.workRatios[target] || { defaultQty: 0, unitCostTTC: 0 };
         const unitCost = bddCost ? bddCost.unitCost : ratioCfg.unitCostTTC;
         map[text] = { qty: 0, unitCost: unitCost };
+        ensurePrecoType(target, text);
         syncWorksWithSelectedPrecos();
         saveLocalState();
         renderPostesEditor();
@@ -7951,6 +8032,8 @@ function editReportPrecoText(posteId, precoIdx, newValue) {
         else rebuilt[k] = map[k];
     });
     currentReport.postes[posteId].selectedPrecos = rebuilt;
+    const stP = currentReport.postes[posteId];
+    if (stP.precoTypes && oldKey && stP.precoTypes[oldKey]) { stP.precoTypes[trimmed] = stP.precoTypes[oldKey]; delete stP.precoTypes[oldKey]; }
 
     if (Array.isArray(currentReport.priorities)) {
         currentReport.priorities.forEach(p => {
@@ -7970,6 +8053,7 @@ function removePrecoFromReport(posteId, precoIdx) {
     const key = Object.keys(map)[precoIdx];
     if (!key) return;
     delete map[key];
+    if (currentReport.postes[posteId].precoTypes) delete currentReport.postes[posteId].precoTypes[key];
     syncWorksWithSelectedPrecos();
     saveLocalState();
     renderPostesEditor();
@@ -12607,12 +12691,11 @@ function renderPDFPreview() {
             // (ex. « Combles perdus », « Rampants de toiture ») — jamais une liste de types
             const posteTypes = typesPosteList().filter(t => t.posteId === posteId);
             const fallbackType = posteTypes.length ? posteTypes[0].type : '';
-            const itemType = (arr, key) => { const it = (arr || []).find(x => bddItemKey(x) === key); return (it && it.typeParoi) || ''; };
             const byType = new Map();
             const grp = tp => { if (!byType.has(tp)) byType.set(tp, { descs: [], precos: [], general: false }); return byType.get(tp); };
-            descsAll.forEach(d => grp(itemType(constatsBdd, d) || fallbackType).descs.push(d));
-            precoKeysAll.forEach(p => grp(itemType(precosBdd, p) || fallbackType).precos.push(p));
-            if (hasCustomDesc || hasCustomPreco) grp(fallbackType).general = true;
+            descsAll.forEach(d => grp(selDescType(posteId, d) || '').descs.push(d));
+            precoKeysAll.forEach(p => grp(selPrecoType(posteId, p) || '').precos.push(p));
+            if (hasCustomDesc || hasCustomPreco) grp('').general = true;
             posteTypes.forEach(t => { if (postePhotosState(posteId, t.id).photos.length) grp(t.type).general = true; });
 
             byType.forEach((g, tp) => {
