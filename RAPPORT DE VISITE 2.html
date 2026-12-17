@@ -28,9 +28,13 @@
             font-family: 'Rethink Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
             padding: 0;
+            padding-bottom: 44px;
             background-color: var(--bg-color);
             color: var(--text-color);
         }
+        .app-fixed-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5000; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #ffffff; border-top: 2px solid var(--primary-color, #430425); padding: 6px 14px; font-size: 0.78rem; color: #575756; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); }
+        .app-fixed-footer-badge { background: var(--primary-color, #430425); color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; }
+        .app-fixed-footer-accent { color: #F3723C; font-weight: 600; }
 
         header {
             position: fixed;
@@ -1186,6 +1190,20 @@
         @page {
             size: A4 portrait;
             margin: 10mm;
+            @bottom-left {
+                content: "ADIL 37 - FRANCE RENOV' TOURAINE";
+                font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
+                font-size: 7pt;
+                font-weight: 700;
+                color: #430425;
+            }
+            @bottom-right {
+                content: "Service public gratuit & neutre";
+                font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
+                font-size: 7pt;
+                font-weight: 600;
+                color: #F3723C;
+            }
             @bottom-center {
                 content: "Page " counter(page) " / " counter(pages);
                 font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
@@ -2283,6 +2301,9 @@
         </div>
         </div><!-- /#mpaRestContentWrapper -->
     </div>
+
+    <!-- Bandeau ADIL / France Rénov' toujours visible en bas de la page (écran uniquement) -->
+    <div id="appFixedFooter" class="no-print app-fixed-footer"><span class="app-fixed-footer-badge">ADIL 37 - FRANCE RENOV' TOURAINE</span><span id="appFixedFooterText"></span><span class="app-fixed-footer-accent">Service public gratuit &amp; neutre</span></div>
 
     <!-- TAB 5: APERÇU ET EXPORT PDF -->
     <div id="tab-preview" class="tab-content">
@@ -12585,6 +12606,8 @@ function fallbackCopyText(txt) {
 function renderPDFPreview() {
     const area = document.getElementById('pdf-render-area');
     if (!area) return;
+    const ffTxt = document.getElementById('appFixedFooterText');
+    if (ffTxt) ffTxt.textContent = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? trameConfig.footerText : '';
 
     const pdfFileNameInput = document.getElementById('pdfFileNameInput');
     if (pdfFileNameInput && document.activeElement !== pdfFileNameInput) pdfFileNameInput.value = currentReport.pdfFileName || '';
@@ -13321,24 +13344,7 @@ function renderPDFPreview() {
         `;
     }
 
-    if (trameConfig.footerText) {
-        html += `
-            <div class="pdf-footer-banner">
-                <div class="pdf-charte-ribbon" style="height:4px; margin-bottom:6px;">
-                    <span style="background:${pCol};"></span>
-                    <span style="background:${aCol};"></span>
-                    <span style="background:#D73F2F;"></span>
-                    <span style="background:#FB773F;"></span>
-                    <span style="background:#ED6A32;"></span>
-                </div>
-                <div class="pdf-footer-meta">
-                    <span class="pdf-footer-badge" style="background:${pCol};">ADIL 37 - FRANCE RENOV' TOURAINE</span>
-                    <span>${trameConfig.footerText}</span>
-                    <span style="color:#F3723C; font-weight:600;">Service public gratuit &amp; neutre</span>
-                </div>
-            </div>
-        `;
-    }
+    // Le bandeau ADIL 37 / France Rénov' est désormais en pied de CHAQUE page (marge @page + boucle html2pdf + barre fixe écran)
 
     {
         const ax = buildAnnexePdfHtml(pCol, aCol, secNum);
@@ -13857,9 +13863,25 @@ function downloadPDF() {
                     const ph = pdf.internal.pageSize.getHeight();
                     pdf.setFontSize(7.5);
                     pdf.setTextColor(87, 87, 86);
+                    const fTxt = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? String(trameConfig.footerText) : '';
+                    const pC = (typeof trameConfig !== 'undefined' && trameConfig.primaryColor) ? trameConfig.primaryColor : '#430425';
+                    const hexRgb = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : [67, 4, 37]; };
                     for (let pi = 1; pi <= n; pi++) {
                         pdf.setPage(pi);
                         pdf.text('Page ' + pi + ' / ' + n, pw / 2, ph - 4, { align: 'center' });
+                        if (fTxt) {
+                            const rgb = hexRgb(pC);
+                            pdf.setFillColor(rgb[0], rgb[1], rgb[2]);
+                            pdf.rect(8, ph - 10.5, 58, 5, 'F');
+                            pdf.setTextColor(255, 255, 255);
+                            pdf.setFontSize(6.8);
+                            pdf.text("ADIL 37 - FRANCE RENOV' TOURAINE", 10, ph - 7.2);
+                            pdf.setTextColor(87, 87, 86);
+                            pdf.setFontSize(7);
+                            pdf.text(fTxt, pw / 2, ph - 7.2, { align: 'center' });
+                            pdf.setTextColor(243, 114, 60);
+                            pdf.text('Service public gratuit & neutre', pw - 8, ph - 7.2, { align: 'right' });
+                        }
                     }
                 } catch (e3) {}
             })
@@ -13956,6 +13978,8 @@ function syncFormFields() {
     if (pColor) pColor.value = trameConfig.primaryColor || '#430425';
     if (aColor) aColor.value = trameConfig.accentColor || '#F3723C';
     if (fText) fText.value = trameConfig.footerText || '';
+    const ffT2 = document.getElementById('appFixedFooterText');
+    if (ffT2) ffT2.textContent = trameConfig.footerText || '';
     if (fDisc) fDisc.value = trameConfig.financeDisclaimer || '';
     if (!trameConfig.logo) { trameConfig.logo = DEFAULT_ADIL_LOGO; }
     if (trameConfig.logo) {
