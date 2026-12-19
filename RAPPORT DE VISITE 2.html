@@ -801,8 +801,6 @@
             page-break-inside: avoid;
             break-inside: avoid;
         }
-        .pdf-logo-group { display: flex; gap: 14px; align-items: center; }
-        .pdf-logo { max-height: 112px; max-width: 330px; object-fit: contain; }
         .pdf-title-block { text-align: right; }
         .pdf-kicker-badge {
             display: inline-block;
@@ -851,6 +849,7 @@
         .pdf-first-page .pdf-flex-rest { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
         .pdf-firstpage-logos { display:flex; justify-content:center; align-items:center; gap:22px; margin-top:auto; padding-top:10px; border-top:1px solid #EDE6EA; }
         .pdf-firstpage-logos img { max-height:44px; max-width:130px; object-fit:contain; }
+        .pdf-partnership-caption { text-align:center; font-size:7.5pt; color:#575756; margin-top:4px; }
 
         .pdf-section { margin-bottom: 14px; }
         .pdf-section-gap { margin-top: 17mm; padding-top: 2mm; border-top: 3px solid var(--pdf-blue); }
@@ -1593,7 +1592,7 @@
         <div class="card">
             <h3 class="card-title">
                 1. Profil du Ménage &amp; Paramètres Techniques
-                <span style="font-size: 0.8rem; font-weight: normal; color: #666;">(Barèmes Anah &amp; Fiches CEE ADEME — Indre-et-Loire 37 / Zone H2)</span>
+                <span id="financeClimateTitle" style="font-size: 0.8rem; font-weight: normal; color: #666;">(Barèmes Anah &amp; Fiches CEE ADEME)</span>
             </h3>
 
             <div class="grid-3">
@@ -1644,6 +1643,15 @@
                         <option value="combustible">Combustible (Gaz, Fioul, Bois, Réseau)</option>
                         <option value="electrique">Électricité (Convecteurs, PAC...)</option>
                     </select>
+                </div>
+                <div class="form-group">
+                    <label for="finClimateZone">Zone climatique du chantier :</label>
+                    <select id="finClimateZone" class="form-control" onchange="updateFinanceField('climateZone', this.value)">
+                        <option value="H1">H1 — hivers froids</option>
+                        <option value="H2">H2 — hivers tempérés</option>
+                        <option value="H3">H3 — climat méditerranéen</option>
+                    </select>
+                    <div id="climateZoneDetectedInfo" style="font-size:0.74rem; color:#666; margin-top:3px;"></div>
                 </div>
                 <div class="form-group">
                     <label for="finCoupDePouce">Bonification Coup de pouce Chauffage :</label>
@@ -1745,7 +1753,7 @@
                         <button class="btn btn-primary" onclick="addFinanceWorkRow()">+ Ajouter une ligne de travaux</button>
                     </div>
                 </h3>
-                <div style="font-size:0.84rem; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-bottom:12px;">Ce tableau alimente tous les blocs cochés ci-dessous. Les volumes Cumac et les primes CEE restent modifiables ligne par ligne ; les valeurs automatiques sont recalculées après toute modification.</div>
+                <div style="font-size:0.84rem; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-bottom:12px;">Ce tableau alimente tous les blocs cochés ci-dessous. Les volumes Cumac, les prix en €/kWh cumac et les primes CEE restent modifiables ligne par ligne. Vider un prix rétablit le tarif global ; les montants saisis manuellement restent prioritaires.</div>
                 <div style="overflow-x:auto; width:100%;">
                     <table class="finance-table" style="width:100%;">
                         <thead>
@@ -1756,6 +1764,7 @@
                                 <th style="width:10%;">Coût unit. (€)</th>
                                 <th style="width:11%; text-align:right;">Total TTC (€)</th>
                                 <th class="finance-cee-cell" style="width:10%;">Cumac (kWh)</th>
+                                <th class="finance-cee-cell" style="width:10%;">Prix (€/kWh cumac)</th>
                                 <th class="finance-cee-cell" style="width:10%;">Prime CEE (€)</th>
                                 <th class="finance-cee-cell" style="width:13%;">Méthode CEE</th>
                                 <th class="finance-cee-cell" style="width:10%;">Bonifications (€)</th>
@@ -4566,6 +4575,10 @@ const DEFAULT_EPCI_AIDS_CATALOG = {
 
 let localAidsDb = JSON.parse(__store.getItem('renov_local_aids_db')) || JSON.parse(JSON.stringify(DEFAULT_EPCI_AIDS_CATALOG));
 
+const CLIMATE_ZONE_H1_DEPARTMENTS = new Set(['01', '02', '03', '05', '08', '10', '14', '15', '19', '21', '23', '25', '27', '28', '38', '39', '42', '43', '45', '51', '52', '54', '55', '57', '58', '59', '60', '61', '62', '63', '67', '68', '69', '70', '71', '73', '74', '75', '76', '77', '78', '80', '87', '88', '89', '90', '91', '92', '93', '94', '95']);
+const CLIMATE_ZONE_H2_DEPARTMENTS = new Set(['04', '07', '09', '12', '16', '17', '18', '22', '24', '26', '29', '31', '32', '33', '35', '36', '37', '40', '41', '44', '46', '47', '48', '49', '50', '53', '56', '64', '65', '72', '79', '81', '82', '84', '85', '86']);
+const CLIMATE_ZONE_H3_DEPARTMENTS = new Set(['06', '11', '13', '20', '30', '34', '66', '83']);
+
 const DEFAULT_FINANCE_STATE = {
     includeInPdf: false,
     showAnah: true,
@@ -4577,6 +4590,7 @@ const DEFAULT_FINANCE_STATE = {
     selectedEpciAids: [],
     aidesLocalesCustom: 0,
     climateZone: "H2",
+    climateZoneManual: false,
     heatingEnergy: "combustible",
     coupDePouceChauffage: true,
     pacType: "pac_air_eau", logementType: "maison", pacEtas: 140,
@@ -6536,6 +6550,89 @@ function getFullAddress() {
     return [info.adresse, info.codePostal, info.ville].filter(x => x && String(x).trim() !== '').join(' ');
 }
 
+function extractPostalCode(address) {
+    const match = String(address || '').match(/(?:^|\D)(\d{5})(?:\D|$)/);
+    return match ? match[1] : null;
+}
+
+function postalCodeForCommune(city) {
+    if (!city || typeof COMMUNE_CP_37 === 'undefined') return null;
+    const entry = COMMUNE_CP_37[normCommuneKey(city)];
+    return entry ? entry[1] : null;
+}
+
+function getWorksitePostalCode() {
+    const info = (currentReport && currentReport.info) || {};
+    const worksDirect = String(info.codePostalTravaux || '').trim();
+    if (/^\d{5}$/.test(worksDirect)) return worksDirect;
+    const fromWorksAddress = extractPostalCode(getWorksAddress());
+    if (fromWorksAddress) return fromWorksAddress;
+    const fromWorksCity = postalCodeForCommune(info.villeTravaux);
+    if (fromWorksCity) return fromWorksCity;
+    const homeDirect = String(info.codePostal || '').trim();
+    if (/^\d{5}$/.test(homeDirect)) return homeDirect;
+    const fromHomeAddress = extractPostalCode(getFullAddress());
+    if (fromHomeAddress) return fromHomeAddress;
+    return postalCodeForCommune(info.ville);
+}
+
+function detectClimateZoneFromPostalCode(postalCode) {
+    const cp = String(postalCode || '').trim();
+    if (!/^\d{5}$/.test(cp)) return null;
+    if (cp === '97500') return 'H1';
+    if (['971', '972', '973', '974', '976'].includes(cp.slice(0, 3))) return 'H3';
+    if (cp.startsWith('98')) return null;
+    const department = cp.slice(0, 2);
+    if (CLIMATE_ZONE_H1_DEPARTMENTS.has(department)) return 'H1';
+    if (CLIMATE_ZONE_H2_DEPARTMENTS.has(department)) return 'H2';
+    if (CLIMATE_ZONE_H3_DEPARTMENTS.has(department)) return 'H3';
+    return null;
+}
+
+function detectClimateZoneFromAddress(address) {
+    return detectClimateZoneFromPostalCode(extractPostalCode(address));
+}
+
+function getWorksiteClimateZone() {
+    return detectClimateZoneFromPostalCode(getWorksitePostalCode());
+}
+
+function syncClimateZoneFromAddress(persist = false) {
+    const fin = currentReport && currentReport.finance;
+    if (!fin) return null;
+    const detected = getWorksiteClimateZone();
+    if (detected && !fin.climateZoneManual && fin.climateZone !== detected) {
+        fin.climateZone = detected;
+        if (persist) saveLocalState();
+    }
+    return detected;
+}
+
+function updateClimateZoneDetectedBadge() {
+    const badge = document.getElementById('climateZoneDetectedInfo');
+    if (!badge) return;
+    const fin = currentReport.finance || {};
+    const detected = getWorksiteClimateZone();
+    const postalCode = getWorksitePostalCode();
+    if (fin.climateZoneManual) {
+        badge.innerHTML = `<span style="color:#92400e;">✎ Zone ${escapeHtml(fin.climateZone || 'H2')} corrigée manuellement.</span> <button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.72rem;" onclick="resetClimateZoneAuto()">Utiliser l’adresse${detected ? ` (${detected})` : ''}</button>`;
+    } else if (detected) {
+        badge.innerHTML = `<span style="color:#1e8449; font-weight:600;">📍 Zone ${detected} détectée depuis l’adresse du chantier${postalCode ? ` (${postalCode})` : ''}.</span>`;
+    } else {
+        badge.innerHTML = `<span style="color:#64748b;">ℹ️ Zone ${escapeHtml(fin.climateZone || 'H2')} à confirmer — code postal non reconnu.</span>`;
+    }
+}
+
+function resetClimateZoneAuto() {
+    if (!currentReport.finance) return;
+    currentReport.finance.climateZoneManual = false;
+    const detected = syncClimateZoneFromAddress(false);
+    saveLocalState();
+    renderFinanceTab();
+    renderPDFPreview();
+    showToast(detected ? `📍 Zone climatique ${detected} rétablie depuis l’adresse du chantier.` : 'ℹ️ Détection automatique réactivée ; zone à confirmer si le code postal est inconnu.');
+}
+
 // ============================================================
 // AUTOCOMPLÉTION ADRESSE (rue / code postal / ville) — Indre-et-Loire
 // ============================================================
@@ -7055,12 +7152,18 @@ function importVCardFile(ev) {
 }
 function updateInfo(field, value) {
     currentReport.info[field] = value;
+    const isAddressField = ['adresse', 'codePostal', 'ville', 'adresseTravaux', 'codePostalTravaux', 'villeTravaux'].includes(field);
+    if (isAddressField) syncClimateZoneFromAddress(false);
     if (field === 'conclusion') syncConclusionInputs();
     if (field === 'nom' || field === 'prenom') updateDocumentTitle();
     if (field === 'adresse' || field === 'codePostal' || field === 'ville') {
         autoSelectEpciFromAddress(getFullAddress(), false);
     }
     saveLocalState();
+    if (isAddressField) {
+        renderFinanceTab();
+        renderPDFPreview();
+    }
     scheduleFillableRegen();
 }
 
@@ -8609,6 +8712,7 @@ function syncWorksWithSelectedPrecos() {
                 manualCee: existing ? existing.manualCee : null,
                 manualCdp: existing ? existing.manualCdp : null,
                 manualCumac: existing ? existing.manualCumac : null,
+                manualCeeRatePerKwh: existing && existing.manualCeeRatePerKwh !== undefined ? existing.manualCeeRatePerKwh : null,
                 manualMpr: existing ? existing.manualMpr : null,
                 isFromPreco: true
             });
@@ -8627,6 +8731,22 @@ function ceeRateRangeForProfile(profileKey) {
     if (!rng) return { min: base, med: base, max: base };
     const r = (isPrec ? rng.precarite : rng.classique) || {};
     return { min: (parseFloat(r.min) || 0) > 0 ? parseFloat(r.min) : base, med: (parseFloat(r.med) || 0) > 0 ? parseFloat(r.med) : base, max: (parseFloat(r.max) || 0) > 0 ? parseFloat(r.max) : base };
+}
+
+function ceeRateRangeForLine(workLine, profileKey) {
+    const globalRate = ceeRateRangeForProfile(profileKey);
+    const raw = workLine && workLine.manualCeeRatePerKwh;
+    const parsed = (raw !== null && raw !== undefined && raw !== '') ? parseFloat(String(raw).replace(',', '.')) : NaN;
+    if (!isNaN(parsed)) {
+        const customPerMwh = Math.max(0, parsed) * 1000;
+        return { min: customPerMwh, med: customPerMwh, max: customPerMwh, perKwh: Math.max(0, parsed), isCustom: true };
+    }
+    return { ...globalRate, perKwh: globalRate.med / 1000, isCustom: false };
+}
+
+function formatCeeRatePerKwh(value) {
+    const number = Math.max(0, parseFloat(value) || 0);
+    return `${parseFloat(number.toFixed(5)).toString().replace('.', ',')} €/kWh cumac`;
 }
 
 function reportEngagementDate() {
@@ -8754,10 +8874,11 @@ function computeLineCee(workLine, fin, profileKey) {
 
     const manualCumac = (workLine.manualCumac !== null && workLine.manualCumac !== undefined && !isNaN(workLine.manualCumac)) ? parseFloat(workLine.manualCumac) : null;
     const cumac = manualCumac !== null ? Math.max(0, Math.round(manualCumac)) : autoCumac;
-    const rate = ceeRateRangeForProfile(profileKey);
-    const autoStandardCee = Math.round((cumac / 1000) * rate.med);
-    const autoStandardCeeMin = Math.round((cumac / 1000) * rate.min);
-    const autoStandardCeeMax = Math.round((cumac / 1000) * rate.max);
+    const rate = ceeRateRangeForLine(workLine, profileKey);
+    const ratePerKwh = rate.perKwh;
+    const autoStandardCee = Math.round(cumac * ratePerKwh);
+    const autoStandardCeeMin = Math.round(cumac * (rate.min / 1000));
+    const autoStandardCeeMax = Math.round(cumac * (rate.max / 1000));
     const tempCoef = ceeBonifCoefForPoste(workLine.posteId, profileKey);
     let bonifiedCumac = tempCoef > 0 ? Math.round(cumac * tempCoef) : cumac;
     const cdpRule = ceeCoupDePouceForLine(workLine, fin, profileKey);
@@ -8769,7 +8890,7 @@ function computeLineCee(workLine, fin, profileKey) {
         if (capKwh !== null) cdpCumac = Math.min(cdpCumac, capKwh);
         bonifiedCumac = Math.max(bonifiedCumac, cdpCumac);
     }
-    const autoCdpBonus = Math.max(0, Math.round((bonifiedCumac / 1000) * rate.med) - autoStandardCee);
+    const autoCdpBonus = Math.max(0, Math.round(bonifiedCumac * ratePerKwh) - autoStandardCee);
     const standardCee = (workLine.manualCee !== null && workLine.manualCee !== undefined && !isNaN(workLine.manualCee)) ? (parseFloat(workLine.manualCee) || 0) : autoStandardCee;
     const cdpBonus = (workLine.manualCdp !== null && workLine.manualCdp !== undefined && !isNaN(workLine.manualCdp)) ? (parseFloat(workLine.manualCdp) || 0) : autoCdpBonus;
 
@@ -8785,6 +8906,9 @@ function computeLineCee(workLine, fin, profileKey) {
         cdpRule,
         pacDetails,
         manualCumac,
+        ceeRatePerKwh: ratePerKwh,
+        ceeRatePerMwh: rate.med,
+        ceeRateCustom: rate.isCustom,
         fiche: ceeFicheForWorkLine(workLine, fin, ratioCfg),
         euro: standardCee + cdpBonus
     };
@@ -8794,8 +8918,8 @@ function ceeMethodLabel(w, profileKey) {
     const fin = currentReport.finance || {};
     const result = computeLineCee(w, fin, profileKey || 'bleu');
     const fiche = result.fiche || 'Fiche à confirmer';
-    const rate = ceeRateRangeForProfile(profileKey || 'bleu');
-    const rateTxt = rate.med.toFixed(2).replace('.', ',') + ' €/MWh';
+    const rate = ceeRateRangeForLine(w, profileKey || 'bleu');
+    const rateTxt = `${formatCeeRatePerKwh(rate.perKwh)} (${rate.med.toFixed(2).replace('.', ',')} €/MWh)${rate.isCustom ? ' — tarif personnalisé' : ''}`;
     const qty = parseFloat(w.qty) || 0;
     const energy = fin.heatingEnergy || 'combustible';
     const rc = financeBaremes.workRatios[w.posteId] || {};
@@ -8983,6 +9107,9 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
             standardCeeEuroMax: ceeObj.standardCeeMax || 0,
             cdpBonusEuro: ceeObj.cdpBonus,
             ceeEuro: ceeObj.euro,
+            ceeRatePerKwh: ceeObj.ceeRatePerKwh !== undefined ? ceeObj.ceeRatePerKwh : ceeRateRangeForLine(w, pKey).perKwh,
+            ceeRatePerMwh: ceeObj.ceeRatePerMwh !== undefined ? ceeObj.ceeRatePerMwh : ceeRateRangeForLine(w, pKey).med,
+            ceeRateCustom: ceeObj.ceeRateCustom !== undefined ? ceeObj.ceeRateCustom : ceeRateRangeForLine(w, pKey).isCustom,
             mprEuro: 0,
             lineRest: Math.max(0, lineTTC - ceeObj.euro)
         };
@@ -9079,6 +9206,7 @@ function getEffectiveLocalAids(fin) {
 }
 
 function computeFinanceSummary() {
+    syncClimateZoneFromAddress();
     const fin = currentReport.finance;
     const flags = financeSectionFlags(fin);
     if (!Array.isArray(fin.selectedEpciAids)) fin.selectedEpciAids = [];
@@ -9429,6 +9557,7 @@ function updateFinanceField(field, value) {
     const keepFocus = !!(activeEl && activeEl.id === 'finClassicLoanRate');
     const caret = keepFocus ? activeEl.selectionStart : null;
     currentReport.finance[field] = value;
+    if (field === 'climateZone') currentReport.finance.climateZoneManual = true;
     if (field === 'heatingEnergy' && value === 'combustible' && currentReport.finance.pacType === 'aucune') {
         currentReport.finance.suppressionChauffageCarbone = false;
     } else if (field === 'pacType' && value !== 'aucune') {
@@ -9459,6 +9588,7 @@ function addFinanceWorkRow() {
         manualCee: null,
         manualCdp: null,
         manualCumac: null,
+        manualCeeRatePerKwh: null,
         manualMpr: null,
         isFromPreco: false
     });
@@ -9593,6 +9723,7 @@ function ceeOfferCardHtml(line, profileKey) {
     const detectedFiche = ceeFicheForWorkLine(line, currentReport.finance || {}, rc);
     const fiche = detectedFiche && detectedFiche !== 'HORS-CEE' && detectedFiche !== 'OPTIONNEL' ? detectedFiche : 'Fiche à confirmer';
     const poste = db[line.posteId] ? db[line.posteId].title : line.posteId;
+    const ratePerKwh = line.ceeRatePerKwh !== undefined ? line.ceeRatePerKwh : ceeRateRangeForLine(line, profileKey).perKwh;
     const eligible = (line.cumac || 0) > 0 && (line.ceeEuro || 0) > 0;
     return `
         <article class="cee-offer-card">
@@ -9606,6 +9737,7 @@ function ceeOfferCardHtml(line, profileKey) {
                     <span>Quantité : <strong>${escapeHtml(String(line.qty))}</strong></span>
                     <span>Travaux : <strong>${formatEuro(line.lineTTC)}</strong></span>
                     <span>Volume de base : <strong>${Math.round(line.cumac || 0).toLocaleString('fr-FR')} kWh cumac</strong></span>
+                    <span>Prix : <strong>${formatCeeRatePerKwh(ratePerKwh)}</strong>${line.ceeRateCustom ? ' (personnalisé)' : ''}</span>
                     ${line.bonifiedCumac !== line.cumac ? `<span>Volume bonifié : <strong>${Math.round(line.bonifiedCumac || 0).toLocaleString('fr-FR')} kWh cumac</strong></span>` : ''}
                 </div>
                 <div class="cee-offer-method">${escapeHtml(ceeMethodLabel(line, profileKey))}</div>
@@ -9670,6 +9802,14 @@ function renderFinanceTab() {
     setVal('finEpci', fin.epci);
     setVal('finManualCategory', fin.anahCategory || 'bleu');
     updateEpciDetectedBadge();
+    setVal('finClimateZone', fin.climateZone || 'H2');
+    updateClimateZoneDetectedBadge();
+    const climateTitle = document.getElementById('financeClimateTitle');
+    if (climateTitle) {
+        const detectedClimateZone = getWorksiteClimateZone();
+        const climateSource = fin.climateZoneManual ? 'corrigée manuellement' : (detectedClimateZone ? 'détectée depuis l’adresse' : 'à confirmer');
+        climateTitle.textContent = `(Barèmes Anah & Fiches CEE ADEME — Zone ${fin.climateZone || 'H2'} ${climateSource})`;
+    }
     setVal('finHeatingEnergy', fin.heatingEnergy);
     setVal('finCoupDePouce', String(fin.coupDePouceChauffage));
     if (typeof fin.dpeInitial === 'undefined') fin.dpeInitial = 'F';
@@ -9783,7 +9923,7 @@ function renderFinanceTab() {
         const selectAllCb = document.getElementById('finSelectAllWorksCb');
         if (selectAllCb) selectAllCb.checked = summary.scenGeste.lines.length > 0 && summary.scenGeste.lines.every(line => line.included !== false);
         if (summary.scenGeste.lines.length === 0) {
-            compBody.innerHTML = `<tr><td colspan="${flags.cee ? 10 : 6}" style="text-align:center; color:#777; font-style:italic; padding:15px;">Aucune préconisation cochée.</td></tr>`;
+            compBody.innerHTML = `<tr><td colspan="${flags.cee ? 11 : 6}" style="text-align:center; color:#777; font-style:italic; padding:15px;">Aucune préconisation cochée.</td></tr>`;
             if (compFoot) compFoot.innerHTML = '';
         } else {
             compBody.innerHTML = summary.scenGeste.lines.map((line, idx) => {
@@ -9799,6 +9939,7 @@ function renderFinanceTab() {
                         <td style="text-align:right; font-weight:bold;">${formatEuroRange(line.lineTTC)}</td>
                         ${flags.cee ? `
                             <td><input type="number" min="0" step="100" value="${line.cumac}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCumac', this.value === '' ? null : (parseFloat(this.value) || 0))" title="kWh cumac"></td>
+                            <td><input type="number" min="0" step="0.0001" value="${line.ceeRatePerKwh}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCeeRatePerKwh', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Prix en €/kWh cumac. Vider pour rétablir le tarif global. Les montants CEE et bonifications saisis manuellement restent prioritaires." style="${line.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}"></td>
                             <td><input type="number" min="0" step="10" value="${line.standardCeeEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Prime CEE (€)"></td>
                             <td style="font-size:0.72rem; color:#475569; line-height:1.25;">${escapeHtml(ceeMethodLabel(line, summary.profile.key))}</td>
                             <td style="background:#f4fbf7;"><input type="number" min="0" step="10" value="${line.cdpBonusEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Bonification CEE (€)"></td>` : ''}
@@ -9807,7 +9948,7 @@ function renderFinanceTab() {
             }).join('');
             if (compFoot) {
                 compFoot.innerHTML = flags.cee
-                    ? `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td style="text-align:right;">${Math.round(summary.scenGeste.lines.filter(l => l.included !== false).reduce((a, l) => a + (l.cumac || 0), 0)).toLocaleString('fr-FR')}</td><td style="text-align:right; color:#27ae60;">${formatEuroSpan(summary.scenGeste.totalStandardCeeMin || 0, summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee)}</td><td></td><td style="text-align:right; color:#1e8449;">${formatEuroRange(summary.scenGeste.totalCdpBonus)}</td><td></td></tr>`
+                    ? `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td style="text-align:right;">${Math.round(summary.scenGeste.lines.filter(l => l.included !== false).reduce((a, l) => a + (l.cumac || 0), 0)).toLocaleString('fr-FR')}</td><td></td><td style="text-align:right; color:#27ae60;">${formatEuroSpan(summary.scenGeste.totalStandardCeeMin || 0, summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee)}</td><td></td><td style="text-align:right; color:#1e8449;">${formatEuroRange(summary.scenGeste.totalCdpBonus)}</td><td></td></tr>`
                     : `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL TRAVAUX :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td></td></tr>`;
             }
         }
@@ -12762,7 +12903,10 @@ function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
             + (flags.loans ? row('Prêts simulés :', '- ' + formatEuro(summary.totalEmprunte) + ' (' + formatEuro(summary.totalMensualites) + '/mois)', pCol) + row('<strong>Apport personnel net :</strong>', formatPdfRangeVisual(apport), pCol) : '');
     };
     const parts = [];
-    parts.push(`<div style="font-size:8.5pt; margin-bottom:8px; background:#F9F5F0; padding:6px 10px; border-left:4px solid #DED6D9; border-radius:4px;"><strong style="color:${pCol};">Profil :</strong> ${escapeHtml(summary.profile.label)} — <strong style="color:${pCol};">Territoire :</strong> ${escapeHtml(summary.localInfo.epciName)}</div>`);
+    const detectedClimateZone = getWorksiteClimateZone();
+    const climatePostalCode = getWorksitePostalCode();
+    const climateSource = fin.climateZoneManual ? 'correction manuelle' : (detectedClimateZone ? `détectée depuis l’adresse${climatePostalCode ? ` (${climatePostalCode})` : ''}` : 'à confirmer');
+    parts.push(`<div style="font-size:8.5pt; margin-bottom:8px; background:#F9F5F0; padding:6px 10px; border-left:4px solid #DED6D9; border-radius:4px;"><strong style="color:${pCol};">Profil :</strong> ${escapeHtml(summary.profile.label)} — <strong style="color:${pCol};">Territoire :</strong> ${escapeHtml(summary.localInfo.epciName)} — <strong style="color:${pCol};">Zone climatique :</strong> ${escapeHtml(fin.climateZone || 'H2')} (${escapeHtml(climateSource)})</div>`);
 
     if (flags.anah) {
         const mar = computeMarAidDetails(fin, summary.profile.key);
@@ -12787,7 +12931,9 @@ function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
             const detectedFiche = ceeFicheForWorkLine(line, fin, rc);
             const fiche = detectedFiche && detectedFiche !== 'HORS-CEE' && detectedFiche !== 'OPTIONNEL' ? detectedFiche : 'À confirmer';
             const volumeHtml = `${Math.round(line.cumac || 0).toLocaleString('fr-FR')}${line.bonifiedCumac !== line.cumac ? `<br><small>Bonifié : ${Math.round(line.bonifiedCumac || 0).toLocaleString('fr-FR')}</small>` : ''}`;
-            return `<tr><td><strong>${escapeHtml(fiche)}</strong> — ${escapeHtml(line.label)}</td><td class="num">${formatEuro(line.lineTTC)}</td><td class="num">${volumeHtml}</td><td class="num">${formatEuro(line.standardCeeEuro)}</td><td class="num">${formatEuro(line.cdpBonusEuro)}</td><td class="num" style="color:#1e8449; font-weight:bold;">${formatEuro(line.ceeEuro)}</td></tr>`;
+            const ratePerKwh = line.ceeRatePerKwh !== undefined ? line.ceeRatePerKwh : ceeRateRangeForLine(line, summary.profile.key).perKwh;
+            const rateHtml = `<br><small>Tarif : ${formatCeeRatePerKwh(ratePerKwh)}${line.ceeRateCustom ? ' (personnalisé)' : ''}</small>`;
+            return `<tr><td><strong>${escapeHtml(fiche)}</strong> — ${escapeHtml(line.label)}${rateHtml}</td><td class="num">${formatEuro(line.lineTTC)}</td><td class="num">${volumeHtml}</td><td class="num">${formatEuro(line.standardCeeEuro)}</td><td class="num">${formatEuro(line.cdpBonusEuro)}</td><td class="num" style="color:#1e8449; font-weight:bold;">${formatEuro(line.ceeEuro)}</td></tr>`;
         }).join('');
         const rate = ceeRateRangeForProfile(summary.profile.key);
         const content = `
@@ -12801,7 +12947,7 @@ function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
                     </tbody>
                 </table>
                 <table style="width:100%; border-collapse:collapse; font-size:8.4pt; margin-top:6px;">${scenarioRows(scen, summary.apportGeste, false, false, false)}</table>
-                <div style="font-size:7.4pt; color:#575756; font-style:italic; margin-top:5px;">Valorisation indicative : kWh cumac ÷ 1000 × ${rate.min.toFixed(2)} à ${rate.max.toFixed(2)} €/MWh cumac (médiane ${rate.med.toFixed(2)} €). Montant définitif selon l’obligé CEE et l’instruction du dossier. Simulation en euros : www.primesenergie.fr/simulation-primes-energie.</div>
+                <div style="font-size:7.4pt; color:#575756; font-style:italic; margin-top:5px;">Valorisation indicative globale : kWh cumac ÷ 1000 × ${rate.min.toFixed(2)} à ${rate.max.toFixed(2)} €/MWh cumac (médiane ${rate.med.toFixed(2)} €). Les tarifs personnalisés sont indiqués sur chaque opération. Montant définitif selon l’obligé CEE et l’instruction du dossier. Simulation en euros : www.primesenergie.fr/simulation-primes-energie.</div>
                 <div style="font-size:7.2pt; color:#575756; margin-top:5px;">Règles CEE datées selon la date d’engagement. Sources : <a href="https://www.ecologie.gouv.fr/politiques-publiques/coup-pouce-chauffage">ministère — Coup de pouce Chauffage</a> • <a href="https://www.ecologie.gouv.fr/politiques-publiques/operations-standardisees-deconomies-denergie">fiches standardisées</a> • <a href="https://bonus-pac.ademe.fr/">ADEME — agrément des PAC</a>. Pour les PAC, la bonification exige notamment le remplacement d’une chaudière charbon/fioul/gaz en résidence principale et, depuis le 01/09/2026, l’agrément du modèle.</div>
             </div>`;
         parts.push(section('fin_cee', '2. Aides privées CEE — rénovation par geste', content));
@@ -12863,10 +13009,13 @@ function reportFirstPageLogosHtml() {
     const epciKey = detectedKey && localAidsDb[detectedKey] ? detectedKey : (selectedKey && localAidsDb[selectedKey] ? selectedKey : null);
     const epciObj = epciKey ? localAidsDb[epciKey] : null;
     const epciLogo = epciObj && epciObj.logo;
-    const departmentLogo = trameConfig.logoDept;
-    if (!departmentLogo && !epciLogo) return '';
     const epciName = (epciObj && epciObj.name) || epciKey || '';
-    return `<div class="pdf-firstpage-logos">${departmentLogo ? `<img src="${departmentLogo}" alt="Département 37 — Indre-et-Loire" title="Département 37 — Indre-et-Loire">` : ''}${epciLogo ? `<img src="${epciLogo}" alt="Logo ${escapeHtml(epciName)}" title="${escapeHtml(epciName)}">` : ''}</div>`;
+    const adilLogo = trameConfig.logo || DEFAULT_ADIL_LOGO;
+    const departmentLogo = trameConfig.logoDept;
+    if (!adilLogo && !departmentLogo && !epciLogo) return '';
+    const logos = `<div class="pdf-firstpage-logos">${adilLogo ? `<img src="${adilLogo}" alt="ADIL 37 — France Rénov' Touraine" title="ADIL 37 — France Rénov' Touraine">` : ''}${epciLogo ? `<img src="${epciLogo}" alt="Logo ${escapeHtml(epciName)}" title="Partenariat ADIL 37 / ${escapeHtml(epciName)}">` : ''}${departmentLogo ? `<img src="${departmentLogo}" alt="Département 37 — Indre-et-Loire" title="Département 37 — Indre-et-Loire">` : ''}</div>`;
+    const partnership = adilLogo && epciLogo ? `<div class="pdf-partnership-caption">Partenariat ADIL 37 / ${escapeHtml(epciName)}</div>` : '';
+    return logos + partnership;
 }
 
 function renderPDFPreview() {
@@ -12906,10 +13055,7 @@ function renderPDFPreview() {
             </div>
 
             <div class="pdf-header" style="border-left-color:${pCol};">
-                <div class="pdf-logo-group">
-                    ${(trameConfig.logo || DEFAULT_ADIL_LOGO) ? `<img src="${trameConfig.logo || DEFAULT_ADIL_LOGO}" class="pdf-logo">` : ''}
-                </div>
-                <div class="pdf-title-block">
+                <div class="pdf-title-block" style="width:100%;">
                     <div class="pdf-kicker-badge" style="background:${aCol};">Espace Conseil France Rénov' • ADIL 37</div>
                     <h2 style="color:${pCol}">Compte rendu du rendez-vous du ${formattedDate || '....'}${(info.prenom || info.nom) ? ' — ' + [info.prenom, info.nom].filter(Boolean).join(' ') : ''}</h2>
                 </div>
