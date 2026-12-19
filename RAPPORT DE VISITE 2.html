@@ -1187,7 +1187,7 @@
 
         @page {
             size: A4 portrait;
-            margin: 10mm 10mm 22mm;
+            margin: 10mm 10mm 30mm;
             @bottom-center {
                 content: "Page " counter(page) " / " counter(pages);
                 font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
@@ -1740,7 +1740,7 @@
                 <div class="form-group">
                     <label for="finPacEtas">Etas de la PAC (%) :</label>
                     <input type="number" id="finPacEtas" class="form-control" min="100" max="200" step="1" placeholder="ex: 140" oninput="updateFinanceField('pacEtas', this.value)">
-                    <div style="font-size:0.74rem; color:#666; margin-top:3px;">Minimum 111 % en moyenne/haute température, 126 % en basse température. Paliers de forfait : 140 % pour BAR-TH-171, 170 % pour BAR-TH-172. Depuis le 01/09/2026, vérifier l’<a href="https://bonus-pac.ademe.fr/" target="_blank" rel="noopener">agrément ADEME du modèle</a> pour la bonification.</div>
+                    <div style="font-size:0.74rem; color:#666; margin-top:3px;">Valeur de simulation de 140 % préremplie : remplacez-la par l’Etas du devis. Minimum 111 % en moyenne/haute température, 126 % en basse température. Paliers de forfait : 140 % pour BAR-TH-171, 170 % pour BAR-TH-172. Depuis le 01/09/2026, vérifier l’<a href="https://bonus-pac.ademe.fr/" target="_blank" rel="noopener">agrément ADEME du modèle</a> pour la bonification.</div>
                 </div>
                 <div class="form-group">
                     <label for="finBoisEtas">Etas de l’appareil au bois (%) :</label>
@@ -1793,6 +1793,7 @@
                 <div class="form-group">
                     <label for="finSurfaceChauffee">Surface chauffée ou habitable (m²) :</label>
                     <input type="number" id="finSurfaceChauffee" class="form-control" min="0" step="1" placeholder="Sinon surface du rapport" oninput="updateFinanceField('surfaceChauffee', this.value)">
+                    <div style="font-size:0.74rem; color:#666; margin-top:3px;">La surface du rapport est reprise si disponible, sinon 100 m² pour permettre la simulation. Vérifiez la surface réellement chauffée par la PAC.</div>
                 </div>
                 <div class="form-group">
                     <label for="finInstallationType">Installation VMC / réseau :</label>
@@ -1879,6 +1880,7 @@
                     <span>Travaux retenus pour les simulations</span>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="syncWorksWithSelectedPrecos(); renderFinanceTab(); showToast('⚡ Synchronisé avec les préconisations cochées !');" title="Synchronise automatiquement avec les préconisations cochées en page 1">🔄 Synchroniser les préconisations</button>
+                        <button type="button" id="resetCeeLineRatesTop" class="btn btn-secondary" onclick="resetCeeLineRates()" title="Efface uniquement les prix personnalisés en €/kWh cumac pour réappliquer le tarif global médian ou choisi">Réappliquer le tarif global à toutes les lignes</button>
                         <button class="btn btn-primary" onclick="addFinanceWorkRow()">+ Ajouter une ligne de travaux</button>
                     </div>
                 </h3>
@@ -1938,7 +1940,7 @@
                                     <option value="precarite">Prix précarité pour tous les calculs</option>
                                     <option value="profile">Automatique selon le profil de revenus</option>
                                 </select>
-                                <button type="button" class="btn btn-secondary" style="margin-top:7px;" onclick="resetCeeLineRates()">Réappliquer le tarif global à toutes les lignes</button>
+                                <button type="button" id="resetCeeLineRatesCee" class="btn btn-secondary" style="margin-top:7px;" onclick="resetCeeLineRates()">Réappliquer le tarif global à toutes les lignes</button>
                             </div>
                             <div class="form-group" style="margin-bottom:0;">
                                 <label for="finCeeValuationCursor">Curseur dans la fourchette de la BDD : <output id="finCeeValuationCursorValue" for="finCeeValuationCursor" style="font-weight:700; color:#1e8449;"></output></label>
@@ -4906,7 +4908,7 @@ const DEFAULT_FINANCE_STATE = {
     residencePrincipale: "unknown",
     decarbonationComplete: "unknown",
     pacAgreement: "unknown",
-    pacType: "pac_air_eau", logementType: "maison", pacEtas: null, boisEtas: null,
+    pacType: "pac_air_eau", logementType: "maison", pacEtas: 140, boisEtas: null, pacDefaultsRevision: 0,
     surfaceChauffee: null, installationType: "individuel", vmcMode: "autoreglable", vmcR: null, pacApplication: "moyenne",
     anahCategory: "bleu",
     parcours: "geste",
@@ -4976,9 +4978,22 @@ if (typeof currentReport.info.includeRenoInPdf === 'undefined') {
 if (typeof currentReport.info.includeAnnexesInPdf === 'undefined') {
     currentReport.info.includeAnnexesInPdf = true;
 }
-if (!currentReport.finance) {
-    currentReport.finance = JSON.parse(JSON.stringify(DEFAULT_FINANCE_STATE));
+function ensureFinanceStateDefaults() {
+    if (!currentReport.finance) currentReport.finance = JSON.parse(JSON.stringify(DEFAULT_FINANCE_STATE));
+    const fin = currentReport.finance;
+    Object.keys(DEFAULT_FINANCE_STATE).forEach(key => {
+        if (typeof fin[key] === 'undefined') fin[key] = JSON.parse(JSON.stringify(DEFAULT_FINANCE_STATE[key]));
+    });
+    if ((parseInt(fin.pacDefaultsRevision, 10) || 0) < 1) {
+        if (fin.pacEtas === null || fin.pacEtas === undefined || fin.pacEtas === '') fin.pacEtas = 140;
+        if (fin.surfaceChauffee === null || fin.surfaceChauffee === undefined || fin.surfaceChauffee === '') {
+            const reportSurface = parseFloat(currentReport.info && currentReport.info.surface);
+            fin.surfaceChauffee = reportSurface > 0 ? reportSurface : 100;
+        }
+        fin.pacDefaultsRevision = 1;
+    }
 }
+ensureFinanceStateDefaults();
 if (!currentReport.maprimadapt) {
     currentReport.maprimadapt = JSON.parse(JSON.stringify(DEFAULT_MAPRIMADAPT_STATE));
 }
@@ -16410,12 +16425,12 @@ function downloadPDF() {
 
     const marginTopMm = 8;
     const marginRightMm = 8;
-    const marginBottomMm = 20;
+    const marginBottomMm = 30;
     const marginLeftMm = 8;
     const contentWidthMm = 210 - marginRightMm - marginLeftMm;
     const contentHeightMm = 297 - marginTopMm - marginBottomMm;
-    // Légère garde de sécurité (2.5 mm) pour absorber les arrondis sous-pixels de html2canvas
-    const maxPageHeightPx = Math.floor((contentHeightMm - 2.5) * pxPerMm);
+    // Garde de sécurité pour absorber les arrondis et conserver le pied de page hors du contenu
+    const maxPageHeightPx = Math.floor((contentHeightMm - 5) * pxPerMm);
 
     const wrapper = document.createElement('div');
     wrapper.style.position = 'absolute';
