@@ -1191,7 +1191,7 @@
             @bottom-left {
                 content: "ADIL 37 - FRANCE RENOV' TOURAINE";
                 width: 110mm;
-                height: 5mm;
+                height: 4mm;
                 box-sizing: border-box;
                 border-top: 1px solid #DED6D9;
                 padding-top: 1mm;
@@ -1200,12 +1200,12 @@
                 font-weight: 700;
                 color: #430425;
                 vertical-align: bottom;
-                padding-bottom: 1mm;
+                padding-bottom: 0mm;
             }
             @bottom-center {
                 content: "Page " counter(page) " / " counter(pages);
                 width: 30mm;
-                height: 5mm;
+                height: 4mm;
                 box-sizing: border-box;
                 border-top: 1px solid #DED6D9;
                 padding-top: 1mm;
@@ -1213,12 +1213,12 @@
                 font-size: 7.5pt;
                 color: #575756;
                 vertical-align: bottom;
-                padding-bottom: 1mm;
+                padding-bottom: 0mm;
             }
             @bottom-right {
                 content: "Service public gratuit & neutre";
                 width: 50mm;
-                height: 5mm;
+                height: 4mm;
                 box-sizing: border-box;
                 border-top: 1px solid #DED6D9;
                 padding-top: 1mm;
@@ -1228,7 +1228,7 @@
                 color: #F3723C;
                 text-align: right;
                 vertical-align: bottom;
-                padding-bottom: 1mm;
+                padding-bottom: 0mm;
             }
         }
         @media print {
@@ -1332,6 +1332,17 @@
         .devis-cee-collapsible > summary { display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; padding:6px 8px; background:#f8fafc; color:var(--primary-color); font-size:0.78rem; font-weight:700; }
         .devis-cee-collapsible > summary span:last-child { color:#64748b; font-size:0.68rem; font-weight:600; white-space:nowrap; }
         .devis-cee-collapsible-body { padding:0 8px 6px; }
+        .devis-cee-custom-actions { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0; }
+        .devis-cee-custom-actions .btn { padding:3px 7px; font-size:0.70rem; }
+        .devis-cee-condition-actions { display:flex; flex-direction:column; align-items:stretch; gap:4px; }
+        .devis-cee-remove { border:0; border-radius:4px; background:#fee2e2; color:#991b1b; cursor:pointer; padding:2px 6px; font-size:0.72rem; line-height:1.2; }
+        .devis-cee-remove:hover { background:#fecaca; }
+        .devis-cee-custom-label, .devis-cee-custom-requis, .devis-cee-custom-party { width:100%; box-sizing:border-box; font-size:0.72rem; padding:3px 5px; }
+        .devis-cee-custom-label { color:#334155; font-weight:600; }
+        .devis-cee-custom-requis, .devis-cee-custom-party { margin-top:3px; }
+        .devis-cee-parameter-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:4px; align-items:end; }
+        .devis-cee-parameter-row > label { min-width:0; }
+        .devis-cee-parameter-row .devis-cee-remove { margin-bottom:2px; }
         .devis-cee-condition { display:grid; grid-template-columns:22px minmax(0, 1fr) 130px; gap:6px; align-items:start; border-bottom:1px solid #edf2f7; padding:5px 0; font-size:0.75rem; }
         .devis-cee-condition:last-child { border-bottom:0; }
         .devis-cee-condition-icon { font-size:0.9rem; line-height:1.2; text-align:center; }
@@ -1359,6 +1370,20 @@
         .devis-cee-parameter-grid strong { display:block; color:#334155; font-size:0.76rem; font-weight:600; }
         .devis-cee-condition-group { margin-top:8px; }
         .devis-cee-condition-group h4 { color:var(--primary-color); font-size:0.82rem; margin:0 0 4px; }
+        .devis-cee-conditions > h4, .devis-cee-condition-group h4 { break-after:avoid; page-break-after:avoid; break-inside:avoid; page-break-inside:avoid; }
+        .devis-cee-report-table { width:100%; border-collapse:separate; border-spacing:0 5px; table-layout:fixed; margin:5px 0; }
+        .devis-cee-report-table thead { break-inside:avoid; page-break-inside:avoid; break-after:avoid; page-break-after:avoid; }
+        .devis-cee-report-table th { width:50%; padding:5px 6px; border:1px solid #dbe5ee; background:#f8fafc; color:var(--primary-color); font-size:0.72rem; text-align:left; vertical-align:top; }
+        .devis-cee-report-table th:first-child { background:#f0fdf4; border-color:#a9dfbf; color:#166534; }
+        .devis-cee-report-table th:last-child { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+        .devis-cee-report-table td { width:50%; padding:0 4px; vertical-align:top; }
+        .devis-cee-report-table td:first-child { padding-left:0; }
+        .devis-cee-report-table td:last-child { padding-right:0; }
+        .devis-cee-report-table tbody tr { break-inside:avoid; page-break-inside:avoid; }
+        .devis-cee-report-table .devis-cee-condition { grid-template-columns:20px minmax(0, 1fr); gap:4px; padding:5px 6px; border:1px solid #edf2f7; border-radius:5px; font-size:0.68rem; }
+        .devis-cee-report-table .devis-cee-condition > :last-child { grid-column:2; }
+        .devis-cee-report-table .devis-cee-condition-requis, .devis-cee-report-table .devis-cee-condition-detail { font-size:0.64rem; }
+        .devis-cee-report-party { margin:4px 0 2px; color:#64748b; font-size:0.60rem; font-weight:700; text-transform:uppercase; letter-spacing:0.2px; }
         .devis-cee-parameters-pdf { break-inside:avoid; }
         .devis-cee-note { background:#fffbeb; border:1px solid #fde68a; border-radius:7px; color:#92400e; padding:9px 11px; font-size:0.78rem; line-height:1.45; margin:10px 0; }
         .devis-cee-empty { background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b; padding:16px; text-align:center; font-size:0.86rem; }
@@ -1369,6 +1394,8 @@
         #pdf-render-area .devis-cee-kpis { grid-template-columns:repeat(4, 1fr); }
         #pdf-render-area .devis-cee-parameter-grid { grid-template-columns:repeat(3, 1fr); font-size:7.2pt; }
         #pdf-render-area .devis-cee-condition { grid-template-columns:20px minmax(0, 1fr) 112px; font-size:7.6pt; }
+        #pdf-render-area .devis-cee-report-table .devis-cee-condition { grid-template-columns:18px minmax(0, 1fr); font-size:7pt; }
+        #pdf-render-area .devis-cee-report-table .devis-cee-condition > :last-child { grid-column:2; }
         #pdf-render-area .devis-cee-amount { font-size:15pt; }
         @media (max-width:900px) {
             .devis-cee-kpis { grid-template-columns:1fr 1fr; }
@@ -5056,6 +5083,8 @@ function ensureDevisCeeState() {
     const state = currentReport.devisCee;
     if (!Array.isArray(state.lines)) state.lines = [];
     if (!state.conditionOverrides || typeof state.conditionOverrides !== 'object') state.conditionOverrides = {};
+    if (!Array.isArray(state.customConditions)) state.customConditions = [];
+    if (!Array.isArray(state.hiddenConditionIds)) state.hiddenConditionIds = [];
     if (typeof state.includeInPdf === 'undefined') state.includeInPdf = false;
     if (typeof state.fileName === 'undefined') state.fileName = '';
     if (typeof state.text === 'undefined') state.text = '';
@@ -5065,6 +5094,10 @@ function ensureDevisCeeState() {
     state.lines.forEach(line => {
         if (!line.conditionOverrides || typeof line.conditionOverrides !== 'object') line.conditionOverrides = {};
         if (!line.criterionValues || typeof line.criterionValues !== 'object') line.criterionValues = {};
+        if (!Array.isArray(line.customCharacteristics)) line.customCharacteristics = [];
+        if (!Array.isArray(line.hiddenCharacteristicIds)) line.hiddenCharacteristicIds = [];
+        if (!Array.isArray(line.customConditions)) line.customConditions = [];
+        if (!Array.isArray(line.hiddenConditionIds)) line.hiddenConditionIds = [];
         if (typeof line.included === 'undefined') line.included = true;
         if (typeof line.qty === 'undefined') line.qty = 0;
         if (typeof line.manualCumac === 'undefined') line.manualCumac = null;
@@ -14816,6 +14849,10 @@ function devisCeeNewLine(ficheCode, source) {
         manualCeeRatePerKwh: source && source.manualCeeRatePerKwh !== undefined ? source.manualCeeRatePerKwh : null,
         conditionOverrides: {},
         criterionValues: source && source.criterionValues ? JSON.parse(JSON.stringify(source.criterionValues)) : {},
+        customCharacteristics: [],
+        hiddenCharacteristicIds: [],
+        customConditions: [],
+        hiddenConditionIds: [],
         comment: ''
     };
     if (source) {
@@ -15111,6 +15148,8 @@ function updateDevisCeeLine(index, field, value) {
         if (!line.label.trim() || (previous && line.label === previous.titre)) line.label = next ? next.titre : '';
         line.conditionOverrides = {};
         line.criterionValues = {};
+        line.hiddenCharacteristicIds = [];
+        line.hiddenConditionIds = [];
         ['etas', 'surface', 'vmcR', 'vmcMode', 'installationType', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire', 'logementType'].forEach(key => { delete line[key]; });
         const ratio = financeBaremes.workRatios[line.posteId] || {};
         line.unitCost = parseFloat(ratio.unitCostTTC) || 0;
@@ -15132,14 +15171,136 @@ function updateDevisCeeCondition(index, conditionId, value) {
     const state = devisCeeState();
     if (index === null || index === undefined || index < 0) state.conditionOverrides[conditionId] = value;
     else if (state.lines[index]) state.lines[index].conditionOverrides[conditionId] = value;
-    devisCeeRefresh();
+    devisCeeRefreshConditions(index);
 }
 
 function updateDevisCeeCriterion(index, criterionId, value) {
     const line = devisCeeState().lines[index];
     if (!line) return;
     line.criterionValues[criterionId] = String(value || '');
+    devisCeeRefreshConditions(index);
+}
+
+function devisCeeCustomizationTarget(index) {
+    const state = devisCeeState();
+    return index === null || index === undefined || index < 0 ? state : state.lines[index];
+}
+
+function devisCeeCustomId(prefix) {
+    return prefix + '_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+}
+
+function devisCeeRefreshConditions(index) {
     devisCeeRefresh();
+    if (typeof document === 'undefined' || !document.querySelector) return;
+    const owner = index === null || index === undefined || index < 0 ? 'common' : String(index);
+    const section = document.querySelector(`#devisCeeResult [data-devis-condition-owner="${owner}"]`);
+    if (section) section.open = true;
+}
+
+function addDevisCeeCharacteristic(index) {
+    const line = devisCeeState().lines[index];
+    if (!line) return;
+    const label = window.prompt('Intitulé de la nouvelle caractéristique :', 'Nouvelle caractéristique');
+    if (!label || !label.trim()) return;
+    const value = window.prompt('Valeur de la caractéristique :', '');
+    if (value === null) return;
+    if (!Array.isArray(line.customCharacteristics)) line.customCharacteristics = [];
+    line.customCharacteristics.push({ id: devisCeeCustomId('custom_characteristic'), label: label.trim(), value: String(value).trim() });
+    devisCeeRefresh();
+}
+
+function updateDevisCeeCharacteristic(index, characteristicId, field, value) {
+    const line = devisCeeState().lines[index];
+    const characteristic = line && (line.customCharacteristics || []).find(item => item.id === characteristicId);
+    if (!characteristic || !['label', 'value'].includes(field)) return;
+    characteristic[field] = String(value || '');
+    devisCeeRefresh();
+}
+
+function deleteDevisCeeCharacteristic(index, characteristicId) {
+    const line = devisCeeState().lines[index];
+    if (!line) return;
+    const customIndex = (line.customCharacteristics || []).findIndex(item => item.id === characteristicId);
+    if (customIndex >= 0) {
+        if (!window.confirm('Supprimer définitivement cette caractéristique personnalisée ?')) return;
+        line.customCharacteristics.splice(customIndex, 1);
+    } else {
+        if (!Array.isArray(line.hiddenCharacteristicIds)) line.hiddenCharacteristicIds = [];
+        if (!line.hiddenCharacteristicIds.includes(characteristicId)) line.hiddenCharacteristicIds.push(characteristicId);
+    }
+    devisCeeRefresh();
+}
+
+function restoreDevisCeeCharacteristics(index) {
+    const line = devisCeeState().lines[index];
+    if (!line) return;
+    line.hiddenCharacteristicIds = [];
+    devisCeeRefresh();
+}
+
+function addDevisCeeCondition(index) {
+    const target = devisCeeCustomizationTarget(index);
+    if (!target) return;
+    const label = window.prompt('Intitulé de la nouvelle condition :', 'Nouvelle condition');
+    if (!label || !label.trim()) return;
+    const requis = window.prompt('Exigence ou précision à afficher :', '');
+    if (requis === null) return;
+    if (!Array.isArray(target.customConditions)) target.customConditions = [];
+    target.customConditions.push({ id: devisCeeCustomId('custom_condition'), label: label.trim(), requis: String(requis).trim(), partie: 'reglementaire', quote: true });
+    devisCeeRefreshConditions(index);
+}
+
+function updateDevisCeeCustomCondition(index, conditionId, field, value) {
+    const target = devisCeeCustomizationTarget(index);
+    const condition = target && (target.customConditions || []).find(item => item.id === conditionId);
+    if (!condition || !['label', 'requis', 'partie', 'quote'].includes(field)) return;
+    if (field === 'partie' && !['technique', 'official', 'reglementaire', 'offre'].includes(value)) return;
+    condition[field] = field === 'quote' ? value === true || value === 'true' : String(value || '');
+    devisCeeRefreshConditions(index);
+}
+
+function deleteDevisCeeCondition(index, conditionId) {
+    const target = devisCeeCustomizationTarget(index);
+    if (!target) return;
+    const customIndex = (target.customConditions || []).findIndex(item => item.id === conditionId);
+    if (customIndex >= 0) {
+        if (!window.confirm('Supprimer définitivement cette condition personnalisée ?')) return;
+        target.customConditions.splice(customIndex, 1);
+        if (target.conditionOverrides) delete target.conditionOverrides[conditionId];
+    } else {
+        if (!Array.isArray(target.hiddenConditionIds)) target.hiddenConditionIds = [];
+        if (!target.hiddenConditionIds.includes(conditionId)) target.hiddenConditionIds.push(conditionId);
+    }
+    devisCeeRefreshConditions(index);
+}
+
+function restoreDevisCeeConditions(index) {
+    const target = devisCeeCustomizationTarget(index);
+    if (!target) return;
+    target.hiddenConditionIds = [];
+    devisCeeRefreshConditions(index);
+}
+
+function devisCeeVisibleConditions(conditions, target) {
+    const hidden = target && Array.isArray(target.hiddenConditionIds) ? target.hiddenConditionIds : [];
+    const custom = target && Array.isArray(target.customConditions) ? target.customConditions.map(condition => ({
+        id: condition.id,
+        label: condition.label,
+        requis: condition.requis,
+        partie: condition.partie || 'reglementaire',
+        quote: condition.quote !== false,
+        custom: true,
+        auto: { status: 'verify', detail: 'Condition ajoutée par le conseiller.' }
+    })) : [];
+    return (conditions || []).filter(condition => !hidden.includes(condition.id)).concat(custom);
+}
+
+function devisCeeConditionActionsHtml(target, index) {
+    if (!target) return '';
+    const targetIndex = index === null || index === undefined || index < 0 ? 'null' : index;
+    const hiddenCount = Array.isArray(target.hiddenConditionIds) ? target.hiddenConditionIds.length : 0;
+    return `<div class="devis-cee-custom-actions"><button type="button" class="btn btn-secondary" onclick="addDevisCeeCondition(${targetIndex})">+ Ajouter une condition</button>${hiddenCount ? `<button type="button" class="btn btn-secondary" onclick="restoreDevisCeeConditions(${targetIndex})">Réafficher les conditions masquées (${hiddenCount})</button>` : ''}</div>`;
 }
 
 function findDevisCeePerfNear(text, keywordRegex, kind, criterionId) {
@@ -15354,16 +15515,19 @@ function devisCeeResolvedStatus(condition, override) {
 function devisCeeConditionHtml(condition, override, editable, index, criterionValue) {
     const status = devisCeeResolvedStatus(condition, override);
     const meta = devisCeeStatusMeta(status);
+    const targetIndex = index === null || index === undefined || index < 0 ? 'null' : index;
+    const custom = condition.custom === true;
     const autoDetail = condition.auto && condition.auto.detail ? condition.auto.detail : '';
     const detail = override && ['present', 'missing', 'noncompliant', 'verify', 'na'].includes(override) ? 'Correction manuelle. ' + autoDetail : autoDetail;
-    const select = editable ? `<select onchange="updateDevisCeeCondition(${index === null ? 'null' : index}, '${condition.id}', this.value)" aria-label="Correction du statut : ${escapeHtml(condition.label)}">
-        <option value="" ${!override ? 'selected' : ''}>Détection automatique</option>
+    const select = editable ? `<select onchange="updateDevisCeeCondition(${targetIndex}, '${condition.id}', this.value)" aria-label="Correction du statut : ${escapeHtml(condition.label)}">
+        <option value="" ${!override ? 'selected' : ''}>${custom ? 'Valeur par défaut' : 'Détection automatique'}</option>
         <option value="present" ${override === 'present' ? 'selected' : ''}>Présente</option>
         <option value="missing" ${override === 'missing' ? 'selected' : ''}>Manquante</option>
         <option value="noncompliant" ${override === 'noncompliant' ? 'selected' : ''}>Non conforme</option>
         <option value="verify" ${override === 'verify' ? 'selected' : ''}>À vérifier</option>
         <option value="na" ${override === 'na' ? 'selected' : ''}>Non applicable</option>
     </select>` : `<span class="devis-cee-badge devis-cee-badge-${status}">${meta.label}</span>`;
+    const removeButton = editable && condition.id ? `<button type="button" class="devis-cee-remove" onclick="deleteDevisCeeCondition(${targetIndex}, '${condition.id}')" title="${custom ? 'Supprimer définitivement cette condition personnalisée' : 'Masquer dans l’analyse et le PDF ; restauration possible'}">×</button>` : '';
     const currentValue = criterionValue !== undefined && criterionValue !== '' ? criterionValue : (condition.auto && condition.auto.autoValue) || '';
     let valueControl = '';
     if (editable && condition.options) {
@@ -15373,14 +15537,42 @@ function devisCeeConditionHtml(condition, override, editable, index, criterionVa
     } else if (currentValue) {
         valueControl = `<span class="devis-cee-condition-detail">Valeur retenue : <strong>${escapeHtml(currentValue)}</strong></span>`;
     }
+    const labelHtml = custom && editable
+        ? `<input type="text" class="devis-cee-custom-label" value="${escapeHtml(condition.label)}" onchange="updateDevisCeeCustomCondition(${targetIndex}, '${condition.id}', 'label', this.value)" aria-label="Intitulé de la condition personnalisée">`
+        : `<span class="devis-cee-condition-label">${escapeHtml(condition.label)}</span>`;
+    const requisHtml = custom && editable
+        ? `<input type="text" class="devis-cee-custom-requis" value="${escapeHtml(condition.requis)}" placeholder="Exigence ou précision" onchange="updateDevisCeeCustomCondition(${targetIndex}, '${condition.id}', 'requis', this.value)">`
+        : `<span class="devis-cee-condition-requis">${escapeHtml(condition.requis)}</span>`;
+    const partyHtml = custom && editable ? `<select class="devis-cee-custom-party" onchange="updateDevisCeeCustomCondition(${targetIndex}, '${condition.id}', 'partie', this.value)">${[['technique', 'Caractéristiques de l’équipement'], ['official', 'Exigences de la fiche officielle'], ['reglementaire', 'Conditions administratives'], ['offre', 'Conditions de l’offre']].map(([value, label]) => `<option value="${value}" ${condition.partie === value ? 'selected' : ''}>${label}</option>`).join('')}</select>` : '';
     return `<div class="devis-cee-condition devis-cee-status-${status}">
         <div class="devis-cee-condition-icon" title="${meta.label}">${meta.icon}</div>
-        <div><span class="devis-cee-condition-label">${escapeHtml(condition.label)}</span><span class="devis-cee-condition-requis">${escapeHtml(condition.requis)}</span>${detail ? `<span class="devis-cee-condition-detail">${escapeHtml(detail)}</span>` : ''}${valueControl}</div>
-        <div>${select}</div>
+        <div>${labelHtml}${requisHtml}${partyHtml}${detail ? `<span class="devis-cee-condition-detail">${escapeHtml(detail)}</span>` : ''}${valueControl}</div>
+        <div class="devis-cee-condition-actions">${select}${removeButton}</div>
     </div>`;
 }
 
+function devisCeeReportConditionsHtml(conditions, line, index) {
+    const overrides = line.conditionOverrides || {};
+    const criterionValues = line.criterionValues || {};
+    const items = (conditions || []).map(condition => ({ condition, status: devisCeeResolvedStatus(condition, overrides[condition.id]) }));
+    const done = items.filter(item => ['present', 'na'].includes(item.status));
+    const todo = items.filter(item => !['present', 'na'].includes(item.status));
+    const partyLabels = { technique: 'Caractéristiques de l’équipement', official: 'Fiche officielle', reglementaire: 'Conditions administratives', offre: 'Conditions de l’offre', general: 'Condition générale' };
+    const cellHtml = item => {
+        if (!item) return '';
+        const party = item.condition.partie || (index === null || index === undefined ? 'general' : 'reglementaire');
+        return `<div class="devis-cee-report-party">${escapeHtml(partyLabels[party] || party)}</div>${devisCeeConditionHtml(item.condition, overrides[item.condition.id], false, index, criterionValues[item.condition.id])}`;
+    };
+    const rowCount = Math.max(done.length, todo.length);
+    let rows = '';
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+        rows += `<tr><td>${cellHtml(done[rowIndex])}</td><td>${cellHtml(todo[rowIndex])}</td></tr>`;
+    }
+    return `<table class="devis-cee-report-table"><thead><tr><th>Conditions remplies / non applicables (${done.length})</th><th>À observer ou non remplies (${todo.length})</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 function devisCeeGroupedConditionsHtml(conditions, line, editable, index) {
+    if (!editable) return devisCeeReportConditionsHtml(conditions, line, index);
     const groups = [
         ['technique', 'Caractéristiques de l’équipement à respecter'],
         ['official', 'Exigences de la fiche officielle'],
@@ -15445,12 +15637,12 @@ function devisCeeMethodLabel(line, result) {
 
 function devisCeeAnalysisData() {
     const state = devisCeeState();
-    const common = devisCeeCommonConditions(state);
+    const common = devisCeeVisibleConditions(devisCeeCommonConditions(state), state);
     const operations = state.lines.map((line, index) => {
         const fiche = devisCeeFiche(line.ficheCode);
         let result = null;
         try { result = devisCeeLineResult(line); } catch (error) { result = null; }
-        return { line, index, fiche, result, conditions: devisCeeLineConditions(line, fiche, state) };
+        return { line, index, fiche, result, conditions: devisCeeVisibleConditions(devisCeeLineConditions(line, fiche, state), line) };
     });
     return { state, common, operations };
 }
@@ -15498,26 +15690,26 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
         const lineValue = line[key];
         return lineValue !== undefined && lineValue !== null && lineValue !== '' ? lineValue : (fallback !== undefined ? fallback : '');
     };
-    const display = (label, val, unit) => rows.push({ label, html: `<strong>${escapeHtml(val === '' || val === null || val === undefined ? 'Non renseigné' : String(val) + (unit || ''))}</strong>` });
+    const display = (key, label, val, unit) => rows.push({ id: key, label, html: `<strong>${escapeHtml(val === '' || val === null || val === undefined ? 'Non renseigné' : String(val) + (unit || ''))}</strong>` });
     const input = (key, label, fallback, step) => {
         const val = value(key, fallback);
-        if (editable) rows.push({ label, html: `<input type="number" min="0" step="${step || 'any'}" value="${escapeHtml(val)}" onchange="updateDevisCeeLine(${index}, '${key}', this.value)">` });
-        else display(label, val, key === 'surface' ? ' m²' : (key === 'etas' ? ' %' : ''));
+        if (editable) rows.push({ id: key, label, html: `<input type="number" min="0" step="${step || 'any'}" value="${escapeHtml(val)}" onchange="updateDevisCeeLine(${index}, '${key}', this.value)">` });
+        else display(key, label, val, key === 'surface' ? ' m²' : (key === 'etas' ? ' %' : ''));
     };
     const select = (key, label, options, fallback) => {
         const val = String(value(key, fallback));
         if (editable) {
-            rows.push({ label, html: `<select onchange="updateDevisCeeLine(${index}, '${key}', this.value)">${options.map(([optionValue, optionLabel]) => `<option value="${escapeHtml(optionValue)}" ${val === String(optionValue) ? 'selected' : ''}>${escapeHtml(optionLabel)}</option>`).join('')}</select>` });
+            rows.push({ id: key, label, html: `<select onchange="updateDevisCeeLine(${index}, '${key}', this.value)">${options.map(([optionValue, optionLabel]) => `<option value="${escapeHtml(optionValue)}" ${val === String(optionValue) ? 'selected' : ''}>${escapeHtml(optionLabel)}</option>`).join('')}</select>` });
         } else {
             const selected = options.find(([optionValue]) => String(optionValue) === val);
-            display(label, selected ? selected[1] : val);
+            display(key, label, selected ? selected[1] : val);
         }
     };
     const booleanSelect = (key, label) => {
         const raw = line[key];
         const val = raw === undefined || raw === null ? '' : String(raw);
-        if (editable) rows.push({ label, html: `<select onchange="updateDevisCeeLine(${index}, '${key}', this.value)"><option value="" ${val === '' ? 'selected' : ''}>Selon l’étude financière</option><option value="true" ${val === 'true' ? 'selected' : ''}>Oui</option><option value="false" ${val === 'false' ? 'selected' : ''}>Non</option></select>` });
-        else display(label, ceeBoolParam(line, fin, key, false) ? 'Oui' : 'Non');
+        if (editable) rows.push({ id: key, label, html: `<select onchange="updateDevisCeeLine(${index}, '${key}', this.value)"><option value="" ${val === '' ? 'selected' : ''}>Selon l’étude financière</option><option value="true" ${val === 'true' ? 'selected' : ''}>Oui</option><option value="false" ${val === 'false' ? 'selected' : ''}>Non</option></select>` });
+        else display(key, label, ceeBoolParam(line, fin, key, false) ? 'Oui' : 'Non');
     };
     if (['pac', 'vmcDoubleFlux', 'vmcSingleFlux', 'network'].includes(kind)) input('surface', kind === 'pac' ? 'Surface chauffée par la PAC (m²)' : 'Surface habitable (m²)', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '', '0.01');
     if (['pac', 'dwelling', 'etasZone'].includes(kind) || ['BAR-TH-113', 'BAR-TH-143', 'BAR-TH-137'].includes(fiche.id)) {
@@ -15551,9 +15743,30 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
     }
     if (temporary) booleanSelect('bonificationTemporaire', 'Appliquer la bonification temporaire si éligible');
     if (kind === 'pac') select('pacAgreement', 'Agrément ADEME du modèle PAC', [['unknown', 'Inconnu / non vérifié'], ['oui', 'Oui, vérifié'], ['non', 'Non']], fin.pacAgreement || 'unknown');
-    if (!rows.length && !CEE_VOLUME_RULES[fiche.id]) return `<div class="devis-cee-note">Formule de volume non intégrée pour ${escapeHtml(fiche.id)} : saisissez le volume Cumac total manuel ci-dessus et contrôlez les exigences officielles ci-dessous.</div>`;
-    if (!rows.length) return '';
-    const content = `<div class="devis-cee-parameter-grid">${rows.map(row => `<label><span>${escapeHtml(row.label)}</span>${row.html}</label>`).join('')}</div>`;
+    const hiddenIds = Array.isArray(line.hiddenCharacteristicIds) ? line.hiddenCharacteristicIds : [];
+    const visibleRows = rows.filter(row => !hiddenIds.includes(row.id));
+    const customCharacteristics = Array.isArray(line.customCharacteristics) ? line.customCharacteristics : [];
+    customCharacteristics.forEach(characteristic => {
+        visibleRows.push({
+            id: characteristic.id,
+            custom: true,
+            label: characteristic.label,
+            html: editable
+                ? `<input type="text" value="${escapeHtml(characteristic.value)}" placeholder="Valeur" onchange="updateDevisCeeCharacteristic(${index}, '${characteristic.id}', 'value', this.value)">`
+                : `<strong>${escapeHtml(characteristic.value || 'Non renseigné')}</strong>`
+        });
+    });
+    const actions = editable ? `<div class="devis-cee-custom-actions"><button type="button" class="btn btn-secondary" onclick="addDevisCeeCharacteristic(${index})">+ Ajouter une caractéristique</button>${hiddenIds.length ? `<button type="button" class="btn btn-secondary" onclick="restoreDevisCeeCharacteristics(${index})">Réafficher les caractéristiques masquées (${hiddenIds.length})</button>` : ''}</div>` : '';
+    const note = !rows.length && !CEE_VOLUME_RULES[fiche.id] ? `<div class="devis-cee-note">Formule de volume non intégrée pour ${escapeHtml(fiche.id)} : saisissez le volume Cumac total manuel ci-dessus et contrôlez les exigences officielles ci-dessous.</div>` : '';
+    if (!visibleRows.length && !note && !actions) return '';
+    const grid = visibleRows.length ? `<div class="devis-cee-parameter-grid">${visibleRows.map(row => {
+        const label = row.custom && editable
+            ? `<input type="text" class="devis-cee-custom-label" value="${escapeHtml(row.label)}" onchange="updateDevisCeeCharacteristic(${index}, '${row.id}', 'label', this.value)" aria-label="Intitulé de la caractéristique personnalisée">`
+            : escapeHtml(row.label);
+        const remove = editable ? `<button type="button" class="devis-cee-remove" onclick="deleteDevisCeeCharacteristic(${index}, '${row.id}')" title="${row.custom ? 'Supprimer définitivement cette caractéristique personnalisée' : 'Masquer dans l’analyse et le PDF ; la valeur reste utilisée pour le calcul'}">×</button>` : '';
+        return `<div class="devis-cee-parameter-row"><label><span>${label}</span>${row.html}</label>${remove}</div>`;
+    }).join('')}</div>` : '';
+    const content = `${note}${actions}${grid}`;
     return editable ? `<details class="devis-cee-parameters" open><summary>Caractéristiques des travaux et conditions de calcul</summary>${content}</details>` : `<section class="devis-cee-parameters devis-cee-parameters-pdf"><h4>Caractéristiques des travaux</h4>${content}</section>`;
 }
 
@@ -15577,9 +15790,9 @@ function devisCeeOperationHtml(operation, editable) {
     </div>` : '';
     const ficheInfo = fiche ? `<div style="font-size:0.76rem; color:#64748b; margin:7px 0;">${escapeHtml(fiche.id)} — ${escapeHtml(fiche.titre)}${fiche.version ? ' • version ' + escapeHtml(fiche.version) : ''}${fiche.date ? ' • applicable au ' + escapeHtml(fiche.date) : ''}<br><strong>${CEE_VOLUME_RULES[fiche.id] ? 'Volume calculé avec la formule officielle et les paramètres ci-dessous.' : 'Formule non intégrée : volume Cumac total manuel requis.'}</strong>${fiche.url ? ' • <a href="' + escapeHtml(fiche.url) + '" target="_blank" rel="noopener">PDF officiel de la fiche</a>' : ''}</div>` : '';
     const parametersHtml = devisCeeParametersHtml(line, index, fiche, editable);
-    const conditionsHtml = conditions.length ? (editable
-        ? `<details class="devis-cee-conditions devis-cee-collapsible"><summary><span>Les conditions pour en profiter</span><span>${conditions.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div></details>`
-        : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div>`) : '';
+    const conditionsHtml = editable
+        ? `<details class="devis-cee-conditions devis-cee-collapsible" data-devis-condition-owner="${index}"><summary><span>Les conditions pour en profiter</span><span>${conditions.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(line, index)}${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div></details>`
+        : (conditions.length ? `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div>` : '');
     const comment = editable ? `<input type="text" class="form-control devis-cee-comment" value="${escapeHtml(line.comment || '')}" placeholder="Observation du conseiller pour cette opération…" onchange="updateDevisCeeLine(${index}, 'comment', this.value)">` : (line.comment ? `<div class="devis-cee-method">💬 ${escapeHtml(line.comment)}</div>` : '');
     const volumeText = result ? (result.volumeMissing ? 'Manuel requis' : Math.round(result.bonifiedCumac || result.cumac || 0).toLocaleString('fr-FR') + ' kWh cumac') : '—';
     return `<article class="devis-cee-operation">
@@ -15609,8 +15822,8 @@ function devisCeeAnalysisHtml(editable) {
         <div style="font-size:0.75rem; color:#475569; margin-top:9px;">Profil <strong>${escapeHtml(profile)}</strong> • zone climatique <strong>${escapeHtml(fin.climateZone || 'H2')}</strong> • tarif global ${rate.rangeKey === 'precarite' ? 'précarité' : 'normal'} : <strong>${rate.med.toFixed(2).replace('.', ',')} €/MWh cumac</strong> (${escapeHtml(formatCeeRatePerKwh(rate.med / 1000))}). Les tarifs saisis sur chaque opération restent prioritaires.</div>
         ${summary.missingVolumes ? `<div class="devis-cee-note"><strong>⚠️ ${summary.missingVolumes} volume(s) Cumac à compléter :</strong> renseignez les caractéristiques demandées ou saisissez le volume total manuel. Aucune prime automatique n’est inventée pour ces opérations.</div>` : ''}
     </section>`;
-    const commonConditions = common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], editable, null)).join('');
-    const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible"><summary><span>Les conditions pour en profiter</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${commonConditions}</div>`}</div></section>`;
+    const commonConditions = editable ? common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], true, null)).join('') : devisCeeReportConditionsHtml(common, state, null);
+    const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible" data-devis-condition-owner="common"><summary><span>Les conditions pour en profiter</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(state, null)}${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${commonConditions}</div>`}</div></section>`;
     const operationsHtml = operations.length ? operations.map(operation => devisCeeOperationHtml(operation, editable)).join('') : '<div class="devis-cee-empty">Aucune opération retenue. Ajoutez une opération ou corrigez la détection à partir du texte.</div>';
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
     return summaryHtml + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
@@ -15758,7 +15971,7 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     const primary = hexRgb(pC);
     const accent = hexRgb(aC);
     pdf.setDrawColor(222, 214, 217);
-    pdf.line(8, ph - 17, pw - 8, ph - 17);
+    pdf.line(8, ph - 15, pw - 8, ph - 15);
     let x = 8;
     (logos || []).filter(Boolean).forEach((logo, index) => {
         try {
@@ -15768,26 +15981,26 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
             let width = height * ratio;
             if (width > 14) { width = 14; height = width / ratio; }
             if (x + width > 62) return;
-            pdf.addImage(logo.src, logo.format, x, ph - 12 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
+            pdf.addImage(logo.src, logo.format, x, ph - 11 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
             x += width + 2;
         } catch (error) {}
     });
     pdf.setFontSize(5.8);
     pdf.setTextColor(primary[0], primary[1], primary[2]);
-    pdf.text("ADIL 37 - FRANCE RENOV' TOURAINE", x, ph - 8.5);
+    pdf.text("ADIL 37 - FRANCE RENOV' TOURAINE", x, ph - 6.5);
     const footerText = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? String(trameConfig.footerText) : '';
     if (footerText) {
         pdf.setFontSize(5.5);
         pdf.setTextColor(87, 87, 86);
         const lines = pdf.splitTextToSize(footerText, Math.max(36, pw - 120));
-        pdf.text(lines, pw / 2, ph - 14, { align: 'center', lineHeightFactor: 1.1 });
+        pdf.text(lines, pw / 2, ph - 12, { align: 'center', lineHeightFactor: 1.1 });
     }
     pdf.setFontSize(7);
     pdf.setTextColor(accent[0], accent[1], accent[2]);
-    pdf.text('Service public gratuit & neutre', pw - 8, ph - 8.5, { align: 'right' });
+    pdf.text('Service public gratuit & neutre', pw - 8, ph - 6.5, { align: 'right' });
     pdf.setFontSize(7.5);
     pdf.setTextColor(87, 87, 86);
-    pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 8.5, { align: 'center' });
+    pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 6.5, { align: 'center' });
 }
 
 function renderPDFPreview() {
@@ -16663,6 +16876,10 @@ function downloadPDF() {
             '.devis-cee-op-head',
             '.devis-cee-estimate',
             '.devis-cee-method',
+            '.devis-cee-conditions > h4',
+            '.devis-cee-condition-group h4',
+            '.devis-cee-report-table thead',
+            '.devis-cee-report-table tbody tr',
             '.devis-cee-condition',
             '.pdf-avoid-break'
         ].join(', ');
@@ -16681,8 +16898,12 @@ function downloadPDF() {
 
             // Si c’est un titre de section ou un sous-titre, on s’assure qu’il reste solidaire de l’élément suivant (au moins 45px)
             let effectiveHeight = height;
-            if (item.classList.contains('pdf-section-title') || item.classList.contains('pdf-subhead') || item.classList.contains('pdf-poste-header-group') || item.classList.contains('devis-cee-op-head')) {
-                const nextEl = items[i + 1];
+            if (item.classList.contains('pdf-section-title') || item.classList.contains('pdf-subhead') || item.classList.contains('pdf-poste-header-group') || item.classList.contains('devis-cee-op-head') || item.matches('.devis-cee-conditions > h4, .devis-cee-condition-group h4, .devis-cee-report-table thead')) {
+                let nextIndex = i + 1;
+                let nextEl = items[nextIndex];
+                if (item.matches('.devis-cee-conditions > h4')) {
+                    while (nextEl && nextEl.matches('.devis-cee-report-table thead')) nextEl = items[++nextIndex];
+                }
                 if (nextEl) {
                     const nextRect = nextEl.getBoundingClientRect();
                     const combined = (nextRect.bottom - rect.top);
