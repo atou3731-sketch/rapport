@@ -1311,31 +1311,35 @@
             .finance-part-header { align-items:flex-start; flex-direction:column; }
         }
         .devis-cee-toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0; }
-        .devis-cee-summary { border:1px solid #a9dfbf; border-left:5px solid #27ae60; border-radius:10px; background:#f4fbf7; padding:14px 16px; margin:12px 0; }
-        .devis-cee-kpis { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:9px; margin-top:10px; }
-        .devis-cee-kpi { background:#fff; border:1px solid #d8e9de; border-radius:7px; padding:9px 11px; }
-        .devis-cee-kpi span { display:block; color:#64748b; font-size:0.74rem; }
-        .devis-cee-kpi strong { display:block; color:var(--primary-color); font-size:1rem; margin-top:3px; }
-        .devis-cee-operation { border:1px solid #d8e9de; border-radius:10px; background:#fff; margin:14px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
-        .devis-cee-op-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--pdf-navy, var(--primary-color)); color:#fff; padding:10px 14px; border-bottom:4px solid var(--pdf-blue, var(--accent-color)); }
-        .devis-cee-op-body { padding:12px 14px; }
-        .devis-cee-estimate { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; background:#f0fdf4; border:1px solid #a9dfbf; border-radius:8px; padding:11px 13px; }
-        .devis-cee-amount { color:#1e8449; font-size:1.65rem; font-weight:800; line-height:1.15; }
-        .devis-cee-estimate small { display:block; color:#64748b; font-size:0.74rem; margin-top:3px; }
-        .devis-cee-inputs { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:9px; align-items:end; margin:11px 0; }
-        .devis-cee-inputs label { display:block; font-size:0.74rem; color:#475569; font-weight:600; }
-        .devis-cee-inputs input, .devis-cee-inputs select { width:100%; box-sizing:border-box; margin-top:3px; }
-        .devis-cee-method { background:#f8fafc; border-radius:6px; color:#64748b; font-size:0.75rem; line-height:1.4; padding:7px 9px; margin:8px 0 11px; }
-        .devis-cee-conditions { margin-top:12px; }
-        .devis-cee-conditions h4 { color:var(--primary-color); font-size:0.96rem; margin:0 0 7px; }
-        .devis-cee-condition { display:grid; grid-template-columns:26px minmax(0, 1fr) 150px; gap:8px; align-items:start; border-bottom:1px solid #edf2f7; padding:7px 0; font-size:0.8rem; }
+        .devis-cee-summary { border:1px solid #a9dfbf; border-left:5px solid #27ae60; border-radius:8px; background:#f4fbf7; padding:10px 12px; margin:8px 0; }
+        .devis-cee-kpis { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-top:7px; }
+        .devis-cee-kpi { background:#fff; border:1px solid #d8e9de; border-radius:6px; padding:6px 8px; }
+        .devis-cee-kpi span { display:block; color:#64748b; font-size:0.70rem; }
+        .devis-cee-kpi strong { display:block; color:var(--primary-color); font-size:0.92rem; margin-top:2px; }
+        .devis-cee-operation { border:1px solid #d8e9de; border-radius:8px; background:#fff; margin:8px 0; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+        .devis-cee-op-head { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; background:var(--pdf-navy, var(--primary-color)); color:#fff; padding:7px 10px; border-bottom:3px solid var(--pdf-blue, var(--accent-color)); }
+        .devis-cee-op-body { padding:9px 10px; }
+        .devis-cee-estimate { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1px solid #a9dfbf; border-radius:6px; padding:8px 10px; }
+        .devis-cee-amount { color:#1e8449; font-size:1.35rem; font-weight:800; line-height:1.15; }
+        .devis-cee-estimate small { display:block; color:#64748b; font-size:0.70rem; margin-top:2px; }
+        .devis-cee-inputs { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:6px; align-items:end; margin:7px 0; }
+        .devis-cee-inputs label { display:block; font-size:0.70rem; color:#475569; font-weight:600; }
+        .devis-cee-inputs input, .devis-cee-inputs select { width:100%; box-sizing:border-box; margin-top:2px; padding:4px 6px; font-size:0.76rem; }
+        .devis-cee-method { background:#f8fafc; border-radius:5px; color:#64748b; font-size:0.70rem; line-height:1.3; padding:5px 7px; margin:6px 0 8px; }
+        .devis-cee-conditions { margin-top:8px; }
+        .devis-cee-conditions h4 { color:var(--primary-color); font-size:0.88rem; margin:0 0 5px; }
+        .devis-cee-collapsible { border:1px solid #dbe5ee; border-radius:6px; background:#fff; overflow:hidden; }
+        .devis-cee-collapsible > summary { display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; padding:6px 8px; background:#f8fafc; color:var(--primary-color); font-size:0.78rem; font-weight:700; }
+        .devis-cee-collapsible > summary span:last-child { color:#64748b; font-size:0.68rem; font-weight:600; white-space:nowrap; }
+        .devis-cee-collapsible-body { padding:0 8px 6px; }
+        .devis-cee-condition { display:grid; grid-template-columns:22px minmax(0, 1fr) 130px; gap:6px; align-items:start; border-bottom:1px solid #edf2f7; padding:5px 0; font-size:0.75rem; }
         .devis-cee-condition:last-child { border-bottom:0; }
-        .devis-cee-condition-icon { font-size:1rem; line-height:1.25; text-align:center; }
+        .devis-cee-condition-icon { font-size:0.9rem; line-height:1.2; text-align:center; }
         .devis-cee-condition-label { font-weight:600; color:#334155; }
-        .devis-cee-condition-requis { display:block; color:#64748b; font-size:0.74rem; font-weight:400; margin-top:2px; }
-        .devis-cee-condition-detail { display:block; color:#475569; font-size:0.73rem; margin-top:3px; }
-        .devis-cee-condition select, .devis-cee-value-input { width:100%; box-sizing:border-box; font-size:0.75rem; padding:4px 6px; }
-        .devis-cee-value-input { margin-top:4px; }
+        .devis-cee-condition-requis { display:block; color:#64748b; font-size:0.68rem; font-weight:400; line-height:1.25; margin-top:1px; }
+        .devis-cee-condition-detail { display:block; color:#475569; font-size:0.68rem; line-height:1.25; margin-top:2px; }
+        .devis-cee-condition select, .devis-cee-value-input { width:100%; box-sizing:border-box; font-size:0.70rem; padding:3px 5px; }
+        .devis-cee-value-input { margin-top:3px; }
         .devis-cee-status-present .devis-cee-condition-icon { color:#15803d; }
         .devis-cee-status-missing .devis-cee-condition-icon, .devis-cee-status-noncompliant .devis-cee-condition-icon { color:#b91c1c; }
         .devis-cee-status-verify .devis-cee-condition-icon { color:#b45309; }
@@ -1345,16 +1349,16 @@
         .devis-cee-badge-missing, .devis-cee-badge-noncompliant { background:#fee2e2; color:#991b1b; }
         .devis-cee-badge-verify { background:#fef3c7; color:#92400e; }
         .devis-cee-badge-na { background:#e2e8f0; color:#475569; }
-        .devis-cee-parameters { border:1px solid #dbe5ee; border-radius:8px; background:#f8fafc; padding:9px 11px; margin:10px 0; }
-        .devis-cee-parameters summary { cursor:pointer; color:var(--primary-color); font-size:0.86rem; font-weight:700; }
-        .devis-cee-parameters h4 { color:var(--primary-color); font-size:0.92rem; margin:0 0 8px; }
-        .devis-cee-parameter-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:9px 12px; margin-top:9px; }
-        .devis-cee-parameter-grid label { display:block; color:#475569; font-size:0.74rem; font-weight:600; }
-        .devis-cee-parameter-grid label > span { display:block; margin-bottom:3px; }
-        .devis-cee-parameter-grid input, .devis-cee-parameter-grid select { width:100%; box-sizing:border-box; font-size:0.78rem; padding:5px 6px; }
-        .devis-cee-parameter-grid strong { display:block; color:#334155; font-size:0.8rem; font-weight:600; }
-        .devis-cee-condition-group { margin-top:13px; }
-        .devis-cee-condition-group h4 { color:var(--primary-color); font-size:0.9rem; margin:0 0 6px; }
+        .devis-cee-parameters { border:1px solid #dbe5ee; border-radius:6px; background:#f8fafc; padding:7px 9px; margin:7px 0; }
+        .devis-cee-parameters summary { cursor:pointer; color:var(--primary-color); font-size:0.80rem; font-weight:700; }
+        .devis-cee-parameters h4 { color:var(--primary-color); font-size:0.84rem; margin:0 0 5px; }
+        .devis-cee-parameter-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px 8px; margin-top:6px; }
+        .devis-cee-parameter-grid label { display:block; color:#475569; font-size:0.70rem; font-weight:600; }
+        .devis-cee-parameter-grid label > span { display:block; margin-bottom:2px; }
+        .devis-cee-parameter-grid input, .devis-cee-parameter-grid select { width:100%; box-sizing:border-box; font-size:0.74rem; padding:4px 5px; }
+        .devis-cee-parameter-grid strong { display:block; color:#334155; font-size:0.76rem; font-weight:600; }
+        .devis-cee-condition-group { margin-top:8px; }
+        .devis-cee-condition-group h4 { color:var(--primary-color); font-size:0.82rem; margin:0 0 4px; }
         .devis-cee-parameters-pdf { break-inside:avoid; }
         .devis-cee-note { background:#fffbeb; border:1px solid #fde68a; border-radius:7px; color:#92400e; padding:9px 11px; font-size:0.78rem; line-height:1.45; margin:10px 0; }
         .devis-cee-empty { background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b; padding:16px; text-align:center; font-size:0.86rem; }
@@ -9274,20 +9278,29 @@ function resetCeeLineRates() {
     showToast('✅ Tarif global réappliqué à toutes les lignes.');
 }
 
+function roundCeeRatePerKwh(value) {
+    const number = Math.max(0, parseFloat(value) || 0);
+    return parseFloat(number.toFixed(4));
+}
+
+function formatCeeRateInputValue(value) {
+    return roundCeeRatePerKwh(value).toFixed(4);
+}
+
 function ceeRateRangeForLine(workLine, profileKey) {
     const globalRate = ceeRateRangeForProfile(profileKey);
     const raw = workLine && workLine.manualCeeRatePerKwh;
     const parsed = (raw !== null && raw !== undefined && raw !== '') ? parseFloat(String(raw).replace(',', '.')) : NaN;
     if (!isNaN(parsed)) {
-        const customPerMwh = Math.max(0, parsed) * 1000;
-        return { min: customPerMwh, med: customPerMwh, max: customPerMwh, perKwh: Math.max(0, parsed), isCustom: true };
+        const perKwh = roundCeeRatePerKwh(parsed);
+        const customPerMwh = perKwh * 1000;
+        return { min: customPerMwh, med: customPerMwh, max: customPerMwh, perKwh, isCustom: true };
     }
-    return { ...globalRate, perKwh: globalRate.med / 1000, isCustom: false };
+    return { ...globalRate, perKwh: roundCeeRatePerKwh(globalRate.med / 1000), isCustom: false };
 }
 
 function formatCeeRatePerKwh(value) {
-    const number = Math.max(0, parseFloat(value) || 0);
-    return `${parseFloat(number.toFixed(5)).toString().replace('.', ',')} €/kWh cumac`;
+    return `${formatCeeRateInputValue(value).replace('.', ',')} €/kWh cumac`;
 }
 
 function reportEngagementDate() {
@@ -9432,8 +9445,8 @@ function computeLineCee(workLine, fin, profileKey, options) {
     const rate = ceeRateRangeForLine(workLine, profileKey);
     const ratePerKwh = rate.perKwh;
     const autoStandardCee = Math.round(cumac * ratePerKwh);
-    const autoStandardCeeMin = Math.round(cumac * (rate.min / 1000));
-    const autoStandardCeeMax = Math.round(cumac * (rate.max / 1000));
+    const autoStandardCeeMin = Math.round(cumac * roundCeeRatePerKwh(rate.min / 1000));
+    const autoStandardCeeMax = Math.round(cumac * roundCeeRatePerKwh(rate.max / 1000));
     const cdpRule = ceeCoupDePouceForLine(workLine, fin, profileKey, ratioCfg, ficheOverride);
     const tempCoef = cdpRule ? 0 : ceeBonifCoefForLine(workLine, fin, profileKey, ratioCfg, ficheOverride);
     let bonifiedCumac = tempCoef > 0 ? Math.round(cumac * tempCoef) : cumac;
@@ -9466,7 +9479,7 @@ function computeLineCee(workLine, fin, profileKey, options) {
         volumeMissing,
         manualCumac,
         ceeRatePerKwh: ratePerKwh,
-        ceeRatePerMwh: rate.med,
+        ceeRatePerMwh: parseFloat((ratePerKwh * 1000).toFixed(2)),
         ceeRateRangeKey: rate.rangeKey || '',
         ceeRateCustom: rate.isCustom,
         fiche: ceeFicheForWorkLine(workLine, fin, ratioCfg, ficheOverride),
@@ -9479,7 +9492,7 @@ function ceeMethodLabel(w, profileKey) {
     const result = computeLineCee(w, fin, profileKey || 'bleu');
     const fiche = result.fiche || 'Fiche à confirmer';
     const rate = ceeRateRangeForLine(w, profileKey || 'bleu');
-    const rateTxt = `${formatCeeRatePerKwh(rate.perKwh)} (${rate.med.toFixed(2).replace('.', ',')} €/MWh)${rate.isCustom ? ' — tarif personnalisé' : ''}`;
+    const rateTxt = `${formatCeeRatePerKwh(rate.perKwh)} (${(rate.perKwh * 1000).toFixed(2).replace('.', ',')} €/MWh)${rate.isCustom ? ' — tarif personnalisé' : ''}`;
     let baseTxt = result.manualCumac !== null
         ? `volume total saisi manuellement : ${Math.round(result.cumac).toLocaleString('fr-FR')} kWh cumac`
         : (result.volumeDetails && (result.volumeDetails.method || result.volumeDetails.reason)) || 'Volume manuel requis.';
@@ -10286,7 +10299,7 @@ function ceeOfferCardHtml(line, profileKey, lineIndex) {
                 </div>
                 <div class="cee-offer-edit-grid">
                     <label>Volume Cumac total<input type="number" min="0" step="100" value="${line.volumeMissing ? '' : line.cumac}" placeholder="${line.volumeMissing ? 'Manuel requis' : 'Calcul auto'}" title="${escapeHtml(line.volumeReason || 'Volume total en kWh cumac. Vider pour rétablir le calcul automatique.')}" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCumac', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
-                    <label>Prix €/kWh cumac<input type="number" min="0" step="0.0001" value="${ratePerKwh}" placeholder="Tarif global" title="Vider pour rétablir le tarif global." style="${line.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCeeRatePerKwh', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
+                    <label>Prix €/kWh cumac<input type="number" min="0" step="0.0001" value="${formatCeeRateInputValue(ratePerKwh)}" placeholder="Tarif global" title="Prix arrondi à quatre décimales. Vider pour rétablir le tarif global." style="${line.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCeeRatePerKwh', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
                     <label>CEE standard €<input type="number" min="0" step="10" value="${line.standardCeeEuro}" placeholder="Calcul auto" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
                     <label>Bonification €<input type="number" min="0" step="10" value="${line.cdpBonusEuro}" placeholder="Calcul auto" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
                 </div>
@@ -15382,8 +15395,18 @@ function devisCeeGroupedConditionsHtml(conditions, line, editable, index) {
     }).join('');
 }
 
+function devisCeeDetectedCalculationValue(line, fiche, criterionId, kind) {
+    const stored = line.criterionValues && line.criterionValues[criterionId];
+    if (stored !== undefined && stored !== null && stored !== '') return stored;
+    if (!fiche) return null;
+    const state = devisCeeState();
+    return findDevisCeePerfNear(state.text || '', devisCeeKeywordRegex(fiche), kind, criterionId);
+}
+
 function devisCeeLineResult(line) {
     if (!line.ficheCode) return null;
+    const fiche = devisCeeFiche(line.ficheCode);
+    const detectedEtas = devisCeeDetectedCalculationValue(line, fiche, 'etas', 'eta');
     const mapping = devisCeeRatioForLine(line);
     const workLine = {
         ...line,
@@ -15394,6 +15417,9 @@ function devisCeeLineResult(line) {
         manualCdp: line.manualCdp,
         manualCeeRatePerKwh: line.manualCeeRatePerKwh
     };
+    if ((workLine.etas === undefined || workLine.etas === null || workLine.etas === '') && detectedEtas !== null && detectedEtas !== undefined && detectedEtas !== '') {
+        workLine.etas = detectedEtas;
+    }
     const fin = currentReport.finance || {};
     const profileKey = typeof aidesCatKey === 'function' ? aidesCatKey() : (fin.anahCategory || 'bleu');
     return computeLineCee(workLine, fin, profileKey, { ratioCfg: mapping.ratioCfg, ficheCode: line.ficheCode });
@@ -15466,6 +15492,7 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
     const fin = currentReport.finance || {};
     const rule = CEE_VOLUME_RULES[fiche.id] || {};
     const kind = rule.kind || '';
+    const detectedEtas = ['etasZone', 'pac'].includes(kind) ? devisCeeDetectedCalculationValue(line, fiche, 'etas', 'eta') : null;
     const rows = [];
     const value = (key, fallback) => {
         const lineValue = line[key];
@@ -15496,7 +15523,7 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
     if (['pac', 'dwelling', 'etasZone'].includes(kind) || ['BAR-TH-113', 'BAR-TH-143', 'BAR-TH-137'].includes(fiche.id)) {
         select('logementType', 'Type de logement', [['maison', 'Maison individuelle'], ['appartement', 'Appartement']], fin.logementType || 'maison');
     }
-    if (kind === 'etasZone' || kind === 'pac') input('etas', kind === 'pac' ? 'Etas de la PAC (%)' : 'Etas de l’appareil au bois (%)', kind === 'pac' ? fin.pacEtas : fin.boisEtas, '0.1');
+    if (kind === 'etasZone' || kind === 'pac') input('etas', kind === 'pac' ? 'Etas de la PAC (%)' : 'Etas de l’appareil au bois (%)', detectedEtas !== null && detectedEtas !== undefined && detectedEtas !== '' ? detectedEtas : (kind === 'pac' ? fin.pacEtas : fin.boisEtas), '0.1');
     if (kind === 'pac') select('pacApplication', 'Application de la PAC', [['moyenne', 'Moyenne / haute température'], ['basse', 'Basse température']], fin.pacApplication || 'moyenne');
     if (['vmcDoubleFlux', 'vmcSingleFlux', 'network'].includes(kind)) select('installationType', 'Type d’installation', [['individuel', 'Individuelle — un logement'], ['collectif', 'Collective — plusieurs logements']], fin.installationType || 'individuel');
     if (kind === 'vmcDoubleFlux') select('vmcMode', 'Type de double flux', [['autoreglable', 'Autoréglable'], ['module', 'Modulée']], fin.vmcMode || 'autoreglable');
@@ -15536,18 +15563,23 @@ function devisCeeOperationHtml(operation, editable) {
     const manualStandardMissing = line.manualCee === null || line.manualCee === undefined || line.manualCee === '';
     const standard = result ? (result.volumeMissing && manualStandardMissing ? 'À compléter' : formatEuro(result.standardCee)) : '—';
     const bonus = result && result.cdpBonus > 0 ? `<small>Dont bonifications : <strong>${formatEuro(result.cdpBonus)}</strong></small>` : '';
+    const volumeInput = result && !result.volumeMissing ? result.cumac : '';
+    const rateInput = result ? formatCeeRateInputValue(result.ceeRatePerKwh) : '';
+    const standardInput = result && (!result.volumeMissing || !manualStandardMissing) ? result.standardCee : '';
     const head = editable ? `<div><strong>Opération ${index + 1}</strong><label style="display:block; font-size:0.74rem; font-weight:400; margin-top:4px;"><input type="checkbox" ${line.included !== false ? 'checked' : ''} onchange="updateDevisCeeLine(${index}, 'included', this.checked)"> Inclure dans le total</label></div><button type="button" class="btn btn-danger" style="font-size:0.75rem; padding:3px 8px;" onclick="deleteDevisCeeLine(${index})">Supprimer</button>` : `<strong>${escapeHtml(line.label || (fiche && fiche.titre) || 'Opération')}</strong><span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(line.ficheCode || 'Fiche à choisir')}</span>`;
     const inputs = editable ? `<div class="devis-cee-inputs">
         <label style="grid-column:span 2;">Intitulé du travail<input type="text" value="${escapeHtml(line.label)}" onchange="updateDevisCeeLine(${index}, 'label', this.value)"></label>
         <label style="grid-column:span 2;">Fiche BAR ADEME<select onchange="updateDevisCeeLine(${index}, 'ficheCode', this.value)">${devisCeeFicheOptions(line.ficheCode)}</select></label>
         <label>Quantité / surface<input type="number" min="0" step="0.01" value="${line.qty}" onchange="updateDevisCeeLine(${index}, 'qty', this.value)"></label>
-        <label>Volume Cumac total<input type="number" min="0" step="100" value="${line.manualCumac === null || line.manualCumac === undefined ? '' : line.manualCumac}" placeholder="${result && result.volumeMissing ? 'Manuel requis' : 'Automatique'}" title="Valeur totale de l’opération. Laisser vide pour utiliser la formule officielle lorsque tous les paramètres sont renseignés." onchange="updateDevisCeeLine(${index}, 'manualCumac', this.value)"></label>
-        <label>Prix €/kWh cumac<input type="number" min="0" step="0.0001" value="${line.manualCeeRatePerKwh === null || line.manualCeeRatePerKwh === undefined ? '' : line.manualCeeRatePerKwh}" placeholder="Tarif global" title="Laisser vide pour utiliser le tarif global normal / précarité." onchange="updateDevisCeeLine(${index}, 'manualCeeRatePerKwh', this.value)"></label>
-        <label>CEE standard manuel €<input type="number" min="0" step="10" value="${line.manualCee === null || line.manualCee === undefined ? '' : line.manualCee}" placeholder="Calcul auto" onchange="updateDevisCeeLine(${index}, 'manualCee', this.value)"></label>
+        <label>Volume Cumac total<input type="number" min="0" step="100" value="${volumeInput}" placeholder="${result && result.volumeMissing ? 'Manuel requis' : 'Calcul auto'}" title="Valeur automatique préremplie hors bonification. Remplacez-la pour saisir un volume manuel ; videz le champ pour rétablir le calcul automatique." onchange="updateDevisCeeLine(${index}, 'manualCumac', this.value)"></label>
+        <label>Prix €/kWh cumac<input type="number" min="0" step="0.0001" value="${rateInput}" placeholder="Tarif global" title="Prix automatique arrondi à quatre décimales. Remplacez-le pour personnaliser la ligne ; videz le champ pour rétablir le tarif global." style="${result && result.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}" onchange="updateDevisCeeLine(${index}, 'manualCeeRatePerKwh', this.value)"></label>
+        <label>CEE standard €<input type="number" min="0" step="10" value="${standardInput}" placeholder="Calcul auto" title="Montant automatique prérempli. Remplacez-le pour saisir une prime manuelle ; videz le champ pour rétablir le calcul automatique." onchange="updateDevisCeeLine(${index}, 'manualCee', this.value)"></label>
     </div>` : '';
     const ficheInfo = fiche ? `<div style="font-size:0.76rem; color:#64748b; margin:7px 0;">${escapeHtml(fiche.id)} — ${escapeHtml(fiche.titre)}${fiche.version ? ' • version ' + escapeHtml(fiche.version) : ''}${fiche.date ? ' • applicable au ' + escapeHtml(fiche.date) : ''}<br><strong>${CEE_VOLUME_RULES[fiche.id] ? 'Volume calculé avec la formule officielle et les paramètres ci-dessous.' : 'Formule non intégrée : volume Cumac total manuel requis.'}</strong>${fiche.url ? ' • <a href="' + escapeHtml(fiche.url) + '" target="_blank" rel="noopener">PDF officiel de la fiche</a>' : ''}</div>` : '';
     const parametersHtml = devisCeeParametersHtml(line, index, fiche, editable);
-    const conditionsHtml = conditions.length ? `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div>` : '';
+    const conditionsHtml = conditions.length ? (editable
+        ? `<details class="devis-cee-conditions devis-cee-collapsible"><summary><span>Les conditions pour en profiter</span><span>${conditions.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div></details>`
+        : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div>`) : '';
     const comment = editable ? `<input type="text" class="form-control devis-cee-comment" value="${escapeHtml(line.comment || '')}" placeholder="Observation du conseiller pour cette opération…" onchange="updateDevisCeeLine(${index}, 'comment', this.value)">` : (line.comment ? `<div class="devis-cee-method">💬 ${escapeHtml(line.comment)}</div>` : '');
     const volumeText = result ? (result.volumeMissing ? 'Manuel requis' : Math.round(result.bonifiedCumac || result.cumac || 0).toLocaleString('fr-FR') + ' kWh cumac') : '—';
     return `<article class="devis-cee-operation">
@@ -15577,7 +15609,8 @@ function devisCeeAnalysisHtml(editable) {
         <div style="font-size:0.75rem; color:#475569; margin-top:9px;">Profil <strong>${escapeHtml(profile)}</strong> • zone climatique <strong>${escapeHtml(fin.climateZone || 'H2')}</strong> • tarif global ${rate.rangeKey === 'precarite' ? 'précarité' : 'normal'} : <strong>${rate.med.toFixed(2).replace('.', ',')} €/MWh cumac</strong> (${escapeHtml(formatCeeRatePerKwh(rate.med / 1000))}). Les tarifs saisis sur chaque opération restent prioritaires.</div>
         ${summary.missingVolumes ? `<div class="devis-cee-note"><strong>⚠️ ${summary.missingVolumes} volume(s) Cumac à compléter :</strong> renseignez les caractéristiques demandées ou saisissez le volume total manuel. Aucune prime automatique n’est inventée pour ces opérations.</div>` : ''}
     </section>`;
-    const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body"><div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], editable, null)).join('')}</div></div></section>`;
+    const commonConditions = common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], editable, null)).join('');
+    const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible"><summary><span>Les conditions pour en profiter</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${commonConditions}</div>`}</div></section>`;
     const operationsHtml = operations.length ? operations.map(operation => devisCeeOperationHtml(operation, editable)).join('') : '<div class="devis-cee-empty">Aucune opération retenue. Ajoutez une opération ou corrigez la détection à partir du texte.</div>';
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
     return summaryHtml + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
