@@ -8832,7 +8832,11 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
 
     let totalCeeCounted = parcoursType === 'geste' && flags.cee ? totalCee : 0;
     let excess = Math.max(0, totalMpr + totalCeeCounted + aidesLocales - totalTTC);
-    if (totalTTC > 0 && excess > 0) {
+    if (totalTTC <= 0) {
+        totalMpr = 0;
+        totalCeeCounted = 0;
+        aidesLocales = 0;
+    } else if (excess > 0) {
         ecretementApplied = true;
         if (parcoursType === 'geste') {
             const reduction = Math.min(totalCeeCounted, excess);
@@ -18266,6 +18270,61 @@ function devisVerdictBadge(v) {
     const m = map[v.niveau] || map['indéterminé'];
     return '<span style="background:' + m[0] + '; color:' + m[1] + '; font-weight:700; padding:2px 8px; border-radius:8px; font-size:0.78rem;">' + m[2] + v.niveau + '</span>';
 }
+function devisCeeOverviewHtml(a, ficheRetenue, editable, pCol, aCol) {
+    const esc = escapeHtml;
+    const postes = Array.isArray(a.postes) ? a.postes : [];
+    const checks = Array.isArray(a.checks) ? a.checks : [];
+    const missing = checks.filter(check => !check.ok);
+    const criticalIds = ['bar', 'rge', 'siret', 'ht', 'tva55', 'desc', 'perf'];
+    const blocking = missing.filter(check => criticalIds.includes(check.id));
+    const validChecks = checks.length - missing.length;
+    const verdict = a.verdictCee || { niveau: 'indéterminé' };
+    const ficheLabel = ficheRetenue
+        ? `${ficheRetenue.id} — ${ficheRetenue.label || ficheRetenue.titre || ''}${ficheRetenue.version ? ' (version ' + ficheRetenue.version + ')' : ''}`
+        : 'Aucune fiche BAR retenue';
+    const operationCards = postes.length
+        ? `<div class="cee-offers-grid">${postes.map(poste => `
+            <article class="cee-offer-card">
+                <div class="cee-offer-card-header"><span>Opération détectée</span><strong>${esc(poste.fiche || 'BAR à confirmer')}</strong></div>
+                <div class="cee-offer-card-body">
+                    <h4>${esc(poste.label || 'Travaux CEE')}</h4>
+                    <div style="font-size:0.78rem; color:#64748b;">${esc(poste.desc || '')}</div>
+                    <div class="cee-offer-result" style="margin-top:8px;">
+                        <div><span>Performance relevée</span><strong>${esc(poste.perfTrouvee === null || poste.perfTrouvee === undefined || poste.perfTrouvee === '' ? 'Non précisée' : String(poste.perfTrouvee))}</strong></div>
+                        ${devisStatutBadge(poste.statut)}
+                    </div>
+                </div>
+            </article>`).join('')}</div>`
+        : '<div style="padding:12px; background:#fef3c7; color:#92400e; border-radius:6px; font-size:0.84rem;">⚠️ Aucun poste de travaux CEE reconnu dans le texte extrait. Sélectionnez ou corrigez la fiche BAR dans le détail ci-dessous.</div>';
+    return `
+        <section style="border:1px solid #d8e9de; border-radius:10px; overflow:hidden; margin:14px 0; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:${pCol}; color:#fff; padding:12px 16px; border-bottom:5px solid ${aCol};">
+                <div><div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.5px; opacity:0.82;">Votre simulation CEE</div><div style="font-size:1.15rem; font-weight:800;">Analyse de devis par opération</div></div>
+                ${devisVerdictBadge(verdict)}
+            </div>
+            <div style="padding:14px 16px;">
+                <div class="cee-steps">
+                    <div class="cee-step"><strong>1</strong><span>Devis analysé</span></div>
+                    <div class="cee-step"><strong>2</strong><span>Conformité et artisan RGE</span></div>
+                    <div class="cee-step"><strong>3</strong><span>Dossier CEE complété</span></div>
+                    <div class="cee-step"><strong>4</strong><span>Simulation de la prime</span></div>
+                </div>
+                <div class="grid-3" style="margin-bottom:12px;">
+                    <div style="background:#f8fafc; border-radius:6px; padding:9px 11px;"><div style="font-size:0.72rem; color:#64748b;">Fiche retenue</div><strong style="font-size:0.86rem; color:${pCol};">${esc(ficheLabel)}</strong></div>
+                    <div style="background:#f8fafc; border-radius:6px; padding:9px 11px;"><div style="font-size:0.72rem; color:#64748b;">Mentions du devis</div><strong style="font-size:0.86rem;">${validChecks}/${checks.length} vérifications satisfaites</strong></div>
+                    <div style="background:#f8fafc; border-radius:6px; padding:9px 11px;"><div style="font-size:0.72rem; color:#64748b;">Montant CEE</div><strong style="font-size:0.86rem; color:#1e8449;">À simuler dans l’étude financière</strong></div>
+                </div>
+                ${operationCards}
+                <div style="margin-top:12px; padding:9px 12px; border-radius:6px; background:${blocking.length ? '#fef2f2' : '#f0fdf4'}; color:${blocking.length ? '#991b1b' : '#166534'}; font-size:0.82rem;">
+                    ${blocking.length
+                        ? `<strong>Points à compléter avant la demande CEE :</strong><ul style="margin:5px 0 0 18px; padding:0;">${blocking.map(check => `<li>${esc(check.label)}${check.detail ? ' — ' + esc(check.detail) : ''}</li>`).join('')}</ul>`
+                        : '✅ Les mentions CEE essentielles détectées sont présentes. Vérifiez encore les critères techniques et les conditions de l’obligé CEE.'}
+                </div>
+                ${editable ? '<div style="margin-top:12px;"><button type="button" class="btn btn-primary" onclick="switchTab(\'finance\', this)">Compléter la simulation CEE dans l’étude financière</button></div>' : ''}
+            </div>
+        </section>`;
+}
+
 function devisAnalysisHtml(dv, pCol, aCol, editable) {
     const esc = escapeHtml;
     const a = effectiveDevisAnalysis(dv);
@@ -18347,7 +18406,7 @@ function devisAnalysisHtml(dv, pCol, aCol, editable) {
     const banner = (icon, num, titre, color) => '<div style="background:' + color + '; color:#fff; font-weight:700; padding:8px 14px; font-size:0.95rem;">' + icon + ' ' + num + ' \u2014 ' + titre + '</div>';
     const card = (inner) => '<div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; margin:14px 0; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,0.05);">' + inner + '</div>';
     const tbl = (heads, rows) => '<table style="width:100%; border-collapse:collapse; font-size:0.82rem;"><thead><tr style="background:#F9F5F0;">' + heads.map(h => '<th style="text-align:left; padding:5px 8px; border-bottom:2px solid ' + pCol + '; color:' + pCol + ';">' + h + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table>';
-    return ''
+    return devisCeeOverviewHtml(a, ficheRetenue, editable, pCol, aCol)
         + card(banner('\ud83d\uddfe', '1', 'Analyse de la fiche retenue \u2014 crit\u00e8res, informations du devis et requis CEE', pCol)
             + '<div style="padding:12px 16px; font-size:0.88rem;">'
             + (ficheRetenue
