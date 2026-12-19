@@ -1188,13 +1188,47 @@
         @page {
             size: A4 portrait;
             margin: 10mm 10mm 30mm;
+            @bottom-left {
+                content: "ADIL 37 - FRANCE RENOV' TOURAINE";
+                width: 110mm;
+                height: 8mm;
+                box-sizing: border-box;
+                border-top: 1px solid #DED6D9;
+                padding-top: 1mm;
+                font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
+                font-size: 5.8pt;
+                font-weight: 700;
+                color: #430425;
+                vertical-align: bottom;
+                padding-bottom: 4mm;
+            }
             @bottom-center {
                 content: "Page " counter(page) " / " counter(pages);
+                width: 30mm;
+                height: 8mm;
+                box-sizing: border-box;
+                border-top: 1px solid #DED6D9;
+                padding-top: 1mm;
                 font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
                 font-size: 7.5pt;
                 color: #575756;
                 vertical-align: bottom;
-                padding-bottom: 1mm;
+                padding-bottom: 4mm;
+            }
+            @bottom-right {
+                content: "Service public gratuit & neutre";
+                width: 50mm;
+                height: 8mm;
+                box-sizing: border-box;
+                border-top: 1px solid #DED6D9;
+                padding-top: 1mm;
+                font-family: 'Rethink Sans', 'Segoe UI', Arial, sans-serif;
+                font-size: 7pt;
+                font-weight: 600;
+                color: #F3723C;
+                text-align: right;
+                vertical-align: bottom;
+                padding-bottom: 4mm;
             }
         }
         @media print {
@@ -1259,6 +1293,9 @@
         .cee-offer-card-body { padding:12px; }
         .cee-offer-card-body h4 { margin:0 0 8px; color:var(--primary-color); font-size:0.95rem; line-height:1.3; }
         .cee-offer-metrics { display:flex; flex-direction:column; gap:3px; font-size:0.78rem; color:#475569; }
+        .cee-offer-edit-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:10px; padding:9px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; }
+        .cee-offer-edit-grid label { display:block; color:#475569; font-size:0.7rem; font-weight:600; }
+        .cee-offer-edit-grid input { width:100%; box-sizing:border-box; margin-top:3px; padding:5px 6px; font-size:0.78rem; }
         .cee-offer-method { margin:8px 0; padding:7px 8px; background:#f8fafc; border-radius:5px; color:#64748b; font-size:0.72rem; line-height:1.35; }
         .cee-offer-result { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:8px; }
         .cee-offer-result > div { display:flex; flex-direction:column; }
@@ -1337,13 +1374,7 @@
             .devis-cee-condition > :last-child { grid-column:2; }
         }
         @media print {
-            #pdfPrintFooter { position:fixed; left:10mm; right:10mm; bottom:6mm; height:12mm; display:block; background:#fff; border-top:1px solid #DED6D9; padding-top:1mm; box-sizing:border-box; z-index:9999; }
-            .pdf-print-top { display:flex; align-items:center; justify-content:space-between; gap:4mm; height:9mm; }
-            .pdf-print-institution { display:flex; align-items:center; gap:2mm; min-width:0; }
-            .pdf-print-logos { display:flex; align-items:center; gap:2mm; max-width:54mm; height:6mm; }
-            .pdf-print-logos img { max-width:14mm; max-height:6mm; object-fit:contain; }
-            .pdf-print-identity { color:#430425; font-size:5.8pt; font-weight:700; white-space:nowrap; }
-            .pdf-print-service { color:#F3723C; font-size:7pt; font-weight:600; text-align:right; white-space:nowrap; }
+            #pdfPrintFooter { display:none !important; }
             .pdf-firstpage-logos { display:none !important; }
         }
     </style>
@@ -1880,25 +1911,19 @@
                     <span>Travaux retenus pour les simulations</span>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="syncWorksWithSelectedPrecos(); renderFinanceTab(); showToast('⚡ Synchronisé avec les préconisations cochées !');" title="Synchronise automatiquement avec les préconisations cochées en page 1">🔄 Synchroniser les préconisations</button>
-                        <button type="button" id="resetCeeLineRatesTop" class="btn btn-secondary" onclick="resetCeeLineRates()" title="Efface uniquement les prix personnalisés en €/kWh cumac pour réappliquer le tarif global médian ou choisi">Réappliquer le tarif global à toutes les lignes</button>
                         <button class="btn btn-primary" onclick="addFinanceWorkRow()">+ Ajouter une ligne de travaux</button>
                     </div>
                 </h3>
-                <div style="font-size:0.84rem; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-bottom:12px;">Ce tableau alimente tous les blocs cochés ci-dessous. Les volumes Cumac, les prix en €/kWh cumac et les primes CEE restent modifiables ligne par ligne. Vider un prix rétablit le tarif global ; les montants saisis manuellement restent prioritaires.</div>
+                <div style="font-size:0.84rem; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-bottom:12px;">Ce tableau contient uniquement les travaux, les quantités et les coûts. Les volumes Cumac, les tarifs et les primes CEE sont calculés et modifiables dans le bloc « 2. Aides privées CEE » ci-dessous, puis repris dans l’analyse de devis.</div>
                 <div style="overflow-x:auto; width:100%;">
                     <table class="finance-table" style="width:100%;">
                         <thead>
                             <tr>
                                 <th style="width:4%; text-align:center;"><input type="checkbox" id="finSelectAllWorksCb" checked onchange="toggleAllFinanceWorks(this.checked)" title="Tout cocher / décocher"></th>
-                                <th style="width:31%;">Poste / Préconisation</th>
-                                <th style="width:7%;">Qté</th>
-                                <th style="width:10%;">Coût unit. (€)</th>
-                                <th style="width:11%; text-align:right;">Total TTC (€)</th>
-                                <th class="finance-cee-cell" style="width:10%;">Cumac (kWh)</th>
-                                <th class="finance-cee-cell" style="width:10%;">Prix (€/kWh cumac)</th>
-                                <th class="finance-cee-cell" style="width:10%;">Prime CEE (€)</th>
-                                <th class="finance-cee-cell" style="width:13%;">Méthode CEE</th>
-                                <th class="finance-cee-cell" style="width:10%;">Bonifications (€)</th>
+                                <th style="width:49%;">Poste / Préconisation</th>
+                                <th style="width:8%;">Qté</th>
+                                <th style="width:12%;">Coût unit. (€)</th>
+                                <th style="width:18%; text-align:right;">Total TTC (€)</th>
                                 <th style="width:4%;"></th>
                             </tr>
                         </thead>
@@ -2091,6 +2116,25 @@
         <div class="card">
             <h3 class="card-title">🧾 Analyse de devis — estimation CEE et conditions des fiches BAR ADEME</h3>
             <p style="font-size:0.86rem; color:#64748b; line-height:1.5; margin:5px 0;">Importez un PDF texte, un PDF scanné ou une image PNG/JPG : l’OCR français traite le document dans le navigateur et le texte reste modifiable avant analyse. Les 54 fiches actives du catalogue ministériel ont été contrôlées le 19/12/2026. Les formules intégrées utilisent leurs paramètres officiels ; les autres fiches demandent un volume Cumac total manuel. Chaque opération affiche ses caractéristiques, sa prime estimée et les conditions présentes, manquantes ou à vérifier.</p>
+            <div style="background:#f0f9f4; border:1px solid #a9dfbf; border-radius:8px; padding:12px 14px; margin:12px 0 14px;">
+                <div class="grid-2" style="align-items:end;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="devisCeeValuationMode">Tarif CEE par défaut pour tous les calculs :</label>
+                        <select id="devisCeeValuationMode" class="form-control" onchange="updateCeeValuationPreference('mode', this.value)">
+                            <option value="classique">Prix normal pour tous les calculs</option>
+                            <option value="precarite">Prix précarité pour tous les calculs</option>
+                            <option value="profile">Automatique selon le profil de revenus</option>
+                        </select>
+                        <button type="button" id="resetCeeLineRatesDevis" class="btn btn-secondary" style="margin-top:7px;" onclick="resetCeeLineRates()">Réappliquer le tarif global à toutes les lignes</button>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="devisCeeValuationCursor">Curseur dans la fourchette de la BDD : <output id="devisCeeValuationCursorValue" for="devisCeeValuationCursor" style="font-weight:700; color:#1e8449;"></output></label>
+                        <input type="range" id="devisCeeValuationCursor" min="0" max="100" step="0.1" value="50" style="width:100%; accent-color:#27ae60;" oninput="updateCeeValuationPreference('cursor', parseFloat(this.value), false)" onchange="updateCeeValuationPreference('cursor', parseFloat(this.value), true)">
+                    </div>
+                </div>
+                <div id="devisCeeValuationRangeInfo" style="font-size:0.78rem; color:#475569; margin-top:8px;"></div>
+                <div style="font-size:0.74rem; color:#64748b; margin-top:4px;">Le curseur à 50 % utilise le prix médian par défaut. Le tarif et le curseur sont enregistrés dans les référentiels et conservés pour toutes les études jusqu’à votre prochaine modification. Un ancien prix saisi ligne par ligne reste prioritaire : utilisez le bouton ci-dessus pour le remplacer par le tarif global.</div>
+            </div>
             <div class="devis-cee-note"><strong>Lecture du résultat :</strong> une coche verte signifie qu’une mention a été trouvée dans le texte, pas que l’éligibilité est définitivement acquise. Les performances non conformes et les mentions absentes sont signalées séparément. Vérifiez la version de la fiche applicable à la date d’engagement et les conditions de l’obligé CEE.</div>
             <div class="devis-cee-toolbar">
                 <button type="button" class="btn btn-primary" onclick="document.getElementById('devisCeeFileInput').click()">📄 Importer un devis PDF, image ou TXT</button>
@@ -10218,7 +10262,7 @@ function financeScenarioCardHtml(summary, scen, apportNet, options) {
         </div>`;
 }
 
-function ceeOfferCardHtml(line, profileKey) {
+function ceeOfferCardHtml(line, profileKey, lineIndex) {
     const rc = financeBaremes.workRatios[line.posteId] || {};
     const detectedFiche = ceeFicheForWorkLine(line, currentReport.finance || {}, rc);
     const fiche = detectedFiche && detectedFiche !== 'HORS-CEE' && detectedFiche !== 'OPTIONNEL' ? detectedFiche : 'Fiche à confirmer';
@@ -10239,6 +10283,12 @@ function ceeOfferCardHtml(line, profileKey) {
                     <span>Volume de base : <strong>${line.volumeMissing ? 'Manuel requis' : Math.round(line.cumac || 0).toLocaleString('fr-FR') + ' kWh cumac'}</strong></span>
                     <span>Prix : <strong>${formatCeeRatePerKwh(ratePerKwh)}</strong>${line.ceeRateCustom ? ' (personnalisé)' : ''}</span>
                     ${line.bonifiedCumac !== line.cumac ? `<span>Volume bonifié : <strong>${Math.round(line.bonifiedCumac || 0).toLocaleString('fr-FR')} kWh cumac</strong></span>` : ''}
+                </div>
+                <div class="cee-offer-edit-grid">
+                    <label>Volume Cumac total<input type="number" min="0" step="100" value="${line.volumeMissing ? '' : line.cumac}" placeholder="${line.volumeMissing ? 'Manuel requis' : 'Calcul auto'}" title="${escapeHtml(line.volumeReason || 'Volume total en kWh cumac. Vider pour rétablir le calcul automatique.')}" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCumac', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
+                    <label>Prix €/kWh cumac<input type="number" min="0" step="0.0001" value="${ratePerKwh}" placeholder="Tarif global" title="Vider pour rétablir le tarif global." style="${line.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCeeRatePerKwh', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
+                    <label>CEE standard €<input type="number" min="0" step="10" value="${line.standardCeeEuro}" placeholder="Calcul auto" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
+                    <label>Bonification €<input type="number" min="0" step="10" value="${line.cdpBonusEuro}" placeholder="Calcul auto" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
                 </div>
                 <div class="cee-offer-method">${escapeHtml(ceeMethodLabel(line, profileKey))}</div>
                 <div class="cee-offer-result">
@@ -10406,9 +10456,9 @@ function renderFinanceTab() {
     }
     const ceeOffers = document.getElementById('ceeOffersContainer');
     if (ceeOffers) {
-        const lines = summary.scenGeste.lines.filter(line => line.included !== false);
+        const lines = summary.scenGeste.lines.map((line, lineIndex) => ({ line, lineIndex })).filter(item => item.line.included !== false);
         ceeOffers.innerHTML = lines.length
-            ? lines.map(line => ceeOfferCardHtml(line, summary.profile.key)).join('')
+            ? lines.map(({ line, lineIndex }) => ceeOfferCardHtml(line, summary.profile.key, lineIndex)).join('')
             : '<div style="grid-column:1/-1; color:#64748b; font-style:italic; padding:12px;">Aucun poste de travaux retenu. Synchronisez les préconisations ou ajoutez une ligne dans le tableau commun.</div>';
     }
     const ceeSummary = document.getElementById('ceeSummaryContainer');
@@ -10443,7 +10493,7 @@ function renderFinanceTab() {
         const selectAllCb = document.getElementById('finSelectAllWorksCb');
         if (selectAllCb) selectAllCb.checked = summary.scenGeste.lines.length > 0 && summary.scenGeste.lines.every(line => line.included !== false);
         if (summary.scenGeste.lines.length === 0) {
-            compBody.innerHTML = `<tr><td colspan="${flags.cee ? 11 : 6}" style="text-align:center; color:#777; font-style:italic; padding:15px;">Aucune préconisation cochée.</td></tr>`;
+            compBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#777; font-style:italic; padding:15px;">Aucune préconisation cochée.</td></tr>`;
             if (compFoot) compFoot.innerHTML = '';
         } else {
             compBody.innerHTML = summary.scenGeste.lines.map((line, idx) => {
@@ -10457,19 +10507,11 @@ function renderFinanceTab() {
                         <td><input type="number" min="0" step="0.5" value="${line.qty}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'qty', parseFloat(this.value) || 0)"></td>
                         <td><input type="number" min="0" step="1" value="${line.unitCost}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'unitCost', parseFloat(this.value) || 0)"></td>
                         <td style="text-align:right; font-weight:bold;">${formatEuroRange(line.lineTTC)}</td>
-                        ${flags.cee ? `
-                            <td><input type="number" min="0" step="100" value="${line.volumeMissing ? '' : line.cumac}" placeholder="${line.volumeMissing ? 'Manuel requis' : ''}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCumac', this.value === '' ? null : (parseFloat(this.value) || 0))" title="${escapeHtml(line.volumeReason || 'kWh cumac')}"></td>
-                            <td><input type="number" min="0" step="0.0001" value="${line.ceeRatePerKwh}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCeeRatePerKwh', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Prix en €/kWh cumac. Vider pour rétablir le tarif global. Les montants CEE et bonifications saisis manuellement restent prioritaires." style="${line.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}"></td>
-                            <td><input type="number" min="0" step="10" value="${line.standardCeeEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Prime CEE (€)"></td>
-                            <td style="font-size:0.72rem; color:#475569; line-height:1.25;">${escapeHtml(ceeMethodLabel(line, summary.profile.key))}</td>
-                            <td style="background:#f4fbf7;"><input type="number" min="0" step="10" value="${line.cdpBonusEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Bonification CEE (€)"></td>` : ''}
                         <td style="text-align:center;"><button class="btn btn-danger" style="padding:4px 7px;" onclick="removeFinanceWorkRow(${idx})" title="Supprimer">&times;</button></td>
                     </tr>`;
             }).join('');
             if (compFoot) {
-                compFoot.innerHTML = flags.cee
-                    ? `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td style="text-align:right;">${Math.round(summary.scenGeste.lines.filter(l => l.included !== false).reduce((a, l) => a + (l.cumac || 0), 0)).toLocaleString('fr-FR')}</td><td></td><td style="text-align:right; color:#27ae60;">${formatEuroSpan(summary.scenGeste.totalStandardCeeMin || 0, summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee)}</td><td></td><td style="text-align:right; color:#1e8449;">${formatEuroRange(summary.scenGeste.totalCdpBonus)}</td><td></td></tr>`
-                    : `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL TRAVAUX :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td></td></tr>`;
+                compFoot.innerHTML = `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL TRAVAUX :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td></td></tr>`;
             }
         }
     }
@@ -14737,12 +14779,17 @@ function devisCeeFicheForFinanceWork(work) {
     return ficheCode;
 }
 
+function devisCeeFinanceSourceForFiche(ficheCode) {
+    const works = (currentReport.finance && currentReport.finance.works) || [];
+    return works.find(work => work.included !== false && devisCeeFicheForFinanceWork(work) === ficheCode) || null;
+}
+
 function devisCeeNewLine(ficheCode, source) {
     const fiche = devisCeeFiche(ficheCode);
     const sourceRatio = source && source.posteId ? financeBaremes.workRatios[source.posteId] || {} : {};
     const posteId = source && source.posteId && sourceRatio.ficheCode === ficheCode ? source.posteId : (devisCeePosteForFiche(ficheCode) || (source && source.posteId) || '');
     const ratio = financeBaremes.workRatios[posteId] || {};
-    return {
+    const line = {
         id: 'devis_cee_' + Date.now() + '_' + Math.floor(Math.random() * 1e6),
         label: (source && source.label) || (fiche && fiche.titre) || '',
         ficheCode: ficheCode || '',
@@ -14755,9 +14802,15 @@ function devisCeeNewLine(ficheCode, source) {
         manualCdp: source && source.manualCdp !== undefined ? source.manualCdp : null,
         manualCeeRatePerKwh: source && source.manualCeeRatePerKwh !== undefined ? source.manualCeeRatePerKwh : null,
         conditionOverrides: {},
-        criterionValues: {},
+        criterionValues: source && source.criterionValues ? JSON.parse(JSON.stringify(source.criterionValues)) : {},
         comment: ''
     };
+    if (source) {
+        ['etas', 'surface', 'surfaceChauffee', 'logementType', 'installationType', 'vmcMode', 'vmcR', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire'].forEach(key => {
+            if (source[key] !== undefined) line[key] = source[key];
+        });
+    }
+    return line;
 }
 
 function devisCeeNormalizeText(text) {
@@ -14812,8 +14865,10 @@ function devisCeeDetectOperations(text) {
     if (detected.has('BAR-TH-113') && !/po[êe]le|foyer\s+ferm[ée]|insert|appareil\s+ind[ée]pendant/i.test(text)) detected.delete('BAR-TH-112');
     return Array.from(detected).sort().filter(code => devisCeeFiche(code)).map(code => {
         const fiche = devisCeeFiche(code);
-        const line = devisCeeNewLine(code);
-        line.qty = devisCeeDetectedQty(text, fiche, line.posteId);
+        const source = devisCeeFinanceSourceForFiche(code);
+        const line = devisCeeNewLine(code, source);
+        const detectedQty = devisCeeDetectedQty(text, fiche, line.posteId);
+        if (detectedQty > 0 || !source) line.qty = detectedQty;
         return line;
     });
 }
@@ -15509,7 +15564,7 @@ function devisCeeOperationHtml(operation, editable) {
 function devisCeeAnalysisHtml(editable) {
     const data = devisCeeAnalysisData();
     const { state, common, operations } = data;
-    if (!state.text && !operations.length) return '<div class="card devis-cee-empty">Aucun devis analysé. Importez un PDF, une image ou un TXT, collez le contenu du devis ou reprenez les travaux de l’étude financière.</div>';
+    if (!state.text && !operations.length) return '<div class="card devis-cee-empty">Aucun devis analysé. Importez un PDF, une image ou un TXT, collez le contenu du devis ou reprenez les travaux de l’étude financière. Les opérations détectées reprennent automatiquement les quantités et saisies CEE des travaux financiers de même fiche.</div>';
     const summary = devisCeeSummaryData(data);
     const fin = currentReport.finance || {};
     const profileKey = typeof aidesCatKey === 'function' ? aidesCatKey() : (fin.anahCategory || 'bleu');
@@ -15536,6 +15591,22 @@ function devisCeePdfHtml() {
 
 function renderDevisCeeTab() {
     const state = devisCeeState();
+    const fin = currentReport.finance || {};
+    const profileKey = typeof aidesCatKey === 'function' ? aidesCatKey() : (fin.anahCategory || 'bleu');
+    const rate = ceeRateRangeForProfile(profileKey);
+    const preference = ceeValuationPreference();
+    const rangeLabel = rate.rangeKey === 'precarite' ? 'précarité' : 'normal';
+    const modeLabel = preference.mode === 'profile' ? `Automatique — tarif ${rangeLabel}` : (preference.mode === 'precarite' ? 'Prix précarité forcé' : 'Prix normal forcé');
+    const setPanelValue = (id, value) => {
+        const element = document.getElementById(id);
+        if (element && document.activeElement !== element) element.value = value;
+    };
+    setPanelValue('devisCeeValuationMode', preference.mode);
+    setPanelValue('devisCeeValuationCursor', preference.cursor);
+    const cursorValue = document.getElementById('devisCeeValuationCursorValue');
+    if (cursorValue) cursorValue.textContent = `${rate.med.toFixed(2)} €/MWh`;
+    const rangeInfo = document.getElementById('devisCeeValuationRangeInfo');
+    if (rangeInfo) rangeInfo.textContent = `${modeLabel} • Fourchette BDD : ${rate.min.toFixed(2)} à ${rate.max.toFixed(2)} €/MWh cumac • Curseur : ${preference.cursor} % • Prix retenu : ${rate.med.toFixed(2)} €/MWh (${formatCeeRatePerKwh(rate.med / 1000)}).`;
     ['devisCeeIncludeInPdf', 'devisCeeIncludeInPdfLocal'].forEach(id => {
         const checkbox = document.getElementById(id);
         if (checkbox) checkbox.checked = state.includeInPdf === true;
@@ -15600,6 +15671,48 @@ function loadPdfFooterImage(item) {
     });
 }
 
+let printFooterStyleRevision = 0;
+
+function printFooterSvgDataUrl(logos) {
+    const primary = (typeof trameConfig !== 'undefined' && trameConfig.primaryColor) || '#430425';
+    const images = [];
+    let x = 0;
+    (logos || []).filter(Boolean).slice(0, 3).forEach(logo => {
+        if (!logo.width || !logo.height) return;
+        const ratio = logo.width / logo.height;
+        let height = 52;
+        let width = height * ratio;
+        if (width > 150) { width = 150; height = width / ratio; }
+        if (x + width > 430) return;
+        images.push(`<image x="${x}" y="${14 + (52 - height) / 2}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${escapeHtml(logo.src)}"/>`);
+        x += width + 16;
+    });
+    const fontSize = x > 360 ? 20 : 24;
+    images.push(`<text x="${x + 8}" y="50" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="${escapeHtml(primary)}">ADIL 37 - FRANCE RENOV' TOURAINE</text>`);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="110mm" height="8mm" viewBox="0 0 1100 80">${images.join('')}</svg>`;
+    return 'data:image/svg+xml;base64,' + btoaUtf8(svg);
+}
+
+async function updatePrintFooterMarginStyle() {
+    const revision = ++printFooterStyleRevision;
+    try {
+        const logos = await Promise.all(reportFooterLogosData().items.map(loadPdfFooterImage));
+        if (revision !== printFooterStyleRevision) return null;
+        const dataUrl = printFooterSvgDataUrl(logos);
+        let style = document.getElementById('pdfPrintMarginStyle');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'pdfPrintMarginStyle';
+            document.head.appendChild(style);
+        }
+        style.textContent = `@page { @bottom-left { content: url("${dataUrl}"); } }`;
+        return dataUrl;
+    } catch (error) {
+        console.warn('Logos du pied de page impression :', error);
+        return null;
+    }
+}
+
 function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     const pw = pdf.internal.pageSize.getWidth();
     const ph = pdf.internal.pageSize.getHeight();
@@ -15622,7 +15735,7 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
             let width = height * ratio;
             if (width > 14) { width = 14; height = width / ratio; }
             if (x + width > 62) return;
-            pdf.addImage(logo.src, logo.format, x, ph - 16 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
+            pdf.addImage(logo.src, logo.format, x, ph - 15 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
             x += width + 2;
         } catch (error) {}
     });
@@ -15641,7 +15754,7 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     pdf.text('Service public gratuit & neutre', pw - 8, ph - 11.5, { align: 'right' });
     pdf.setFontSize(7.5);
     pdf.setTextColor(87, 87, 86);
-    pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 4, { align: 'center' });
+    pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 11.5, { align: 'center' });
 }
 
 function renderPDFPreview() {
@@ -15651,6 +15764,7 @@ function renderPDFPreview() {
     if (ffTxt) ffTxt.textContent = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? trameConfig.footerText : '';
     const printFooter = document.getElementById('pdfPrintFooter');
     if (printFooter) printFooter.innerHTML = reportPrintFooterHtml();
+    updatePrintFooterMarginStyle();
 
     const pdfFileNameInput = document.getElementById('pdfFileNameInput');
     if (pdfFileNameInput && document.activeElement !== pdfFileNameInput) pdfFileNameInput.value = currentReport.pdfFileName || '';
@@ -16395,10 +16509,11 @@ function updatePdfFileName(value) {
     saveLocalState();
 }
 
-function printOfflinePDF() {
+async function printOfflinePDF() {
     syncWorksWithSelectedPrecos();
     renderPDFPreview();
     updateDocumentTitle();
+    await updatePrintFooterMarginStyle();
     setTimeout(() => window.print(), 150);
 }
 
