@@ -3210,7 +3210,33 @@ const CEE_FORFAITS = {
     }
 };
 
+const CEE_SURFACE_CUMAC_REVISION = 1;
+const CEE_SURFACE_CUMAC_MIGRATIONS = {
+    "BAR-EN-102": {
+        official: { H1: 1600, H2: 1300, H3: 880 },
+        legacy: {
+            combustible: { H1: 3800, H2: 3100, H3: 2100 },
+            electrique: { H1: 2400, H2: 2000, H3: 1300 }
+        }
+    },
+    "BAR-EN-105": {
+        official: { H1: 1200, H2: 1000, H3: 670 },
+        legacy: {
+            combustible: { H1: 2100, H2: 1700, H3: 1150 },
+            electrique: { H1: 2100, H2: 1700, H3: 1150 }
+        }
+    },
+    "BAR-EN-108": {
+        official: { H1: 510, H2: 420, H3: 280 },
+        legacy: {
+            combustible: { H1: 1300, H2: 1080, H3: 720 },
+            electrique: { H1: 1300, H2: 1080, H3: 720 }
+        }
+    }
+};
+
 const DEFAULT_FINANCE_BAREMES = {
+    surfaceCumacRevision: CEE_SURFACE_CUMAC_REVISION,
     hors_idf: {
         base: {
             1: { bleu: 17363, jaune: 22259, violet: 31185 },
@@ -3275,7 +3301,7 @@ const DEFAULT_FINANCE_BAREMES = {
     workRatios: {
         toiture: { ficheCode: "HORS-CEE", ficheLabel: "Couverture / charpente : hors CEE (l’isolation relève du poste Combles — BAR-EN-101)", defaultQty: 80, unitCostTTC: 55, cumacPerUnit: { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } } },
         combles: { ficheCode: "BAR-EN-101", ficheLabel: "Isolation en comble perdu ou rampant de toiture (vA64.6, 01-01-2025)", defaultQty: 80, unitCostTTC: 55, cumacPerUnit: { combustible: { H1: 1700, H2: 1400, H3: 920 }, electrique: { H1: 1700, H2: 1400, H3: 920 } } },
-        murs: { ficheCode: "BAR-EN-102", ficheLabel: "Isolation des murs en façade ou pignon (vA65-4, 01-01-2025)", defaultQty: 110, unitCostTTC: 165, cumacPerUnit: { combustible: { H1: 3800, H2: 3100, H3: 2100 }, electrique: { H1: 2400, H2: 2000, H3: 1300 } } },
+        murs: { ficheCode: "BAR-EN-102", ficheLabel: "Isolation des murs en façade ou pignon (vA65-4, 01-01-2025)", defaultQty: 110, unitCostTTC: 165, cumacPerUnit: { combustible: { H1: 1600, H2: 1300, H3: 880 }, electrique: { H1: 1600, H2: 1300, H3: 880 } } },
         menuiseries: { ficheCode: "BAR-EN-104", ficheLabel: "Fenêtre ou porte-fenêtre complète avec vitrage isolant (vA54-2, 01-01-2024)", defaultQty: 12, unitCostTTC: 650, cumacPerUnit: { combustible: { H1: 3800, H2: 3100, H3: 2100 }, electrique: { H1: 3800, H2: 3100, H3: 2100 } } },
         sol: { ficheCode: "BAR-EN-103", ficheLabel: "Isolation d’un plancher bas (vA64-6, 01-01-2025)", defaultQty: 70, unitCostTTC: 50, cumacPerUnit: { combustible: { H1: 1100, H2: 890, H3: 590 }, electrique: { H1: 1100, H2: 890, H3: 590 } } },
         chauffage: { ficheCode: "BAR-TH-171", ficheLabel: "PAC air/eau (BAR-TH-171) ou eau/eau (BAR-TH-172), selon l’équipement ; vA91-6 au 11-12-2026", defaultQty: 1, unitCostTTC: 13500, cumacBasePac: { H1: 131040, H2: 109200, H3: 76440 } },
@@ -3284,8 +3310,8 @@ const DEFAULT_FINANCE_BAREMES = {
         vmc_simple_flux: { ficheCode: "BAR-TH-155", ficheLabel: "VMC simple flux basse consommation / hygroréglable", defaultQty: 1, unitCostTTC: 900, cumacPerUnit: { combustible: { H1: 16200, H2: 13500, H3: 9000 }, electrique: { H1: 16200, H2: 13500, H3: 9000 } } },
         chauffage_bois: { ficheCode: "BAR-TH-112", ficheLabel: "Appareil indépendant de chauffage au bois (poêle / insert) ou chaudière biomasse (BAR-TH-113)", defaultQty: 1, unitCostTTC: 6500, cumacPerUnit: { combustible: { H1: 40400, H2: 33700, H3: 23600 }, electrique: { H1: 40400, H2: 33700, H3: 23600 } } },
         ecs_solaire: { ficheCode: "BAR-TH-101", ficheLabel: "Chauffe-eau solaire individuel (CESI)", defaultQty: 1, unitCostTTC: 5500, cumacPerUnit: { combustible: { H1: 25200, H2: 21000, H3: 15000 }, electrique: { H1: 25200, H2: 21000, H3: 15000 } } },
-        volets: { ficheCode: "BAR-EN-108", ficheLabel: "Pose de volets isolants (sur menuiserie existante)", defaultQty: 8, unitCostTTC: 250, cumacPerUnit: { combustible: { H1: 1300, H2: 1080, H3: 720 }, electrique: { H1: 1300, H2: 1080, H3: 720 } } },
-        toiture_terrasse: { ficheCode: "BAR-EN-105", ficheLabel: "Isolation d'une toiture-terrasse", defaultQty: 60, unitCostTTC: 110, cumacPerUnit: { combustible: { H1: 2100, H2: 1700, H3: 1150 }, electrique: { H1: 2100, H2: 1700, H3: 1150 } } },
+        volets: { ficheCode: "BAR-EN-108", ficheLabel: "Pose de volets isolants (sur menuiserie existante)", defaultQty: 8, unitCostTTC: 250, cumacPerUnit: { combustible: { H1: 510, H2: 420, H3: 280 }, electrique: { H1: 510, H2: 420, H3: 280 } } },
+        toiture_terrasse: { ficheCode: "BAR-EN-105", ficheLabel: "Isolation d'une toiture-terrasse", defaultQty: 60, unitCostTTC: 110, cumacPerUnit: { combustible: { H1: 1200, H2: 1000, H3: 670 }, electrique: { H1: 1200, H2: 1000, H3: 670 } } },
         adaptation: { ficheCode: "HORS-CEE", defaultQty: 1, unitCostTTC: 4500, cumacPerUnit: { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } } },
         structure: { ficheCode: "HORS-CEE", defaultQty: 1, unitCostTTC: 2500, cumacPerUnit: { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } } },
         travaux_divers: { ficheCode: "OPTIONNEL", defaultQty: 1, unitCostTTC: 1200, cumacPerUnit: { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } } }
@@ -4781,6 +4807,29 @@ function initReportStructure() {
         }
     });
 }
+function migrateSurfaceCumacRates() {
+    const currentRevision = parseInt(financeBaremes.surfaceCumacRevision, 10) || 0;
+    if (currentRevision >= CEE_SURFACE_CUMAC_REVISION) return false;
+    let changed = false;
+    Object.keys(financeBaremes.workRatios || {}).forEach(posteId => {
+        const ratio = financeBaremes.workRatios[posteId];
+        const migration = ratio && CEE_SURFACE_CUMAC_MIGRATIONS[ratio.ficheCode];
+        if (!migration || !ratio.cumacPerUnit) return;
+        ['combustible', 'electrique'].forEach(energy => {
+            if (!ratio.cumacPerUnit[energy]) return;
+            ['H1', 'H2', 'H3'].forEach(zone => {
+                const legacyValue = migration.legacy[energy][zone];
+                if (Number(ratio.cumacPerUnit[energy][zone]) === legacyValue && legacyValue !== migration.official[zone]) {
+                    ratio.cumacPerUnit[energy][zone] = migration.official[zone];
+                    changed = true;
+                }
+            });
+        });
+    });
+    financeBaremes.surfaceCumacRevision = CEE_SURFACE_CUMAC_REVISION;
+    return changed;
+}
+
 function ensureFinanceBaremesIntegrity() {
     if (!financeBaremes.workRatios) financeBaremes.workRatios = {};
     if (!financeBaremes.ceeValuationPerMWh) financeBaremes.ceeValuationPerMWh = { classique: 8.5, precarite: 13.5 };
@@ -4850,6 +4899,7 @@ function ensureFinanceBaremesIntegrity() {
             r.cumacPerUnit = { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } };
         }
     });
+    migrateSurfaceCumacRates();
 }
 ensureFinanceBaremesIntegrity();
 initReportStructure();
