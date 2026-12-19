@@ -1191,7 +1191,7 @@
             @bottom-left {
                 content: "ADIL 37 - FRANCE RENOV' TOURAINE";
                 width: 110mm;
-                height: 8mm;
+                height: 5mm;
                 box-sizing: border-box;
                 border-top: 1px solid #DED6D9;
                 padding-top: 1mm;
@@ -1200,12 +1200,12 @@
                 font-weight: 700;
                 color: #430425;
                 vertical-align: bottom;
-                padding-bottom: 4mm;
+                padding-bottom: 1mm;
             }
             @bottom-center {
                 content: "Page " counter(page) " / " counter(pages);
                 width: 30mm;
-                height: 8mm;
+                height: 5mm;
                 box-sizing: border-box;
                 border-top: 1px solid #DED6D9;
                 padding-top: 1mm;
@@ -1213,12 +1213,12 @@
                 font-size: 7.5pt;
                 color: #575756;
                 vertical-align: bottom;
-                padding-bottom: 4mm;
+                padding-bottom: 1mm;
             }
             @bottom-right {
                 content: "Service public gratuit & neutre";
                 width: 50mm;
-                height: 8mm;
+                height: 5mm;
                 box-sizing: border-box;
                 border-top: 1px solid #DED6D9;
                 padding-top: 1mm;
@@ -1228,7 +1228,7 @@
                 color: #F3723C;
                 text-align: right;
                 vertical-align: bottom;
-                padding-bottom: 4mm;
+                padding-bottom: 1mm;
             }
         }
         @media print {
@@ -15725,7 +15725,7 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     const primary = hexRgb(pC);
     const accent = hexRgb(aC);
     pdf.setDrawColor(222, 214, 217);
-    pdf.line(8, ph - 20, pw - 8, ph - 20);
+    pdf.line(8, ph - 17, pw - 8, ph - 17);
     let x = 8;
     (logos || []).filter(Boolean).forEach((logo, index) => {
         try {
@@ -15735,26 +15735,26 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
             let width = height * ratio;
             if (width > 14) { width = 14; height = width / ratio; }
             if (x + width > 62) return;
-            pdf.addImage(logo.src, logo.format, x, ph - 15 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
+            pdf.addImage(logo.src, logo.format, x, ph - 12 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
             x += width + 2;
         } catch (error) {}
     });
     pdf.setFontSize(5.8);
     pdf.setTextColor(primary[0], primary[1], primary[2]);
-    pdf.text("ADIL 37 - FRANCE RENOV' TOURAINE", x, ph - 11.5);
+    pdf.text("ADIL 37 - FRANCE RENOV' TOURAINE", x, ph - 8.5);
     const footerText = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? String(trameConfig.footerText) : '';
     if (footerText) {
         pdf.setFontSize(5.5);
         pdf.setTextColor(87, 87, 86);
         const lines = pdf.splitTextToSize(footerText, Math.max(36, pw - 120));
-        pdf.text(lines, pw / 2, ph - 17, { align: 'center', lineHeightFactor: 1.1 });
+        pdf.text(lines, pw / 2, ph - 14, { align: 'center', lineHeightFactor: 1.1 });
     }
     pdf.setFontSize(7);
     pdf.setTextColor(accent[0], accent[1], accent[2]);
-    pdf.text('Service public gratuit & neutre', pw - 8, ph - 11.5, { align: 'right' });
+    pdf.text('Service public gratuit & neutre', pw - 8, ph - 8.5, { align: 'right' });
     pdf.setFontSize(7.5);
     pdf.setTextColor(87, 87, 86);
-    pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 11.5, { align: 'center' });
+    pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 8.5, { align: 'center' });
 }
 
 function renderPDFPreview() {
