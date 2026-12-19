@@ -1258,6 +1258,35 @@
         #pdf-render-area .aides-pdf-body .aide-bullets { margin:3px 0 5px 14px; }
         #pdf-render-area .aides-pdf-body a, #pdf-render-area .aide-links a { color:var(--pdf-blue, #F3723C); }
         #pdf-render-area .aide-links { margin-top:5px; font-size:7.8pt; }
+
+        .finance-part-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+        .finance-part-header > span:first-child { flex:1; }
+        .finance-part-header .section-toggle-label { flex-shrink:0; background:#eef7fc; }
+        .cee-steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px; }
+        .cee-step { display:flex; align-items:center; gap:8px; background:#f4fbf7; border:1px solid #a9dfbf; border-radius:8px; padding:10px; color:#166534; font-size:0.8rem; font-weight:600; }
+        .cee-step strong { display:inline-flex; align-items:center; justify-content:center; flex:0 0 26px; width:26px; height:26px; border-radius:50%; background:#27ae60; color:#fff; }
+        .cee-formula-banner { font-size:0.84rem; color:#444; background:#f8fafc; padding:10px 12px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:14px; }
+        .cee-offers-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px; }
+        .cee-offer-card { border:1px solid #d8e9de; border-radius:10px; overflow:hidden; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+        .cee-offer-card-header { display:flex; justify-content:space-between; align-items:center; gap:8px; background:#27ae60; color:#fff; padding:8px 12px; font-size:0.78rem; }
+        .cee-offer-card-header strong { background:rgba(255,255,255,0.18); border-radius:10px; padding:2px 7px; white-space:nowrap; }
+        .cee-offer-card-body { padding:12px; }
+        .cee-offer-card-body h4 { margin:0 0 8px; color:var(--primary-color); font-size:0.95rem; line-height:1.3; }
+        .cee-offer-metrics { display:flex; flex-direction:column; gap:3px; font-size:0.78rem; color:#475569; }
+        .cee-offer-method { margin:8px 0; padding:7px 8px; background:#f8fafc; border-radius:5px; color:#64748b; font-size:0.72rem; line-height:1.35; }
+        .cee-offer-result { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:8px; }
+        .cee-offer-result > div { display:flex; flex-direction:column; }
+        .cee-offer-result span:first-child, .cee-offer-result small { color:#64748b; font-size:0.72rem; }
+        .cee-amount { color:#1e8449; font-size:1.35rem; line-height:1.2; }
+        .cee-status { border-radius:12px; padding:3px 7px; font-size:0.68rem; font-weight:700; text-align:right; }
+        .cee-summary { border:1px solid #a9dfbf; border-left:5px solid #27ae60; border-radius:8px; background:#f4fbf7; padding:12px 14px; }
+        .cee-summary .finance-kpi-grid { margin-bottom:10px; }
+        .cee-summary .finance-kpi-grid > div { display:flex; flex-direction:column; gap:4px; background:#fff; border:1px solid #d8e9de; border-radius:6px; padding:8px; }
+        .cee-summary .finance-kpi-grid span { color:#64748b; font-size:0.75rem; }
+        @media (max-width:768px) {
+            .cee-steps { grid-template-columns:1fr 1fr; }
+            .finance-part-header { align-items:flex-start; flex-direction:column; }
+        }
     </style>
 </head>
 <body>
@@ -1708,186 +1737,193 @@
         </div>
 
         <div id="financeTabRestWrapper">
-        <!-- 2. TABLEAU DES POSTES & COMPARATIF : MONO-GESTE VS AMPLEUR -->
-        <div class="card">
-            <h3 class="card-title">
-                <span>2. Détail des Travaux &amp; Comparatif : Parcours Mono-geste vs Rénovation d’Ampleur</span>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn btn-info" onclick="syncWorksWithSelectedPrecos(); renderFinanceTab(); showToast('⚡ Synchronisé avec les préconisations cochées !');" title="Synchronise automatiquement avec les préconisations cochées en page 1">🔄 Synchroniser les préconisations</button>
-                    <button class="btn btn-primary" onclick="addFinanceWorkRow()">+ Ajouter une ligne de travaux</button>
+            <div class="card">
+                <h3 class="card-title">
+                    <span>Travaux retenus pour les simulations</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-info" onclick="syncWorksWithSelectedPrecos(); renderFinanceTab(); showToast('⚡ Synchronisé avec les préconisations cochées !');" title="Synchronise automatiquement avec les préconisations cochées en page 1">🔄 Synchroniser les préconisations</button>
+                        <button class="btn btn-primary" onclick="addFinanceWorkRow()">+ Ajouter une ligne de travaux</button>
+                    </div>
+                </h3>
+                <div style="font-size:0.84rem; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-bottom:12px;">Ce tableau alimente tous les blocs cochés ci-dessous. Les volumes Cumac et les primes CEE restent modifiables ligne par ligne ; les valeurs automatiques sont recalculées après toute modification.</div>
+                <div style="overflow-x:auto; width:100%;">
+                    <table class="finance-table" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th style="width:4%; text-align:center;"><input type="checkbox" id="finSelectAllWorksCb" checked onchange="toggleAllFinanceWorks(this.checked)" title="Tout cocher / décocher"></th>
+                                <th style="width:31%;">Poste / Préconisation</th>
+                                <th style="width:7%;">Qté</th>
+                                <th style="width:10%;">Coût unit. (€)</th>
+                                <th style="width:11%; text-align:right;">Total TTC (€)</th>
+                                <th class="finance-cee-cell" style="width:10%;">Cumac (kWh)</th>
+                                <th class="finance-cee-cell" style="width:10%;">Prime CEE (€)</th>
+                                <th class="finance-cee-cell" style="width:13%;">Méthode CEE</th>
+                                <th class="finance-cee-cell" style="width:10%;">Coup de pouce (€)</th>
+                                <th style="width:4%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="financeCompareBody"></tbody>
+                        <tfoot id="financeCompareFoot"></tfoot>
+                    </table>
                 </div>
-            </h3>
-
-            <div id="ceeFormulaBanner" style="font-size: 0.84rem; color: #444; background: #f8fafc; padding: 8px 12px; border-radius: 4px; border: 1px solid #e2e8f0; margin-bottom: 14px;"></div>
-
-            <!-- TABLEAU DÉTAILLÉ DES POSTES / PRÉCONISATIONS -->
-            <div style="overflow-x: auto; width: 100%; margin-bottom: 20px;">
-                <table class="finance-table" style="width: 100%;">
-                    <thead>
-                        <tr>
-                            <th style="width: 4%; text-align: center;" title="Inclure ou exclure la ligne dans l’étude financière"><input type="checkbox" id="finSelectAllWorksCb" checked onchange="toggleAllFinanceWorks(this.checked)" title="Tout cocher / décocher"></th>
-                            <th style="width: 33%;">Poste / Préconisation</th>
-                            <th style="width: 8%;">Qté</th>
-                            <th style="width: 11%;">Coût unit. (€)</th>
-                            <th style="width: 11%; text-align: right;">Total TTC (€)</th>
-                            <th style="width: 9%;" title="Volume CEE de la ligne (kWh cumac) — modifiable ; laisser vide = calcul auto">Cumac (kWh)</th>
-                            <th style="width: 9%;" title="Prime CEE standard (€) — modifiable ; laisser vide = calcul auto">Prime CEE (€)</th>
-                            <th style="width: 13%;" title="Méthode de calcul CEE de la ligne : fiche BAR, base kWh cumac (zone climatique, énergie de chauffage), quantité, taux €/MWh cumac retenu">Méthode CEE</th>
-                            <th style="width: 9%; background: #eafaf1; color: #1e8449;" title="Coup de pouce CEE (€) — modifiable ; laisser vide = calcul auto">Coup de pouce CEE (€)</th>
-                            <th style="width: 9%; text-align: right; background: #fdf6ec; color: #9a6700;" title="MaPrimeRénov' par geste (€) — modifiable ; laisser vide = calcul auto (chauffage uniquement : forfait selon le type de PAC)">MPR Geste (€)</th>
-                            <th style="width: 4%; text-align: center;"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="financeCompareBody"></tbody>
-                    <tfoot id="financeCompareFoot"></tfoot>
-                </table>
+                <div id="ecretementWarningBox" style="display:none; margin-top:10px; padding:8px 12px; background:#fef9e7; border:1px solid #f7dc6f; border-radius:4px; font-size:0.84rem; color:#7d6608;"></div>
             </div>
 
-            <!-- VUE COMPARATIVE CÔTE À CÔTE : OPTION 1 (MONO-GESTE) & OPTION 2 (AMPLEUR) -->
-            <div class="scenario-compare-grid" id="scenarioComparisonContainer" style="margin-bottom: 12px;"></div>
-
-            <div id="ecretementWarningBox" style="display:none; margin-top:10px; padding:8px 12px; background:#fef9e7; border:1px solid #f7dc6f; border-radius:4px; font-size:0.84rem; color:#7d6608;"></div>
-
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
-                <div style="background: #fdfefe; border-left: 4px solid #f39c12; padding: 10px 14px; font-size: 0.84rem; color: #555; border-radius: 4px; border-top:1px solid #eee; border-right:1px solid #eee; border-bottom:1px solid #eee;">
-                    <div style="margin:6px 0 10px; padding:9px 12px; border:1.5px solid #dc2626; background:#fef2f2; color:#7f1d1d; border-radius:8px; font-size:0.86rem; font-weight:600;">🚫 <strong>MaPrimeRénov’ par geste (mono-geste) fermé aux nouveaux dossiers depuis le 10-12-2026</strong> — seuls les dossiers engagés avant cette date restent instruits. Nouveaux dossiers : CEE + coup de pouce et/ou parcours accompagné (rénovation d’ampleur).</div>
-                    ℹ️ <strong>Parcours Mono-geste :</strong> MPR par geste (fermé aux nouveaux engagements depuis le 10-12-2026) ne concernait que le poste <strong>Chauffage</strong> (forfait selon le type de PAC et le profil). CEE (standard + coup de pouce) poste par poste pour tous les postes. <strong>Chaque montant (cumac, CEE, coup de pouce, MPR) est modifiable ligne par ligne</strong> dans le tableau (laisser le champ vide = calcul auto). Cumul MPR + CEE écrêté à 90% (Bleu) / 75% (Jaune) / 60% (Violet) / 40% (Rose) du TTC.
-                </div>
-                    <div style="margin:0 0 10px; padding:8px 12px; border:1.5px solid #b45309; background:#fffbeb; color:#92400e; border-radius:8px; font-size:0.84rem;">⚠️ <strong>Arrêté du 08-12-2026 (JO 10-12-2026)</strong> : bonifications CEE modifiées pour BAR-TH-171 (PAC air/eau) et BAR-TH-172 (PAC eau/eau) — coef 5 + forfait selon catégorie de revenus (ex. TH-171 : 358 000 / 690 000 kWhc ; TH-172 : 787 000 / 644 000 / 828 000 kWhc), plafonds 800 000 / 1 215 000 kWhc. Vérifier les forfaits de CEE (kWh cumac) des fiches concernées à la date d’engagement.</div>
-                <div style="background: #eef7fc; border-left: 4px solid var(--accent-color); padding: 10px 14px; font-size: 0.84rem; color: #1b4f72; border-radius: 4px; border-top:1px solid #d0e3f7; border-right:1px solid #d0e3f7; border-bottom:1px solid #d0e3f7;">
-                    ℹ️ <strong>Rénovation d’ampleur :</strong> Prise en charge globale sur travaux HT (TVA 5,5 %) : <strong>80 % (Bleu), 60 % (Jaune), 50 % (Violet), 15 % (Rose)</strong> dans la limite de <strong>30 000 € HT</strong> (2 classes) ou <strong>40 000 € HT</strong> (3+ classes), avec accompagnement MAR'.
+            <div class="card finance-part-card">
+                <h3 class="card-title finance-part-header">
+                    <span>1. Aides nationales de l’ANAH — rénovation globale</span>
+                    <label class="section-toggle-label" title="Intégrer cette partie à l’étude et au PDF">
+                        <input type="checkbox" id="finShowAnah" checked onchange="toggleFinanceSection('showAnah', this.checked)">
+                        Intégrer
+                    </label>
+                </h3>
+                <div id="finBody_showAnah" class="card-collapsible-body">
+                    <div id="anahSummaryContainer"></div>
                 </div>
             </div>
-        </div>
 
-        <!-- 3. AIDES LOCALES -->
-        <div class="card">
-            <h3 class="card-title">
-                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <label class="section-toggle-label" title="Cocher pour prendre en compte les aides locales dans le calcul et le PDF">
+            <div class="card finance-part-card">
+                <h3 class="card-title finance-part-header">
+                    <span>2. Aides privées CEE — rénovation par geste</span>
+                    <label class="section-toggle-label" title="Intégrer cette partie à l’étude et au PDF">
+                        <input type="checkbox" id="finShowCee" checked onchange="toggleFinanceSection('showCee', this.checked)">
+                        Intégrer
+                    </label>
+                </h3>
+                <div id="finBody_showCee" class="card-collapsible-body">
+                    <div class="cee-steps" aria-label="Étapes pour obtenir une prime CEE">
+                        <div class="cee-step"><strong>1</strong><span>Simulez votre prime</span></div>
+                        <div class="cee-step"><strong>2</strong><span>Faites réaliser les travaux par un artisan RGE</span></div>
+                        <div class="cee-step"><strong>3</strong><span>Complétez et signez votre dossier</span></div>
+                        <div class="cee-step"><strong>4</strong><span>Recevez votre virement en euros</span></div>
+                    </div>
+                    <div id="ceeFormulaBanner" class="cee-formula-banner"></div>
+                    <div id="ceeOffersContainer" class="cee-offers-grid"></div>
+                    <div id="ceeSummaryContainer" style="margin-top:14px;"></div>
+                    <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <a class="btn btn-primary" href="https://www.primesenergie.fr/simulation-primes-energie" target="_blank" rel="noopener">Simuler une offre sur PrimesEnergie.fr</a>
+                        <a class="btn btn-secondary" href="https://calculateur-cee.ademe.fr/" target="_blank" rel="noopener">Calculateur CEE de l’ADEME</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card finance-part-card">
+                <h3 class="card-title finance-part-header">
+                    <span>3. Aides locales complémentaires</span>
+                    <label class="section-toggle-label" title="Intégrer cette partie à l’étude et au PDF">
                         <input type="checkbox" id="finShowLocalAids" checked onchange="toggleFinanceSection('showLocalAids', this.checked)">
-                        Prendre en compte dans le calcul
+                        Intégrer
                     </label>
-                    <label class="section-toggle-label" title="Intégrer le bloc « Aides locales » dans le rapport PDF">
-                        <input type="checkbox" id="finIncludeLocalAidsPdf" onchange="updateFinanceField('includeLocalAidsInPdf', this.checked)">
-                        Intégrer au PDF
-                    </label>
-                    <span>3. Aides Locales Complémentaires (EPCI 37, Région, Département)</span>
-                </div>
-                <span id="epciActiveHeaderBadge" style="font-size:0.85rem; font-weight:600; color:#27ae60;"></span>
-            </h3>
-
-            <div id="finBody_showLocalAids" class="card-collapsible-body">
-                <div style="margin-bottom: 14px;">
-                    <label style="font-weight: 600; font-size: 0.9rem; color: var(--primary-color); display:block; margin-bottom:6px;">
-                        Dispositifs disponibles pour l’EPCI sélectionné (<span id="epciNameLabel">Tours Métropole Val de Loire</span>) — cochez les aides mobilisables :
-                    </label>
-                    <div id="epciAidsCheckboxesContainer" class="epci-aids-list"></div>
-                </div>
-
-                <div class="grid-3" style="border-top: 1px dashed #cbd5e1; padding-top: 12px;">
-                    <div class="form-group">
-                        <label for="finAidesLocalesCustom">Complément d’aide locale manuel (€) :</label>
-                        <input type="number" id="finAidesLocalesCustom" class="form-control" min="0" step="50" value="0" oninput="updateFinanceField('aidesLocalesCustom', parseFloat(this.value) || 0)">
+                    <span id="epciActiveHeaderBadge" style="font-size:0.85rem; font-weight:600; color:#27ae60;"></span>
+                </h3>
+                <div id="finBody_showLocalAids" class="card-collapsible-body">
+                    <div style="margin-bottom:14px;">
+                        <label style="font-weight:600; font-size:0.9rem; color:var(--primary-color); display:block; margin-bottom:6px;">Dispositifs disponibles pour l’EPCI sélectionné (<span id="epciNameLabel">Tours Métropole Val de Loire</span>) — cochez les aides mobilisables :</label>
+                        <div id="epciAidsCheckboxesContainer" class="epci-aids-list"></div>
                     </div>
-                    <div class="form-group">
-                        <label for="finAidesLocalesTotalDisplay">Total Aides Locales retenu (€) :</label>
-                        <input type="text" id="finAidesLocalesTotalDisplay" class="form-control" readonly style="background:#eafaf1; font-weight:bold; color:#1e8449;">
-                    </div>
-                    <div class="form-group">
-                        <label for="finAidesLocalesDetail">Précisions / Récapitulatif des aides locales :</label>
-                        <input type="text" id="finAidesLocalesDetail" class="form-control" placeholder="Détail automatique des aides cochées + remarques..." oninput="updateFinanceField('aidesLocalesDetail', this.value)">
+                    <div class="grid-3" style="border-top:1px dashed #cbd5e1; padding-top:12px;">
+                        <div class="form-group">
+                            <label for="finAidesLocalesCustom">Complément d’aide locale manuel (€) :</label>
+                            <input type="number" id="finAidesLocalesCustom" class="form-control" min="0" step="50" value="0" oninput="updateFinanceField('aidesLocalesCustom', parseFloat(this.value) || 0)">
+                        </div>
+                        <div class="form-group">
+                            <label for="finAidesLocalesTotalDisplay">Total Aides Locales retenu (€) :</label>
+                            <input type="text" id="finAidesLocalesTotalDisplay" class="form-control" readonly style="background:#eafaf1; font-weight:bold; color:#1e8449;">
+                        </div>
+                        <div class="form-group">
+                            <label for="finAidesLocalesDetail">Précisions / Récapitulatif des aides locales :</label>
+                            <input type="text" id="finAidesLocalesDetail" class="form-control" placeholder="Détail automatique des aides cochées + remarques..." oninput="updateFinanceField('aidesLocalesDetail', this.value)">
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 4. SIMULATION DE FINANCEMENT -->
-        <div class="card">
-            <h3 class="card-title">
-                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <label class="section-toggle-label" title="Cocher pour prendre en compte les simulations de prêts dans le calcul et le PDF">
+            <div class="card finance-part-card">
+                <h3 class="card-title finance-part-header">
+                    <span>4. Simulation de prêts</span>
+                    <label class="section-toggle-label" title="Intégrer cette partie à l’étude et au PDF">
                         <input type="checkbox" id="finShowFinancing" checked onchange="toggleFinanceSection('showFinancing', this.checked)">
-                        Prendre en compte dans le calcul
+                        Intégrer
                     </label>
-                    <label class="section-toggle-label" title="Intégrer le bloc « Simulation de financement » dans le rapport PDF">
-                        <input type="checkbox" id="finIncludeLoansPdf" onchange="updateFinanceField('includeLoansInPdf', this.checked)">
-                        Intégrer au PDF
-                    </label>
-                    <span>4. Simulation de Financement du Reste à Charge (Éco-PTZ &amp; Prêt Classique)</span>
-                </div>
-            </h3>
-
-            <div id="finBody_showFinancing" class="card-collapsible-body">
-                <div id="financingRestActualiseBanner" style="background: #eef7fc; border: 1px solid #3498db; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;"></div>
-
-                <div class="grid-2">
-                    <!-- Simulation 1 : Éco-PTZ -->
-                    <div class="puzzle-section" style="background:#f8fbff; border-color:#bce0fd; margin-bottom:0;">
-                        <div class="puzzle-title" style="color:#1b4f72;">🏦 Simulation 1 : Éco-Prêt à Taux Zéro (Éco-PTZ — 0 %)</div>
-                        <div class="grid-2">
-                            <div class="form-group">
-                                <label for="finEcoPtzMontant">Capital emprunté Éco-PTZ (€) :</label>
-                                <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                                    <input type="number" id="finEcoPtzMontant" class="form-control" style="flex:1; min-width:100px;" min="0" step="100" value="0" oninput="updateFinanceField('ecoPtzMontant', parseFloat(this.value) || 0)">
-                                    <button class="btn btn-warning" onclick="fillEcoPtzWithRest('geste')" title="Appliquer le reste à charge Mono-geste">Auto Geste</button>
-                                    <button class="btn btn-primary" onclick="fillEcoPtzWithRest('ampleur')" title="Appliquer le reste à charge Ampleur">Auto Ampleur</button>
+                </h3>
+                <div id="finBody_showFinancing" class="card-collapsible-body">
+                    <div id="financingRestActualiseBanner" style="background:#eef7fc; border:1px solid #3498db; border-radius:6px; padding:12px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;"></div>
+                    <div class="grid-2">
+                        <div class="puzzle-section" style="background:#f8fbff; border-color:#bce0fd; margin-bottom:0;">
+                            <div class="puzzle-title" style="color:#1b4f72;">🏦 Éco-Prêt à Taux Zéro — 0 %</div>
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label for="finEcoPtzMontant">Capital emprunté Éco-PTZ (€) :</label>
+                                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                                        <input type="number" id="finEcoPtzMontant" class="form-control" style="flex:1; min-width:100px;" min="0" step="100" value="0" oninput="updateFinanceField('ecoPtzMontant', parseFloat(this.value) || 0)">
+                                        <button class="btn btn-warning" onclick="fillEcoPtzWithRest('geste')" title="Appliquer le reste à charge par geste">Auto Geste</button>
+                                        <button class="btn btn-primary" onclick="fillEcoPtzWithRest('ampleur')" title="Appliquer le reste à charge global">Auto Global</button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="finEcoPtzDuree">Durée Éco-PTZ :</label>
+                                    <select id="finEcoPtzDuree" class="form-control" onchange="updateFinanceField('ecoPtzDuree', parseInt(this.value))">
+                                        <option value="10">10 ans (120 mois)</option>
+                                        <option value="15" selected>15 ans (180 mois)</option>
+                                        <option value="20">20 ans (240 mois)</option>
+                                    </select>
                                 </div>
                             </div>
-                            <div class="form-group">
-                                <label for="finEcoPtzDuree">Durée Éco-PTZ :</label>
-                                <select id="finEcoPtzDuree" class="form-control" onchange="updateFinanceField('ecoPtzDuree', parseInt(this.value))">
-                                    <option value="10">10 ans (120 mois)</option>
-                                    <option value="15" selected>15 ans (180 mois)</option>
-                                    <option value="20">20 ans (240 mois)</option>
-                                </select>
-                            </div>
+                            <div id="ecoPtzResultBox" style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #d0e3f7; font-size:0.9rem;"></div>
                         </div>
-                        <div id="ecoPtzResultBox" style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #d0e3f7; font-size:0.9rem;"></div>
-                    </div>
-
-                    <!-- Simulation 2 : Prêt Classique -->
-                    <div class="puzzle-section" style="background:#fafafa; border-color:#e2e8f0; margin-bottom:0;">
-                        <div class="puzzle-title" style="color:#2c3e50;">💳 Simulation 2 : Prêt Travaux / Consommation Classique</div>
-                        <div class="grid-3">
-                            <div class="form-group">
-                                <label for="finClassicLoanMontant">Capital emprunté (€) :</label>
-                                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                                    <input type="number" id="finClassicLoanMontant" class="form-control" style="flex:1; min-width:85px;" min="0" step="100" value="0" oninput="updateFinanceField('classicLoanMontant', parseFloat(this.value) || 0)">
-                                    <button class="btn btn-warning" style="padding:6px 8px;" onclick="fillClassicLoanWithRest('geste')" title="Solde Mono-geste">Geste</button>
-                                    <button class="btn btn-primary" style="padding:6px 8px;" onclick="fillClassicLoanWithRest('ampleur')" title="Solde Ampleur">Ampleur</button>
+                        <div class="puzzle-section" style="background:#fafafa; border-color:#e2e8f0; margin-bottom:0;">
+                            <div class="puzzle-title" style="color:#2c3e50;">💳 Prêt Travaux / Consommation Classique</div>
+                            <div class="grid-3">
+                                <div class="form-group">
+                                    <label for="finClassicLoanMontant">Capital emprunté (€) :</label>
+                                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                                        <input type="number" id="finClassicLoanMontant" class="form-control" style="flex:1; min-width:85px;" min="0" step="100" value="0" oninput="updateFinanceField('classicLoanMontant', parseFloat(this.value) || 0)">
+                                        <button class="btn btn-warning" style="padding:6px 8px;" onclick="fillClassicLoanWithRest('geste')" title="Solde par geste">Geste</button>
+                                        <button class="btn btn-primary" style="padding:6px 8px;" onclick="fillClassicLoanWithRest('ampleur')" title="Solde global">Global</button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="finClassicLoanRate">Taux annuel (% TAEG) :</label>
+                                    <input type="text" inputmode="decimal" id="finClassicLoanRate" class="form-control" value="4.9" title="Taux annuel (TAEG) du prêt classique — saisi librement (ex : 3,5)" oninput="updateFinanceField('classicLoanRate', Math.min(25, Math.max(0, parseFloat((this.value || '').replace(',', '.')) || 0)))">
+                                </div>
+                                <div class="form-group">
+                                    <label for="finClassicLoanDuree">Durée du prêt :</label>
+                                    <select id="finClassicLoanDuree" class="form-control" onchange="updateFinanceField('classicLoanDuree', parseInt(this.value))">
+                                        <option value="5">5 ans (60 mois)</option>
+                                        <option value="7">7 ans (84 mois)</option>
+                                        <option value="10" selected>10 ans (120 mois)</option>
+                                        <option value="12">12 ans (144 mois)</option>
+                                        <option value="15">15 ans (180 mois)</option>
+                                    </select>
                                 </div>
                             </div>
-                            <div class="form-group">
-                                <label for="finClassicLoanRate">Taux annuel (% TAEG) :</label>
-                                <input type="text" inputmode="decimal" id="finClassicLoanRate" class="form-control" value="4.9" title="Taux annuel (TAEG) du prêt classique — saisi librement (ex : 3,5)" oninput="updateFinanceField('classicLoanRate', Math.min(25, Math.max(0, parseFloat((this.value || '').replace(',', '.')) || 0)))">
-                            </div>
-                            <div class="form-group">
-                                <label for="finClassicLoanDuree">Durée du prêt :</label>
-                                <select id="finClassicLoanDuree" class="form-control" onchange="updateFinanceField('classicLoanDuree', parseInt(this.value))">
-                                    <option value="5">5 ans (60 mois)</option>
-                                    <option value="7">7 ans (84 mois)</option>
-                                    <option value="10" selected>10 ans (120 mois)</option>
-                                    <option value="12">12 ans (144 mois)</option>
-                                    <option value="15">15 ans (180 mois)</option>
-                                </select>
-                            </div>
+                            <div id="classicLoanResultBox" style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #e2e8f0; font-size:0.9rem;"></div>
                         </div>
-                        <div id="classicLoanResultBox" style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #e2e8f0; font-size:0.9rem;"></div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 5. OBSERVATIONS FINANCIÈRES -->
-        <div class="card">
-            <h3 class="card-title">5. Observations &amp; Notes Financières (PDF)</h3>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label for="finComment">Notes &amp; Observations financières (affichées sous le tableau comparatif dans le PDF) :</label>
-                <textarea id="finComment" class="form-control" rows="2" placeholder="ex: Éligibilité sous réserve d’un audit énergétique et d’un gain d’au moins 2 classes DPE..." oninput="updateFinanceField('comment', this.value)"></textarea>
+            <div class="card finance-part-card">
+                <h3 class="card-title finance-part-header">
+                    <span>5. Comparatif rénovation globale / par geste</span>
+                    <label class="section-toggle-label" title="Intégrer cette partie à l’étude et au PDF">
+                        <input type="checkbox" id="finShowComparison" checked onchange="toggleFinanceSection('showComparison', this.checked)">
+                        Intégrer
+                    </label>
+                </h3>
+                <div id="finBody_showComparison" class="card-collapsible-body">
+                    <div class="scenario-compare-grid" id="scenarioComparisonContainer"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Observations &amp; Notes Financières (PDF)</h3>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="finComment">Notes &amp; Observations financières (affichées sous le tableau comparatif dans le PDF) :</label>
+                    <textarea id="finComment" class="form-control" rows="2" placeholder="ex: Éligibilité sous réserve d’un audit énergétique et d’un gain d’au moins 2 classes DPE..." oninput="updateFinanceField('comment', this.value)"></textarea>
+                </div>
             </div>
         </div>
-        </div><!-- /#financeTabRestWrapper -->
 
     </div>
 
@@ -4487,14 +4523,11 @@ if (localAidsDb.cc_chinon_vienne_loire && Array.isArray(localAidsDb.cc_chinon_vi
 
 const DEFAULT_FINANCE_STATE = {
     includeInPdf: false,
-    includeGesteInPdf: false,
-    includeAmpleurInPdf: false,
-    includeLocalAidsInPdf: false,
-    includeLoansInPdf: false,
-    showCosts: true,
-    showAids: true,
+    showAnah: true,
+    showCee: true,
     showLocalAids: true,
     showFinancing: true,
+    showComparison: true,
     epci: "tours_metropole",
     selectedEpciAids: [],
     aidesLocalesCustom: 0,
@@ -7048,10 +7081,8 @@ function togglePdfSection(key, checked) {
     if (key === 'etat') { currentReport.info.includeRenoInPdf = checked; const cb = document.getElementById('renoIncludeInPdf'); if (cb) cb.checked = checked; }
     if (key === 'plan' && currentReport.plan) { currentReport.plan.includeInPdf = checked; const cb = document.getElementById('planIncludeInPdf'); if (cb) cb.checked = checked; }
     if (key === 'finance' && currentReport.finance) { currentReport.finance.includeInPdf = checked; const cb = document.getElementById('finIncludeInPdf'); if (cb) cb.checked = checked; }
-    if (key === 'fin_geste' && currentReport.finance) { currentReport.finance.includeGesteInPdf = checked; }
-    if (key === 'fin_ampleur' && currentReport.finance) { currentReport.finance.includeAmpleurInPdf = checked; }
-    if (key === 'fin_localaids' && currentReport.finance) { currentReport.finance.includeLocalAidsInPdf = checked; }
-    if (key === 'fin_loans' && currentReport.finance) { currentReport.finance.includeLoansInPdf = checked; }
+    const financeKeyMap = { fin_anah: 'showAnah', fin_cee: 'showCee', fin_geste: 'showCee', fin_ampleur: 'showAnah', fin_localaids: 'showLocalAids', fin_loans: 'showFinancing', fin_comparison: 'showComparison' };
+    if (currentReport.finance && financeKeyMap[key]) currentReport.finance[financeKeyMap[key]] = checked;
     if (key === 'locav' && currentReport.locav) { currentReport.locav.includeInPdf = checked; const cb = document.getElementById('locavIncludeInPdf'); if (cb) cb.checked = checked; }
     if (key === 'mpa' && currentReport.maprimadapt) { currentReport.maprimadapt.includeInPdf = checked; const cb = document.getElementById('mpaIncludeInPdf'); if (cb) cb.checked = checked; }
     if (key === 'annexes') { currentReport.info.includeAnnexesInPdf = checked; const cb = document.getElementById('annexeIncludeInPdf'); if (cb) cb.checked = checked; }
@@ -7059,6 +7090,7 @@ function togglePdfSection(key, checked) {
     saveLocalState();
     document.querySelectorAll('#pdf-render-area [data-sec="' + key + '"]').forEach(el => el.classList.toggle('pdf-sec-hidden', !checked));
     document.querySelectorAll('#pdf-render-area input[data-toggle-key="' + key + '"]').forEach(cb => { cb.checked = checked; });
+    if (financeKeyMap[key]) renderFinanceTab();
 }
 function togglePdfProjet(id, checked) {
     const p = (currentReport.projets || []).find(x => x.id === id);
@@ -8720,59 +8752,45 @@ function updateMarCap(profile, val) {
     renderFinanceTab();
 }
 
+function financeSectionFlags(fin) {
+    const defaults = { showAnah: true, showCee: true, showLocalAids: true, showFinancing: true, showComparison: true };
+    Object.keys(defaults).forEach(key => {
+        if (typeof fin[key] === 'undefined') fin[key] = defaults[key];
+    });
+    return {
+        anah: fin.showAnah !== false,
+        cee: fin.showCee !== false,
+        local: fin.showLocalAids !== false,
+        loans: fin.showFinancing !== false,
+        comparison: fin.showComparison !== false
+    };
+}
+
 function computeScenarioDetails(parcoursType, lines, fin, profile) {
     const pKey = profile.key;
+    const flags = financeSectionFlags(fin);
     let totalTTC = 0;
     let totalStandardCee = 0;
     let totalStandardCeeMin = 0;
     let totalStandardCeeMax = 0;
     let totalCdpBonus = 0;
     let totalCee = 0;
-    let totalMprGeste = 0;
-    let mprChauffageApplied = false;
+    const emptyCee = { cumac: 0, standardCee: 0, standardCeeMin: 0, standardCeeMax: 0, cdpBonus: 0, euro: 0 };
 
     const computedLines = lines.map(w => {
         const isIncluded = w.included !== false;
         const qty = parseFloat(w.qty) || 0;
         const unitCost = parseFloat(w.unitCost) || 0;
-        const lineTTC = isIncluded ? (qty * unitCost) : 0;
-        if (isIncluded) totalTTC += lineTTC;
-
-        const ceeObj = isIncluded ? computeLineCee(w, fin, pKey) : { cumac: 0, standardCee: 0, cdpBonus: 0, euro: 0 };
+        const lineTTC = isIncluded ? qty * unitCost : 0;
+        const ceeObj = isIncluded ? computeLineCee(w, fin, pKey) : emptyCee;
         if (isIncluded) {
+            totalTTC += lineTTC;
             totalStandardCee += ceeObj.standardCee;
             totalStandardCeeMin += ceeObj.standardCeeMin || 0;
             totalStandardCeeMax += ceeObj.standardCeeMax || 0;
             totalCdpBonus += ceeObj.cdpBonus;
             totalCee += ceeObj.euro;
         }
-
-        let lineMpr = 0;
-        if (isIncluded && qty > 0 && parcoursType === 'geste') {
-            const ratioCfg = financeBaremes.workRatios[w.posteId];
-            // MPR par geste modifiable ligne par ligne (manualMpr en € ; null = calcul auto)
-            const manualMpr = (w.manualMpr !== null && w.manualMpr !== undefined && !isNaN(w.manualMpr)) ? parseFloat(w.manualMpr) : null;
-            if (manualMpr !== null) {
-                lineMpr = manualMpr;
-            } else if (ratioCfg) {
-                const perM2 = ratioCfg.mprMode === 'perM2';
-                const rateOf = tbl => { const v = (tbl && tbl[pKey]) || 0; return perM2 ? v * qty : v; };
-                // MPR par geste : uniquement le poste Chauffage (mode de chauffage) ; saisie manuelle possible sur toute ligne
-                if (w.posteId === 'chauffage' && !mprChauffageApplied) {
-                    if (fin.pacType === 'aucune') {
-                        lineMpr = 0;
-                    } else {
-                        const tableMpr = (fin.pacType === 'pac_geo' && ratioCfg.mprGeoByProfile) ? ratioCfg.mprGeoByProfile
-                            : (fin.pacType === 'pac_air_air' && ratioCfg.mprAirAirByProfile) ? ratioCfg.mprAirAirByProfile
-                            : ratioCfg.mprByProfile;
-                        lineMpr = rateOf(tableMpr);
-                    }
-                    mprChauffageApplied = true;
-                }
-            }
-        }
-        if (isIncluded) totalMprGeste += lineMpr;
-
         return {
             ...w,
             included: isIncluded,
@@ -8783,66 +8801,77 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
             standardCeeEuroMax: ceeObj.standardCeeMax || 0,
             cdpBonusEuro: ceeObj.cdpBonus,
             ceeEuro: ceeObj.euro,
-            mprEuro: lineMpr,
-            lineRest: Math.max(0, lineTTC - ceeObj.euro - lineMpr)
+            mprEuro: 0,
+            lineRest: Math.max(0, lineTTC - ceeObj.euro)
         };
     });
 
     let totalMpr = 0;
     let ecretementApplied = false;
-    let ecretementMessage = "";
-    const aidesLocales = parseFloat(fin.aidesLocales) || 0;
+    let ecretementMessage = '';
+    let aidesLocales = flags.local ? (parseFloat(fin.aidesLocales) || 0) : 0;
 
-    if (parcoursType === 'geste') {
-        totalMpr = totalMprGeste;
-        const maxCumulPct = financeBaremes.ecretementGesteTTC[pKey] || 0;
-        const maxCumulEuro = (totalTTC * maxCumulPct) / 100;
-        if (totalTTC > 0 && (totalMpr + totalCee) > maxCumulEuro) {
-            ecretementApplied = true;
-            const excess = (totalMpr + totalCee) - maxCumulEuro;
-            totalMpr = Math.max(0, totalMpr - excess);
-            ecretementMessage = `Écrêtement Anah appliqué (${maxCumulPct}% max du coût TTC pour le profil ${profile.label} — MPR + CEE).`;
-        }
-        // Le total des aides publiques ne peut jamais dépasser le coût TTC des travaux
-        if (totalTTC > 0 && (totalMpr + totalCee + aidesLocales) > totalTTC) {
-            ecretementApplied = true;
-            const excess = (totalMpr + totalCee + aidesLocales) - totalTTC;
-            totalMpr = Math.max(0, totalMpr - excess);
-            ecretementMessage = `Écrêtement appliqué : le total des aides (MPR + CEE + aides locales) ne peut pas dépasser 100% du coût TTC.`;
-        }
-    } else {
+    if (parcoursType === 'ampleur' && flags.anah) {
         const eligCheck = evaluateAmpleurEligibility(fin, lines);
-        if (!eligCheck.isEligible) {
-            totalMpr = 0;
-        } else {
+        if (eligCheck.isEligible) {
             const totalHT = totalTTC / 1.055;
             const saut = parseInt(fin.sautDpe) || 2;
             const capHT = financeBaremes.ampleurCapsHT[saut] || 30000;
             const ratePct = (financeBaremes.ampleurRates[saut] && financeBaremes.ampleurRates[saut][pKey]) || 0;
             const eligibleHT = Math.min(totalHT, capHT);
-            totalMpr = Math.round((eligibleHT * ratePct) / 100);
-
+            totalMpr = Math.round(eligibleHT * ratePct / 100);
             const maxAmpleurPct = financeBaremes.ecretementAmpleurTTC[pKey] || 50;
-            const maxAmpleurEuro = (totalTTC * maxAmpleurPct) / 100;
-            // Parcours Accompagné : les CEE ne sont PAS cumulables avec MPR Ampleur → ils ne sont pas déduits du plafond
-            if (totalTTC > 0 && (totalMpr + aidesLocales) > maxAmpleurEuro) {
+            const maxAmpleurEuro = totalTTC * maxAmpleurPct / 100;
+            if (totalTTC > 0 && totalMpr + aidesLocales > maxAmpleurEuro) {
                 ecretementApplied = true;
-                const allowedMpr = Math.max(0, maxAmpleurEuro - aidesLocales);
-                totalMpr = Math.min(totalMpr, allowedMpr);
-                ecretementMessage = `Écrêtement Rénovation d’Ampleur appliqué (${maxAmpleurPct}% max du coût TTC pour le profil ${profile.label} — CEE non cumulables, non déduites).`;
+                totalMpr = Math.max(0, maxAmpleurEuro - aidesLocales);
+                ecretementMessage = `Écrêtement Rénovation globale appliqué (${maxAmpleurPct}% maximum du coût TTC pour le profil ${profile.label}).`;
             }
         }
     }
 
-    // En Parcours Accompagné (ampleur), les CEE ne sont pas cumulables avec MaPrimeRénov' : ils ne sont pas décomptés dans les aides
-    const ceeCumulable = parcoursType !== 'ampleur';
-    const totalCeeCounted = ceeCumulable ? totalCee : 0;
+    let totalCeeCounted = parcoursType === 'geste' && flags.cee ? totalCee : 0;
+    let excess = Math.max(0, totalMpr + totalCeeCounted + aidesLocales - totalTTC);
+    if (totalTTC > 0 && excess > 0) {
+        ecretementApplied = true;
+        if (parcoursType === 'geste') {
+            const reduction = Math.min(totalCeeCounted, excess);
+            totalCeeCounted -= reduction;
+            excess -= reduction;
+            aidesLocales = Math.max(0, aidesLocales - excess);
+        } else {
+            const reduction = Math.min(totalMpr, excess);
+            totalMpr -= reduction;
+            excess -= reduction;
+            aidesLocales = Math.max(0, aidesLocales - excess);
+        }
+        ecretementMessage = 'Le total des aides est plafonné au coût TTC des travaux.';
+    }
+
     const totalAides = totalMpr + totalCeeCounted + aidesLocales;
     const resteACharge = Math.max(0, totalTTC - totalAides);
-    const tauxPriseEnCharge = totalTTC > 0 ? Math.round((totalAides / totalTTC) * 100) : 0;
+    const tauxPriseEnCharge = totalTTC > 0 ? Math.round(totalAides / totalTTC * 100) : 0;
 
     return {
-        parcoursType, lines: computedLines, totalTTC, totalStandardCee, totalStandardCeeMin, totalStandardCeeMax, totalCdpBonus, totalCee: totalCeeCounted, totalCeeRaw: totalCee, ceeCumulable, totalMpr, aidesLocales, totalAides, resteACharge, tauxPriseEnCharge, ecretementApplied, ecretementMessage
+        parcoursType,
+        lines: computedLines,
+        totalTTC,
+        totalStandardCee,
+        totalStandardCeeMin,
+        totalStandardCeeMax,
+        totalCdpBonus,
+        totalCee: totalCeeCounted,
+        totalCeeRaw: totalCee,
+        ceeCumulable: parcoursType === 'geste' && flags.cee,
+        totalMpr,
+        totalMprGeste: 0,
+        aidesLocales,
+        totalAides,
+        resteACharge,
+        tauxPriseEnCharge,
+        ecretementApplied,
+        ecretementMessage,
+        flags
     };
 }
 
@@ -8853,7 +8882,7 @@ function getEffectiveLocalAids(fin) {
     let selectedLabels = [];
     epciObj.aids.forEach(a => {
         if (selectedIds.includes(a.id)) {
-            selectedSum += (parseFloat(a.amount) || 0);
+            selectedSum += parseFloat(a.amount) || 0;
             selectedLabels.push(`${a.label} (${formatEuro(a.amount)})`);
         }
     });
@@ -8864,37 +8893,28 @@ function getEffectiveLocalAids(fin) {
 
 function computeFinanceSummary() {
     const fin = currentReport.finance;
-    if (typeof fin.includeGesteInPdf === 'undefined') fin.includeGesteInPdf = false;
-    if (typeof fin.includeAmpleurInPdf === 'undefined') fin.includeAmpleurInPdf = false;
-    if (typeof fin.includeLocalAidsInPdf === 'undefined') fin.includeLocalAidsInPdf = false;
-    if (typeof fin.includeLoansInPdf === 'undefined') fin.includeLoansInPdf = false;
-    if (typeof fin.showCosts === 'undefined') fin.showCosts = true;
-    if (typeof fin.showAids === 'undefined') fin.showAids = true;
-    if (typeof fin.showLocalAids === 'undefined') fin.showLocalAids = true;
-    if (typeof fin.showFinancing === 'undefined') fin.showFinancing = true;
+    const flags = financeSectionFlags(fin);
     if (!Array.isArray(fin.selectedEpciAids)) fin.selectedEpciAids = [];
     if (typeof fin.aidesLocalesCustom === 'undefined') fin.aidesLocalesCustom = parseFloat(fin.aidesLocales) || 0;
 
     const rawLocalInfo = getEffectiveLocalAids(fin);
-    const effectiveTotalLocal = fin.showLocalAids ? rawLocalInfo.totalLocal : 0;
+    const effectiveTotalLocal = flags.local ? rawLocalInfo.totalLocal : 0;
     const localInfo = { ...rawLocalInfo, rawTotalLocal: rawLocalInfo.totalLocal, totalLocal: effectiveTotalLocal };
     fin.aidesLocales = effectiveTotalLocal;
 
     const profile = getAnahProfile();
     const worksList = fin.works || [];
-
     const scenGeste = computeScenarioDetails('geste', worksList, fin, profile);
     const scenAmpleur = computeScenarioDetails('ampleur', worksList, fin, profile);
-    const activeScen = fin.parcours === 'ampleur' ? scenAmpleur : scenGeste;
+    let activeScen = fin.parcours === 'ampleur' ? scenAmpleur : scenGeste;
+    if (activeScen === scenAmpleur && !flags.anah && flags.cee) activeScen = scenGeste;
+    if (activeScen === scenGeste && !flags.cee && flags.anah) activeScen = scenAmpleur;
 
     const resteAChargeActualise = activeScen.resteACharge;
-    const rawEcoPtzMontant = parseFloat(fin.ecoPtzMontant) || 0;
-    const ecoPtzMontant = fin.showFinancing ? rawEcoPtzMontant : 0;
+    const ecoPtzMontant = flags.loans ? (parseFloat(fin.ecoPtzMontant) || 0) : 0;
     const ecoPtzDuree = parseInt(fin.ecoPtzDuree) || 15;
-    const mensualiteEcoPtz = ecoPtzMontant > 0 ? (ecoPtzMontant / (ecoPtzDuree * 12)) : 0;
-
-    const rawClassicLoanMontant = parseFloat(fin.classicLoanMontant) || 0;
-    const classicLoanMontant = fin.showFinancing ? rawClassicLoanMontant : 0;
+    const mensualiteEcoPtz = ecoPtzMontant > 0 ? ecoPtzMontant / (ecoPtzDuree * 12) : 0;
+    const classicLoanMontant = flags.loans ? (parseFloat(fin.classicLoanMontant) || 0) : 0;
     const classicLoanRate = parseFloat(fin.classicLoanRate) || 0;
     const classicLoanDuree = parseInt(fin.classicLoanDuree) || 10;
     const nMonths = classicLoanDuree * 12;
@@ -8904,21 +8924,39 @@ function computeFinanceSummary() {
         if (classicLoanRate === 0) {
             mensualiteClassic = classicLoanMontant / nMonths;
         } else {
-            const monthlyRate = (classicLoanRate / 100) / 12;
-            mensualiteClassic = (classicLoanMontant * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -nMonths));
+            const monthlyRate = classicLoanRate / 100 / 12;
+            mensualiteClassic = classicLoanMontant * monthlyRate / (1 - Math.pow(1 + monthlyRate, -nMonths));
         }
-        coutTotalClassic = Math.max(0, (mensualiteClassic * nMonths) - classicLoanMontant);
+        coutTotalClassic = Math.max(0, mensualiteClassic * nMonths - classicLoanMontant);
     }
 
     const totalMensualites = mensualiteEcoPtz + mensualiteClassic;
     const totalEmprunte = ecoPtzMontant + classicLoanMontant;
-
     const apportGeste = Math.max(0, scenGeste.resteACharge - totalEmprunte);
     const apportAmpleur = Math.max(0, scenAmpleur.resteACharge - totalEmprunte);
     const soldeApresPrets = Math.max(0, resteAChargeActualise - totalEmprunte);
 
     return {
-        profile, localInfo, scenGeste, scenAmpleur, ...activeScen, resteAChargeActualise, ecoPtzMontant, ecoPtzDuree, mensualiteEcoPtz, classicLoanMontant, classicLoanRate, classicLoanDuree, mensualiteClassic, coutTotalClassic, totalMensualites, totalEmprunte, apportGeste, apportAmpleur, soldeApresPrets
+        profile,
+        localInfo,
+        scenGeste,
+        scenAmpleur,
+        ...activeScen,
+        flags,
+        resteAChargeActualise,
+        ecoPtzMontant,
+        ecoPtzDuree,
+        mensualiteEcoPtz,
+        classicLoanMontant,
+        classicLoanRate,
+        classicLoanDuree,
+        mensualiteClassic,
+        coutTotalClassic,
+        totalMensualites,
+        totalEmprunte,
+        apportGeste,
+        apportAmpleur,
+        soldeApresPrets
     };
 }
 
@@ -9166,6 +9204,11 @@ function renderMaprimadaptTab() {
 
 function toggleFinanceSection(propKey, isChecked) {
     currentReport.finance[propKey] = isChecked;
+    const keyMap = { showAnah: 'fin_anah', showCee: 'fin_cee', showLocalAids: 'fin_localaids', showFinancing: 'fin_loans', showComparison: 'fin_comparison' };
+    if (keyMap[propKey]) {
+        if (!currentReport.pdfSections) currentReport.pdfSections = {};
+        currentReport.pdfSections[keyMap[propKey]] = isChecked;
+    }
     saveLocalState();
     renderFinanceTab();
     renderPDFPreview();
@@ -9295,24 +9338,136 @@ function fillClassicLoanWithRest(mode) {
     renderFinanceTab();
 }
 
+function financeMarFormHtml(summary) {
+    const fin = currentReport.finance;
+    const mar = computeMarAidDetails(fin, summary.profile.key);
+    const showAnah = mar.marAidSource === 'anah' || mar.marAidSource === 'anah_epci';
+    const showEpci = mar.marAidSource === 'epci' || mar.marAidSource === 'anah_epci';
+    return `
+        <div style="margin-top:10px; padding:10px 12px; background:#eef7fc; border:1px solid #bce0fd; border-radius:6px; font-size:0.8rem; color:#1b4f72;">
+            <div style="font-weight:700; margin-bottom:8px;">📋 Accompagnement MAR' obligatoire — Anah 100 % dans la limite de ${formatEuro(mar.marCap)}</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="finMarAidSource">Aide mobilisable sur le MAR' :</label>
+                    <select id="finMarAidSource" class="form-control" onchange="updateFinanceField('marAidSource', this.value)">
+                        <option value="anah_epci" ${mar.marAidSource === 'anah_epci' ? 'selected' : ''}>Anah + EPCI</option>
+                        <option value="anah" ${mar.marAidSource === 'anah' ? 'selected' : ''}>Anah uniquement</option>
+                        <option value="epci" ${mar.marAidSource === 'epci' ? 'selected' : ''}>EPCI / Collectivité uniquement</option>
+                        <option value="aucune" ${mar.marAidSource === 'aucune' ? 'selected' : ''}>Aucune aide MAR'</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="finMarCostEst">Coût de la prestation MAR' (€) :</label>
+                    <input type="number" id="finMarCostEst" class="form-control" min="0" step="50" value="${mar.marCostEst}" onchange="updateFinanceField('marCostEst', parseFloat(this.value) || 0)">
+                </div>
+            </div>
+            <div class="grid-4">
+                ${['bleu', 'jaune', 'violet', 'rose'].map(pk => `<div class="form-group"><label style="font-size:0.72rem;">Plafond Anah ${pk} (€) :</label><input type="number" min="0" step="50" class="form-control" value="${(financeBaremes.marCapsByProfile || {})[pk] || 0}" onchange="updateMarCap('${pk}', parseFloat(this.value) || 0)"></div>`).join('')}
+            </div>
+            ${showEpci ? `<div class="form-group"><label for="finMarEpciAid">Montant de l’aide EPCI — ${escapeHtml(summary.localInfo.epciName)} (€) :</label><input type="number" id="finMarEpciAid" class="form-control" min="0" step="50" value="${fin.marEpciAid || 0}" onchange="updateFinanceField('marEpciAid', parseFloat(this.value) || 0)"></div>` : ''}
+            <div style="border-top:1px solid #bce0fd; padding-top:6px; margin-top:6px;">
+                ${showAnah ? `<div>• Prise en charge Anah : <strong style="color:#27ae60;">- ${formatEuro(mar.marAnahAid)}</strong></div>` : ''}
+                ${showEpci ? `<div>• Prise en charge EPCI : <strong style="color:#d68910;">- ${formatEuro(mar.marEpciAid)}</strong></div>` : ''}
+                <div>• Total aides MAR' : <strong style="color:#27ae60;">- ${formatEuro(mar.marTotalAid)}</strong> — Reste à charge MAR' : <strong>${formatEuro(mar.marRac)}</strong></div>
+            </div>
+        </div>`;
+}
+
+function financeScenarioCardHtml(summary, scen, apportNet, options) {
+    const fin = currentReport.finance;
+    const flags = summary.flags;
+    const isAmpleur = scen.parcoursType === 'ampleur';
+    const sourceEnabled = isAmpleur ? flags.anah : flags.cee;
+    const sourceLabel = isAmpleur ? 'Aide nationale ANAH — rénovation globale' : 'Aides privées CEE — rénovation par geste';
+    const sourceAmount = isAmpleur ? scen.totalMpr : scen.totalCee;
+    const eligible = options.eligible !== false;
+    return `
+        <div class="scenario-card ${eligible ? '' : 'ineligible-card'}" style="border-color:${options.accent}; background:${options.background};">
+            ${!eligible ? `<div class="ineligible-banner">🚫 OPTION NON ÉLIGIBLE — ${escapeHtml((options.missingReasons || []).join(' • '))}</div>` : ''}
+            <h4 style="margin:0 0 2px 0; color:var(--primary-color); font-size:1.1rem;">${escapeHtml(options.title)}</h4>
+            <div style="font-size:0.8rem; color:#64748b; margin-bottom:10px;">${escapeHtml(options.subtitle)}</div>
+            <div class="scenario-row"><span>Coût total travaux TTC (± 10%) :</span><strong>${formatEuroRange(scen.totalTTC)}</strong></div>
+            ${sourceEnabled
+                ? `<div class="scenario-row"><span>${sourceLabel} :</span><strong style="color:#27ae60;">- ${formatEuroRange(sourceAmount)}</strong></div>`
+                : `<div class="scenario-row" style="color:#94a3b8; font-style:italic;"><span>${sourceLabel}</span><span>Non intégrée</span></div>`}
+            ${flags.local && scen.aidesLocales > 0 ? `<div class="scenario-row"><span>Aides locales (${escapeHtml(summary.localInfo.epciName)}) :</span><strong style="color:#d68910;">- ${formatEuro(scen.aidesLocales)}</strong></div>` : ''}
+            <div class="scenario-row"><span><strong>Total des aides retenues :</strong></span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalAides)}</strong></div>
+            <div class="scenario-row total"><span>Reste à charge après aides :</span><span style="color:${options.accent}; font-size:1.1rem;">${formatEuroRange(scen.resteACharge)}</span></div>
+            ${flags.loans ? `
+                <div class="scenario-row" style="font-size:0.85rem; color:#4a235a; border-top:1px dashed #cbd5e1; margin-top:4px; padding-top:6px;"><span>Prêts simulés (${formatEuroRange(summary.totalMensualites)}/mois) :</span><strong>- ${formatEuroRange(summary.totalEmprunte)}</strong></div>
+                <div class="scenario-row" style="font-weight:bold; color:${options.accent}; font-size:0.98rem;"><span>Apport personnel net :</span><span>${formatEuroRange(apportNet)}</span></div>` : ''}
+            ${scen.ecretementApplied ? `<div style="margin-top:8px; color:#92400e; font-size:0.78rem;">⚠️ ${escapeHtml(scen.ecretementMessage)}</div>` : ''}
+            ${options.showMar && eligible ? financeMarFormHtml(summary) : ''}
+        </div>`;
+}
+
+function ceeOfferCardHtml(line, profileKey) {
+    const rc = financeBaremes.workRatios[line.posteId] || {};
+    const fiche = rc.ficheCode && rc.ficheCode !== 'HORS-CEE' ? rc.ficheCode : 'Fiche à confirmer';
+    const poste = db[line.posteId] ? db[line.posteId].title : line.posteId;
+    const eligible = (line.cumac || 0) > 0 && (line.ceeEuro || 0) > 0;
+    return `
+        <article class="cee-offer-card">
+            <div class="cee-offer-card-header">
+                <span>${escapeHtml(poste)}</span>
+                <strong>${escapeHtml(fiche)}</strong>
+            </div>
+            <div class="cee-offer-card-body">
+                <h4>${escapeHtml(line.label)}</h4>
+                <div class="cee-offer-metrics">
+                    <span>Quantité : <strong>${escapeHtml(String(line.qty))}</strong></span>
+                    <span>Travaux : <strong>${formatEuro(line.lineTTC)}</strong></span>
+                    <span>Volume : <strong>${Math.round(line.cumac || 0).toLocaleString('fr-FR')} kWh cumac</strong></span>
+                </div>
+                <div class="cee-offer-method">${escapeHtml(ceeMethodLabel(line, profileKey))}</div>
+                <div class="cee-offer-result">
+                    <div>
+                        <span>Prime CEE estimée</span>
+                        <strong class="cee-amount">${formatEuro(line.ceeEuro)}</strong>
+                        <small>Prime standard : ${formatEuroSpan(line.standardCeeEuroMin || 0, line.standardCeeEuroMax || line.standardCeeEuro)}</small>
+                        ${line.cdpBonusEuro > 0 ? `<small>Coup de pouce inclus : ${formatEuro(line.cdpBonusEuro)}</small>` : ''}
+                    </div>
+                    <span class="cee-status" style="background:${eligible ? '#dcfce7' : '#fef3c7'}; color:${eligible ? '#166534' : '#92400e'};">${eligible ? '✅ À confirmer par l’obligé CEE' : '⚠️ Éligibilité à vérifier'}</span>
+                </div>
+                <a href="https://www.primesenergie.fr/simulation-primes-energie" target="_blank" rel="noopener" style="display:inline-block; margin-top:8px; color:var(--accent-color); font-weight:700; font-size:0.8rem;">Faire une simulation en euros ↗</a>
+            </div>
+        </article>`;
+}
+
+function financeCeeSummaryHtml(summary) {
+    const scen = summary.scenGeste;
+    const flags = summary.flags;
+    return `
+        <div class="cee-summary">
+            <div class="finance-kpi-grid">
+                <div><span>Prime standard</span><strong>${formatEuroSpan(scen.totalStandardCeeMin || 0, scen.totalStandardCeeMax || scen.totalStandardCee)}</strong></div>
+                <div><span>Coup de pouce</span><strong>${formatEuro(scen.totalCdpBonus)}</strong></div>
+                <div><span>Total CEE estimé</span><strong class="cee-amount">${formatEuro(scen.totalCeeRaw)}</strong></div>
+            </div>
+            <div class="scenario-row"><span>Total des aides retenues :</span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalAides)}</strong></div>
+            ${flags.local && scen.aidesLocales > 0 ? `<div class="scenario-row"><span>Dont aides locales :</span><strong>- ${formatEuro(scen.aidesLocales)}</strong></div>` : ''}
+            <div class="scenario-row total"><span>Reste à charge après aides :</span><strong>${formatEuroRange(scen.resteACharge)}</strong></div>
+            ${flags.loans ? `<div class="scenario-row"><span>Prêts simulés :</span><strong>- ${formatEuroRange(summary.totalEmprunte)}</strong></div><div class="scenario-row total"><span>Apport personnel net :</span><strong>${formatEuroRange(summary.apportGeste)}</strong></div>` : ''}
+        </div>`;
+}
+
 function renderFinanceTab() {
     const fin = currentReport.finance;
     const summary = computeFinanceSummary();
+    const flags = summary.flags;
 
     const syncToggle = (cbId, bodyId, isIncluded) => {
         const cb = document.getElementById(cbId);
         const body = document.getElementById(bodyId);
         if (cb) cb.checked = !!isIncluded;
-        if (body) {
-            if (isIncluded) body.classList.remove('hidden-section');
-            else body.classList.add('hidden-section');
-        }
+        if (body) body.classList.toggle('hidden-section', !isIncluded);
     };
-    syncToggle('finShowLocalAids', 'finBody_showLocalAids', fin.showLocalAids);
-    syncToggle('finShowFinancing', 'finBody_showFinancing', fin.showFinancing);
-    const syncPdfCb = (id, val) => { const el = document.getElementById(id); if (el) el.checked = (val !== false); };
-    syncPdfCb('finIncludeLocalAidsPdf', fin.includeLocalAidsInPdf);
-    syncPdfCb('finIncludeLoansPdf', fin.includeLoansInPdf);
+    syncToggle('finShowAnah', 'finBody_showAnah', flags.anah);
+    syncToggle('finShowCee', 'finBody_showCee', flags.cee);
+    syncToggle('finShowLocalAids', 'finBody_showLocalAids', flags.local);
+    syncToggle('finShowFinancing', 'finBody_showFinancing', flags.loans);
+    syncToggle('finShowComparison', 'finBody_showComparison', flags.comparison);
+    document.querySelectorAll('#tab-finance .finance-cee-cell').forEach(el => { el.style.display = flags.cee ? '' : 'none'; });
 
     const setVal = (id, val) => { const el = document.getElementById(id); if (el && el !== document.activeElement) el.value = val; };
     const epciSelectEl = document.getElementById('finEpci');
@@ -9320,7 +9475,7 @@ function renderFinanceTab() {
         const epciKeys = Object.keys(localAidsDb);
         if (epciKeys.length > 0) {
             if (!localAidsDb[fin.epci]) fin.epci = epciKeys[0];
-            epciSelectEl.innerHTML = epciKeys.map(k => `<option value="${k}" ${k === fin.epci ? 'selected' : ''}>${localAidsDb[k].name}</option>`).join('');
+            epciSelectEl.innerHTML = epciKeys.map(k => `<option value="${k}" ${k === fin.epci ? 'selected' : ''}>${escapeHtml(localAidsDb[k].name)}</option>`).join('');
         }
     }
     setVal('finEpci', fin.epci);
@@ -9348,11 +9503,8 @@ function renderFinanceTab() {
 
     const incCb = document.getElementById('finIncludeInPdf');
     if (incCb) incCb.checked = !!fin.includeInPdf;
-
     const restWrapper = document.getElementById('financeTabRestWrapper');
-    if (restWrapper) {
-        restWrapper.style.display = fin.includeInPdf ? 'block' : 'none';
-    }
+    if (restWrapper) restWrapper.style.display = 'block';
 
     const badge = document.getElementById('anahProfileBadge');
     if (badge) {
@@ -9360,218 +9512,124 @@ function renderFinanceTab() {
         badge.textContent = summary.profile.label;
     }
     const thInfo = document.getElementById('anahThresholdInfo');
-    if (thInfo) {
-        thInfo.innerHTML = `<span style="color:#1e8449;">🔒 Confidentialité : seule la catégorie retenue (<strong>${summary.profile.label}</strong>) est conservée ; le RFR et le nombre de personnes ne sont jamais enregistrés.</span>`;
-    }
+    if (thInfo) thInfo.innerHTML = `<span style="color:#1e8449;">🔒 Confidentialité : seule la catégorie retenue (<strong>${escapeHtml(summary.profile.label)}</strong>) est conservée ; le RFR et le nombre de personnes ne sont jamais enregistrés.</span>`;
 
     const eligCheck = evaluateAmpleurEligibility(fin, fin.works || []);
-    if (!eligCheck.isEligible && fin.includeAmpleurInPdf !== false) {
-        fin.includeAmpleurInPdf = false;
-        saveLocalState();
-    }
     const isoDisplay = document.getElementById('finIsolationCountDisplay');
     if (isoDisplay) {
         isoDisplay.textContent = `${eligCheck.isolationCount} poste${eligCheck.isolationCount > 1 ? 's' : ''} d’isolation retenu${eligCheck.isolationCount > 1 ? 's' : ''} ${eligCheck.hasTwoIsolations ? '(✅ ≥ 2)' : '(❌ min. 2)'}`;
         isoDisplay.style.color = eligCheck.hasTwoIsolations ? '#1e8449' : '#c0392b';
     }
-
     const ampleurBadge = document.getElementById('ampleurEligibilityBadge');
     const ampleurRateInfo = document.getElementById('ampleurRateInfo');
     if (ampleurBadge && ampleurRateInfo) {
         if (eligCheck.isEligible) {
             const saut = parseInt(fin.sautDpe) || 2;
             const ratePct = (financeBaremes.ampleurRates[saut] && financeBaremes.ampleurRates[saut][summary.profile.key]) || 0;
-            ampleurBadge.textContent = "✅ Éligible au Parcours Accompagné (Rénovation d’Ampleur)";
-            ampleurBadge.style.color = "#27ae60";
-            ampleurRateInfo.innerHTML = `Critères validés (DPE ${eligCheck.dpeInit === 'INCONNU' ? 'Inconnu (sous réserve audit)' : eligCheck.dpeInit}, +${saut} cl., ${eligCheck.isolationCount} isolations, chauffage décarboné).<br>Taux subvention Anah : <strong>${ratePct}%</strong> sur travaux HT (plafond ${formatEuro(financeBaremes.ampleurCapsHT[saut])}).`;
+            ampleurBadge.textContent = '✅ Éligible au Parcours Accompagné';
+            ampleurBadge.style.color = '#27ae60';
+            ampleurRateInfo.innerHTML = `Critères validés (DPE ${escapeHtml(eligCheck.dpeInit)}, +${saut} cl., ${eligCheck.isolationCount} isolations, chauffage décarboné).<br>Taux subvention Anah : <strong>${ratePct}%</strong> sur travaux HT (plafond ${formatEuro(financeBaremes.ampleurCapsHT[saut])}).`;
         } else {
-            ampleurBadge.textContent = "❌ Non éligible au Parcours Accompagné";
-            ampleurBadge.style.color = "#c0392b";
-            ampleurRateInfo.innerHTML = `Conditions manquantes : <span style="color:#c0392b; font-weight:600;">${eligCheck.missingReasons.join(' • ')}</span>.`;
+            ampleurBadge.textContent = '❌ Non éligible à la rénovation globale';
+            ampleurBadge.style.color = '#c0392b';
+            ampleurRateInfo.innerHTML = `Conditions manquantes : <span style="color:#c0392b; font-weight:600;">${escapeHtml(eligCheck.missingReasons.join(' • '))}</span>.`;
         }
+    }
+
+    const anahContainer = document.getElementById('anahSummaryContainer');
+    if (anahContainer) {
+        anahContainer.innerHTML = financeScenarioCardHtml(summary, summary.scenAmpleur, summary.apportAmpleur, {
+            title: 'Rénovation globale accompagnée',
+            subtitle: 'Aides nationales de l’ANAH, sous conditions de ressources et de performance énergétique',
+            accent: '#2980b9',
+            background: '#f8fbff',
+            showMar: true,
+            eligible: eligCheck.isEligible,
+            missingReasons: eligCheck.missingReasons
+        });
     }
 
     const ceeRate = ceeRateRangeForProfile(summary.profile.key);
     const ceeBanner = document.getElementById('ceeFormulaBanner');
     if (ceeBanner) {
-        ceeBanner.innerHTML = `📊 <strong>Base de calcul commune (± 10%) :</strong> Enveloppe travaux <strong>${formatEuroRange(summary.totalTTC)} TTC</strong> • Prime CEE = kWh cumac ÷ 1000 × <strong>${ceeRate.min.toFixed(2)} à ${ceeRate.max.toFixed(2)} € / MWh cumac</strong> (médiane retenue ${ceeRate.med.toFixed(2)} €/MWh ; fourchette selon l'offre de l'obligé CEE ; bonif. temp. CET/solaire ×7 (Bleu/Jaune) / ×4 jusqu'au 31/12/2026) • Zone climatique <strong>${(currentReport.finance.climateZone || 'H2')}</strong> (Indre-et-Loire 37 = H2) • 💡 Pour vos estimations CEE (kWh cumac par fiche d’opération standardisée), le site de l’ADEME est la meilleure référence : <a href="https://calculateur-cee.ademe.fr/" target="_blank" rel="noopener">calculateur-cee.ademe.fr</a> ; montant en euros via un délégataire CEE : <a href="https://www.primesenergie.fr/simulation-primes-energie" target="_blank" rel="noopener">primesenergie.fr</a> (demande à faire dans les 14 jours après la signature du devis).`;
+        ceeBanner.innerHTML = `📊 <strong>Simulation CEE (± 10%) :</strong> prime = kWh cumac ÷ 1000 × <strong>${ceeRate.min.toFixed(2)} à ${ceeRate.max.toFixed(2)} €/MWh cumac</strong> (médiane ${ceeRate.med.toFixed(2)} €) • Zone <strong>${escapeHtml(fin.climateZone || 'H2')}</strong> • Montant définitif selon l’obligé CEE et l’instruction du dossier.`;
     }
+    const ceeOffers = document.getElementById('ceeOffersContainer');
+    if (ceeOffers) {
+        const lines = summary.scenGeste.lines.filter(line => line.included !== false);
+        ceeOffers.innerHTML = lines.length
+            ? lines.map(line => ceeOfferCardHtml(line, summary.profile.key)).join('')
+            : '<div style="grid-column:1/-1; color:#64748b; font-style:italic; padding:12px;">Aucun poste de travaux retenu. Synchronisez les préconisations ou ajoutez une ligne dans le tableau commun.</div>';
+    }
+    const ceeSummary = document.getElementById('ceeSummaryContainer');
+    if (ceeSummary) ceeSummary.innerHTML = financeCeeSummaryHtml(summary);
 
     const compContainer = document.getElementById('scenarioComparisonContainer');
     if (compContainer) {
-        const hasLoans = fin.showFinancing && summary.totalEmprunte > 0;
-        const renderCard = (scen, apportNet, title, subtitle, accentColor, bgColor, pdfPropKey, isIncludedInPdf, isIneligible = false, ineligibleReason = '', isAmpleurCard = false) => {
-            const marDetails = computeMarAidDetails(fin, summary.profile.key);
-            const showAnahMar = marDetails.marAidSource === 'anah' || marDetails.marAidSource === 'anah_epci';
-            const showEpciMar = marDetails.marAidSource === 'epci' || marDetails.marAidSource === 'anah_epci';
-            const marInfoHtml = (isAmpleurCard && !isIneligible) ? `
-                <div style="margin-top:10px; padding:10px 12px; background:#eef7fc; border:1px solid #bce0fd; border-radius:6px; font-size:0.8rem; color:#1b4f72;">
-                    <div style="font-weight:700; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                        <span>📋 Accompagnement MAR' obligatoire (estimation) :</span>
-                        <span style="font-size:0.74rem; background:#d6eaf8; color:#1b4f72; padding:2px 6px; border-radius:4px;">Anah 100% — plafond ${formatEuro(marDetails.marCap)} TTC</span>
-                    </div>
-                    <div style="display:grid; grid-template-columns: 1.35fr 0.85fr; gap:8px; margin-bottom:8px;">
-                        <div>
-                            <label style="display:block; font-size:0.74rem; font-weight:600; color:#1b4f72; margin-bottom:3px;">Aide(s) mobilisable(s) sur le MAR' :</label>
-                            <select class="form-control" style="padding:5px 7px; font-size:0.78rem; background:#fff;" onchange="updateFinanceField('marAidSource', this.value)">
-                                <option value="anah_epci" ${marDetails.marAidSource === 'anah_epci' ? 'selected' : ''}>Anah 100 % (plafond ${formatEuro(marDetails.marCap)}) + EPCI</option>
-                                <option value="anah" ${marDetails.marAidSource === 'anah' ? 'selected' : ''}>Anah uniquement 100 % (plafond ${formatEuro(marDetails.marCap)})</option>
-                                <option value="epci" ${marDetails.marAidSource === 'epci' ? 'selected' : ''}>EPCI / Collectivité uniquement</option>
-                                <option value="aucune" ${marDetails.marAidSource === 'aucune' ? 'selected' : ''}>Aucune aide MAR'</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="display:block; font-size:0.74rem; font-weight:600; color:#1b4f72; margin-bottom:3px;">Coût prestation MAR' (€) :</label>
-                            <input type="number" class="form-control" style="padding:5px 7px; font-size:0.78rem; background:#fff;" min="0" step="50" value="${marDetails.marCostEst}" onchange="updateFinanceField('marCostEst', parseFloat(this.value) || 0)">
-                        </div>
-                    </div>
-                    <div class="grid-4" style="margin-bottom:8px;">
-                        ${['bleu', 'jaune', 'violet', 'rose'].map(pk => `<div class="form-group" style="margin-bottom:0;"><label style="font-size:0.72rem; margin:0;">Plafond Anah ${pk} (€) :</label><input type="number" min="0" step="50" class="form-control" style="padding:4px 6px; font-size:0.76rem;" value="${(financeBaremes.marCapsByProfile || {})[pk] || 0}" onchange="updateMarCap('${pk}', parseFloat(this.value) || 0)"></div>`).join('')}
-                    </div>
-                    ${showEpciMar ? `
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; background:rgba(255,255,255,0.7); padding:5px 8px; border-radius:4px; border:1px dashed #85c1e9;">
-                        <label style="font-size:0.76rem; font-weight:600; color:#1b4f72; margin:0;">Montant aide EPCI (${summary.localInfo.epciName}) (€) :</label>
-                        <input type="number" class="form-control" style="width:105px; padding:4px 6px; font-size:0.78rem; text-align:right; background:#fff;" min="0" step="50" value="${fin.marEpciAid || 0}" onchange="updateFinanceField('marEpciAid', parseFloat(this.value) || 0)">
-                    </div>` : ''}
-                    <div style="border-top:1px solid #bce0fd; padding-top:5px; margin-top:4px; display:flex; flex-direction:column; gap:2px;">
-                        ${showAnahMar ? `<div>• Prise en charge Anah 100 % (plafond ${formatEuro(marDetails.marCap)}) : <strong style="color:#27ae60;">- ${formatEuro(marDetails.marAnahAid)}</strong></div>` : ''}
-                        ${showEpciMar ? `<div>• Prise en charge EPCI : <strong style="color:#d68910;">- ${formatEuro(marDetails.marEpciAid)}</strong></div>` : ''}
-                        <div>• Total aides MAR' : <strong style="color:#27ae60;">- ${formatEuro(marDetails.marTotalAid)}</strong> &nbsp;|&nbsp; Reste à charge MAR' : <strong style="color:#1b4f72;">${formatEuro(marDetails.marRac)}</strong></div>
-                    </div>
-                </div>
-            ` : '';
-
-            return `
-                <div class="scenario-card ${isIneligible ? 'ineligible-card' : ''}" style="border-color:${isIneligible ? '#94a3b8' : (isIncludedInPdf ? accentColor : '#cbd5e1')}; background:${isIneligible ? '#e2e8f0' : (isIncludedInPdf ? bgColor : '#f8fafc')}; opacity:${isIneligible ? '0.62' : (isIncludedInPdf ? '1' : '0.82')};">
-                    ${isIneligible ? `<div class="ineligible-banner">🚫 OPTION NON ÉLIGIBLE — ${ineligibleReason || 'Parcours Accompagné inaccessible'}</div>` : ''}
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #e2e8f0; flex-wrap:wrap;">
-                        <label class="section-toggle-label" style="margin:0; ${isIneligible ? 'cursor:not-allowed; opacity:0.65;' : ''}" title="${isIneligible ? 'Option non éligible : intégration PDF désactivée' : 'Cocher pour intégrer cette option au rapport PDF'}">
-                            <input type="checkbox" ${isIncludedInPdf && !isIneligible ? 'checked' : ''} ${isIneligible ? 'disabled' : ''} onchange="updateFinanceField('${pdfPropKey}', this.checked)">
-                            Intégrer au rapport PDF
-                        </label>
-                        <span style="font-weight:bold; color:${isIneligible ? '#64748b' : '#27ae60'}; font-size:0.9rem;">${isIneligible ? 'Non éligible' : scen.tauxPriseEnCharge + " % d’aides"}</span>
-                    </div>
-
-                    <h4 style="margin:0 0 2px 0; color:var(--primary-color); font-size:1.1rem;">${title}</h4>
-                    <div style="font-size:0.8rem; color:#64748b; margin-bottom:10px;">${subtitle}</div>
-
-                    <div class="scenario-row"><span>Coût total travaux TTC (± 10%) :</span><strong>${formatEuroRange(scen.totalTTC)}</strong></div>
-                    <div class="scenario-row"><span>MaPrimeRénov' + CEE :</span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalMpr + scen.totalCee)} <span style="font-size:0.78rem; font-weight:normal; color:#555;">(MPR ${formatEuroRange(scen.totalMpr)} / CEE ${formatEuroRange(scen.totalCee)})</span></strong></div>
-                    ${scen.ceeCumulable === false ? '<div class="scenario-row" style="font-size:0.74rem; color:#94a3b8; font-style:italic;">Primes CEE non cumulables avec le Parcours Accompagné (non décomptées ci-dessus).</div>' : ''}
-                    ${fin.showLocalAids && scen.aidesLocales > 0 ? `<div class="scenario-row"><span>Aides locales (${summary.localInfo.epciName}) :</span><strong style="color:#d68910;">- ${formatEuro(scen.aidesLocales)}</strong></div>` : ''}
-                    <div class="scenario-row"><span><strong>Total des aides :</strong></span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalAides)}</strong></div>
-
-                    <div class="scenario-row total">
-                        <span>Reste à charge après aides :</span>
-                        <span style="color:${accentColor}; font-size:1.1rem;">${formatEuroRange(scen.resteACharge)}</span>
-                    </div>
-
-                    ${hasLoans ? `
-                        <div class="scenario-row" style="font-size:0.85rem; color:#4a235a; border-top:1px dashed #cbd5e1; margin-top:4px; padding-top:6px;">
-                            <span>Prêts simulés (${formatEuroRange(summary.totalMensualites)}/mois) :</span>
-                            <strong>- ${formatEuroRange(summary.totalEmprunte)}</strong>
-                        </div>
-                        <div class="scenario-row" style="font-weight:bold; color:${accentColor}; font-size:0.98rem; border-bottom:none;">
-                            <span>Apport personnel net :</span>
-                            <span>${formatEuroRange(apportNet)}</span>
-                        </div>
-                    ` : ''}
-                    ${marInfoHtml}
-                </div>
-            `;
-        };
-
         compContainer.innerHTML =
-            renderCard(summary.scenGeste, summary.apportGeste, "Option 1 : Parcours Mono-geste", "Aides par geste (MPR chauffage + CEE poste par poste)", "#e67e22", "#fffdf9", "includeGesteInPdf", fin.includeGesteInPdf !== false, false, '', false) +
-            renderCard(summary.scenAmpleur, summary.apportAmpleur, `Option 2 : Rénovation d’Ampleur (${parseInt(fin.sautDpe) > 0 ? '+' + fin.sautDpe + ' cl. DPE' : 'Gain DPE insuffisant'})`, eligCheck.isEligible ? "Subvention globale ANAH + accompagnement MAR'" : "⚠️ Critères Parcours Accompagné non remplis (MPR = 0 €)", eligCheck.isEligible ? "#2980b9" : "#94a3b8", eligCheck.isEligible ? "#f8fbff" : "#e2e8f0", "includeAmpleurInPdf", fin.includeAmpleurInPdf !== false, !eligCheck.isEligible, eligCheck.missingReasons.join(' • '), true);
+            financeScenarioCardHtml(summary, summary.scenAmpleur, summary.apportAmpleur, {
+                title: 'Rénovation globale / ANAH',
+                subtitle: 'Parcours accompagné avec aides nationales',
+                accent: '#2980b9',
+                background: '#f8fbff',
+                showMar: false,
+                eligible: eligCheck.isEligible,
+                missingReasons: eligCheck.missingReasons
+            }) +
+            financeScenarioCardHtml(summary, summary.scenGeste, summary.apportGeste, {
+                title: 'Rénovation par geste / CEE',
+                subtitle: 'Aides privées calculées opération par opération',
+                accent: '#27ae60',
+                background: '#f4fbf7',
+                showMar: false,
+                eligible: true,
+                missingReasons: []
+            });
     }
 
     const compBody = document.getElementById('financeCompareBody');
     const compFoot = document.getElementById('financeCompareFoot');
     if (compBody) {
         const selectAllCb = document.getElementById('finSelectAllWorksCb');
-        if (selectAllCb) {
-            const allChecked = summary.scenGeste.lines.length > 0 && summary.scenGeste.lines.every(l => l.included !== false);
-            selectAllCb.checked = allChecked;
-        }
+        if (selectAllCb) selectAllCb.checked = summary.scenGeste.lines.length > 0 && summary.scenGeste.lines.every(line => line.included !== false);
         if (summary.scenGeste.lines.length === 0) {
-            compBody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:#777; font-style:italic; padding:15px;">Aucune préconisation cochée.</td></tr>`;
+            compBody.innerHTML = `<tr><td colspan="${flags.cee ? 10 : 6}" style="text-align:center; color:#777; font-style:italic; padding:15px;">Aucune préconisation cochée.</td></tr>`;
             if (compFoot) compFoot.innerHTML = '';
         } else {
             compBody.innerHTML = summary.scenGeste.lines.map((line, idx) => {
                 const isInc = line.included !== false;
-                const rowStyle = isInc ? '' : 'opacity: 0.48; background: #f8fafc;';
                 return `
-                <tr style="${rowStyle}">
-                    <td style="text-align:center;">
-                        <input type="checkbox" ${isInc ? 'checked' : ''} onchange="toggleFinanceWorkIncluded(${idx}, this.checked)" title="Inclure ce poste" style="width:16px; height:16px; cursor:pointer;">
-                    </td>
-                    <td>
-                        ${line.isFromPreco
-                            ? `<div style="font-size:0.85rem; font-weight:500;">${line.label}</div>`
-                            : `<div style="display:flex; gap:6px; align-items:center;">
-                                <select style="width:130px; font-size:0.8rem;" onchange="updateFinanceWorkRow(${idx}, 'posteId', this.value)">
-                                    ${Object.keys(financeBaremes.workRatios).map(pId => `<option value="${pId}" ${line.posteId === pId ? 'selected' : ''}>${db[pId] ? db[pId].title : pId}</option>`).join('')}
-                                </select>
-                                <input type="text" style="flex:1;" value="${escapeHtml(line.label)}" onchange="updateFinanceWorkRow(${idx}, 'label', this.value)">
-                               </div>`
-                        }
-                    </td>
-                    <td>
-                        <input type="number" min="0" step="0.5" value="${line.qty}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'qty', parseFloat(this.value) || 0)">
-                    </td>
-                    <td>
-                        <input type="number" min="0" step="1" value="${line.unitCost}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'unitCost', parseFloat(this.value) || 0)">
-                    </td>
-                    <td style="text-align:right; font-weight:bold;">${formatEuroRange(line.lineTTC)}</td>
-                    <td>
-                        <input type="number" min="0" step="100" value="${line.cumac}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCumac', this.value === '' ? null : (parseFloat(this.value) || 0))" title="kWh cumac — laisser vide = calcul auto">
-                    </td>
-                    <td>
-                        <input type="number" min="0" step="10" value="${line.standardCeeEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Prime CEE (€) — laisser vide = calcul auto">
-                    </td>
-                    <td style="font-size:0.72rem; color:#475569; line-height:1.25;">${ceeMethodLabel(line, summary.profile.key)}</td>
-                    <td style="background:#f4fbf7;" title="Coup de pouce CEE (€) — modifiable ; auto = remplacement du chauffage fossile uniquement (pas de coup de pouce isolation / CET)">
-                        <input type="number" min="0" step="10" value="${line.cdpBonusEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))">
-                    </td>
-                    <td style="background:#fffdf9;">
-                        <input type="number" min="0" step="10" value="${line.mprEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualMpr', this.value === '' ? null : (parseFloat(this.value) || 0))" title="MPR par geste (€) — laisser vide = calcul auto">
-                    </td>
-                    <td style="text-align:center;">
-                        <button class="btn btn-danger" style="padding:4px 7px;" onclick="removeFinanceWorkRow(${idx})" title="Supprimer">&times;</button>
-                    </td>
-                </tr>
-            `;
+                    <tr style="${isInc ? '' : 'opacity:0.48; background:#f8fafc;'}">
+                        <td style="text-align:center;"><input type="checkbox" ${isInc ? 'checked' : ''} onchange="toggleFinanceWorkIncluded(${idx}, this.checked)" title="Inclure ce poste"></td>
+                        <td>${line.isFromPreco
+                            ? `<div style="font-size:0.85rem; font-weight:500;">${escapeHtml(line.label)}</div>`
+                            : `<div style="display:flex; gap:6px; align-items:center;"><select style="width:130px; font-size:0.8rem;" onchange="updateFinanceWorkRow(${idx}, 'posteId', this.value)">${Object.keys(financeBaremes.workRatios).map(pId => `<option value="${pId}" ${line.posteId === pId ? 'selected' : ''}>${escapeHtml(db[pId] ? db[pId].title : pId)}</option>`).join('')}</select><input type="text" style="flex:1;" value="${escapeHtml(line.label)}" onchange="updateFinanceWorkRow(${idx}, 'label', this.value)"></div>`}</td>
+                        <td><input type="number" min="0" step="0.5" value="${line.qty}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'qty', parseFloat(this.value) || 0)"></td>
+                        <td><input type="number" min="0" step="1" value="${line.unitCost}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'unitCost', parseFloat(this.value) || 0)"></td>
+                        <td style="text-align:right; font-weight:bold;">${formatEuroRange(line.lineTTC)}</td>
+                        ${flags.cee ? `
+                            <td><input type="number" min="0" step="100" value="${line.cumac}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCumac', this.value === '' ? null : (parseFloat(this.value) || 0))" title="kWh cumac"></td>
+                            <td><input type="number" min="0" step="10" value="${line.standardCeeEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Prime CEE (€)"></td>
+                            <td style="font-size:0.72rem; color:#475569; line-height:1.25;">${escapeHtml(ceeMethodLabel(line, summary.profile.key))}</td>
+                            <td style="background:#f4fbf7;"><input type="number" min="0" step="10" value="${line.cdpBonusEuro}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))" title="Coup de pouce CEE (€)"></td>` : ''}
+                        <td style="text-align:center;"><button class="btn btn-danger" style="padding:4px 7px;" onclick="removeFinanceWorkRow(${idx})" title="Supprimer">&times;</button></td>
+                    </tr>`;
             }).join('');
-
             if (compFoot) {
-                compFoot.innerHTML = `
-                    <tr style="background:#f0f4f8; font-weight:bold;">
-                        <td colspan="5" style="text-align:right;">TOTAL TRAVAUX &amp; AIDES RETENUS :</td>
-                        <td style="text-align:right; font-size:1rem;">${formatEuroRange(summary.totalTTC)}</td>
-                        <td style="text-align:right; color:#64748b;">${Math.round(summary.scenGeste.lines.filter(l => l.included !== false).reduce((a, l) => a + (l.cumac || 0), 0)).toLocaleString('fr-FR')}</td>
-                        <td style="text-align:right; color:#27ae60;" title="Prime CEE standard : fourchette min à max selon l'offre de l'obligé CEE">${formatEuroSpan(summary.scenGeste.totalStandardCeeMin || 0, summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee)}</td>
-                        <td style="text-align:right; color:#1e8449; background:#eafaf1;">${formatEuroRange(summary.scenGeste.totalCdpBonus)}</td>
-                        <td style="text-align:right; color:#d35400; background:#fdf6ec;">${formatEuroRange(summary.scenGeste.totalMpr)}</td>
-                        <td style="font-size:0.7rem; color:#64748b;">kWh cumac ÷ 1000 × taux €/MWh</td>
-                        <td></td>
-                    </tr>
-                `;
+                compFoot.innerHTML = flags.cee
+                    ? `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td style="text-align:right;">${Math.round(summary.scenGeste.lines.filter(l => l.included !== false).reduce((a, l) => a + (l.cumac || 0), 0)).toLocaleString('fr-FR')}</td><td style="text-align:right; color:#27ae60;">${formatEuroSpan(summary.scenGeste.totalStandardCeeMin || 0, summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee)}</td><td></td><td style="text-align:right; color:#1e8449;">${formatEuroRange(summary.scenGeste.totalCdpBonus)}</td><td></td></tr>`
+                    : `<tr style="background:#f0f4f8; font-weight:bold;"><td colspan="4" style="text-align:right;">TOTAL TRAVAUX :</td><td style="text-align:right;">${formatEuroRange(summary.scenGeste.totalTTC)}</td><td></td></tr>`;
             }
         }
     }
 
     const warnBox = document.getElementById('ecretementWarningBox');
     if (warnBox) {
-        let msgs = [];
-        if (summary.scenGeste.ecretementApplied) msgs.push("Mono-geste : " + summary.scenGeste.ecretementMessage);
-        if (summary.scenAmpleur.ecretementApplied) msgs.push("Rénovation d’ampleur : " + summary.scenAmpleur.ecretementMessage);
-        if (msgs.length > 0) {
-            warnBox.style.display = 'block';
-            warnBox.innerHTML = "⚠️ " + msgs.join("<br>⚠️ ");
-        } else {
-            warnBox.style.display = 'none';
-        }
+        const msgs = [];
+        if (flags.cee && summary.scenGeste.ecretementApplied) msgs.push('Par geste : ' + summary.scenGeste.ecretementMessage);
+        if (flags.anah && summary.scenAmpleur.ecretementApplied) msgs.push('Rénovation globale : ' + summary.scenAmpleur.ecretementMessage);
+        warnBox.style.display = msgs.length ? 'block' : 'none';
+        warnBox.innerHTML = msgs.length ? '⚠️ ' + msgs.map(escapeHtml).join('<br>⚠️ ') : '';
     }
 
     const epciObj = localAidsDb[fin.epci] || localAidsDb.tours_metropole;
@@ -9579,68 +9637,38 @@ function renderFinanceTab() {
     if (epciNameLbl) epciNameLbl.textContent = epciObj.name;
     const epciBadge = document.getElementById('epciActiveHeaderBadge');
     if (epciBadge) {
-        epciBadge.textContent = fin.showLocalAids ? `Pris en compte : ${formatEuro(summary.localInfo.totalLocal)}` : `Exclu du calcul`;
-        epciBadge.style.color = fin.showLocalAids ? '#27ae60' : '#94a3b8';
+        epciBadge.textContent = flags.local ? `Pris en compte : ${formatEuro(summary.localInfo.totalLocal)}` : 'Exclu du calcul';
+        epciBadge.style.color = flags.local ? '#27ae60' : '#94a3b8';
     }
-
     const epciContainer = document.getElementById('epciAidsCheckboxesContainer');
     if (epciContainer) {
         const selectedIds = Array.isArray(fin.selectedEpciAids) ? fin.selectedEpciAids : [];
         epciContainer.innerHTML = epciObj.aids.map(aid => {
             const isChecked = selectedIds.includes(aid.id);
-            return `
-                <div class="epci-aid-card ${isChecked ? 'checked' : ''}" onclick="toggleEpciAid('${aid.id}')">
-                    <input type="checkbox" ${isChecked ? 'checked' : ''} style="margin-top:3px;" onclick="event.stopPropagation(); toggleEpciAid('${aid.id}')">
-                    <div style="flex:1;">
-                        <div style="font-weight:600; font-size:0.86rem; color:var(--primary-color);">${aid.label}</div>
-                        <div style="font-size:0.78rem; color:#555; margin-top:2px;">${aid.desc}</div>
-                        <div style="font-weight:bold; font-size:0.85rem; color:#27ae60; margin-top:4px;">+ ${formatEuro(aid.amount)}</div>
-                    </div>
-                </div>
-            `;
+            return `<div class="epci-aid-card ${isChecked ? 'checked' : ''}" onclick="toggleEpciAid('${aid.id}')"><input type="checkbox" ${isChecked ? 'checked' : ''} style="margin-top:3px;" onclick="event.stopPropagation(); toggleEpciAid('${aid.id}')"><div style="flex:1;"><div style="font-weight:600; font-size:0.86rem; color:var(--primary-color);">${escapeHtml(aid.label)}</div><div style="font-size:0.78rem; color:#555; margin-top:2px;">${escapeHtml(aid.desc)}</div><div style="font-weight:bold; font-size:0.85rem; color:#27ae60; margin-top:4px;">+ ${formatEuro(aid.amount)}</div></div></div>`;
         }).join('');
     }
 
     const restBanner = document.getElementById('financingRestActualiseBanner');
     if (restBanner) {
-        const pctEmpruntGeste = summary.scenGeste.resteACharge > 0 ? Math.min(100, (summary.totalEmprunte / summary.scenGeste.resteACharge) * 100) : 0;
-        const pctApportGeste = summary.scenGeste.resteACharge > 0 ? Math.max(0, 100 - pctEmpruntGeste) : 0;
-        const pctEmpruntAmpleur = summary.scenAmpleur.resteACharge > 0 ? Math.min(100, (summary.totalEmprunte / summary.scenAmpleur.resteACharge) * 100) : 0;
-        const pctApportAmpleur = summary.scenAmpleur.resteACharge > 0 ? Math.max(0, 100 - pctEmpruntAmpleur) : 0;
-        const pctFinTotalTTC = summary.totalTTC > 0 ? ((summary.totalAides + summary.totalEmprunte) / summary.totalTTC) * 100 : 0;
-
+        const pctEmpruntGeste = summary.scenGeste.resteACharge > 0 ? Math.min(100, summary.totalEmprunte / summary.scenGeste.resteACharge * 100) : 0;
+        const pctEmpruntAmpleur = summary.scenAmpleur.resteACharge > 0 ? Math.min(100, summary.totalEmprunte / summary.scenAmpleur.resteACharge * 100) : 0;
         restBanner.innerHTML = `
-            <div>
-                <div style="font-size:0.82rem; text-transform:uppercase; font-weight:700; color:#1b4f72;">Couverture du Reste à Charge par les Prêts (%)</div>
-                <div style="font-size:0.84rem; color:#334155; margin-top:4px;">
-                    • <strong>Mono-geste :</strong> Prêts = <strong>${formatPercent(pctEmpruntGeste)}</strong> du reste à charge • Apport = <strong>${formatPercent(pctApportGeste)}</strong> (${formatEuroRange(summary.apportGeste)})<br>
-                    • <strong>Ampleur :</strong> Prêts = <strong>${formatPercent(pctEmpruntAmpleur)}</strong> du reste à charge • Apport = <strong>${formatPercent(pctApportAmpleur)}</strong> (${formatEuroRange(summary.apportAmpleur)})
-                </div>
-            </div>
-            <div style="text-align:right;">
-                <div style="font-size:0.8rem; color:#475569;">Taux de financement global (Aides + Prêts)</div>
-                <div style="font-size:1.15rem; font-weight:bold; color:#1b4f72;">${formatPercent(Math.min(100, pctFinTotalTTC))} du projet TTC</div>
-                <div style="font-size:0.78rem; color:#475569;">Mensualités : ${summary.totalMensualites > 0 ? formatEuroRange(summary.totalMensualites) + '/mois' : '0 €/mois'}</div>
-            </div>
-        `;
+            <div><div style="font-size:0.82rem; text-transform:uppercase; font-weight:700; color:#1b4f72;">Couverture du reste à charge par les prêts</div><div style="font-size:0.84rem; color:#334155; margin-top:4px;">• <strong>Par geste :</strong> ${formatPercent(pctEmpruntGeste)} empruntés • Apport ${formatEuroRange(summary.apportGeste)}<br>• <strong>Rénovation globale :</strong> ${formatPercent(pctEmpruntAmpleur)} empruntés • Apport ${formatEuroRange(summary.apportAmpleur)}</div></div>
+            <div style="text-align:right;"><div style="font-size:0.8rem; color:#475569;">Mensualités cumulées</div><div style="font-size:1.15rem; font-weight:bold; color:#1b4f72;">${summary.totalMensualites > 0 ? formatEuroRange(summary.totalMensualites) + '/mois' : '0 €/mois'}</div></div>`;
     }
-
     const ecoBox = document.getElementById('ecoPtzResultBox');
     if (ecoBox) {
-        const ecoPctTTC = summary.totalTTC > 0 ? (summary.ecoPtzMontant / summary.totalTTC) * 100 : 0;
-        const ecoPctRacGeste = summary.scenGeste.resteACharge > 0 ? (summary.ecoPtzMontant / summary.scenGeste.resteACharge) * 100 : 0;
         ecoBox.innerHTML = summary.ecoPtzMontant > 0
-            ? `Taux : <strong>0,0 %</strong> • Part du projet : <strong>${formatPercent(ecoPctTTC)}</strong> du TTC (<strong>${formatPercent(Math.min(100, ecoPctRacGeste))}</strong> du reste à charge)<br>Mensualité (± 10 %) : <strong style="color:#1b4f72; font-size:1.02rem;">${formatEuroRange(summary.mensualiteEcoPtz)} / mois</strong> sur ${summary.ecoPtzDuree} ans`
-            : `<span style="color:#777; font-style:italic;">Cliquez sur « Auto Geste » ou « Auto Ampleur ».</span>`;
+            ? `Taux : <strong>0,0 %</strong> • Capital : <strong>${formatEuro(summary.ecoPtzMontant)}</strong><br>Mensualité (± 10 %) : <strong style="color:#1b4f72; font-size:1.02rem;">${formatEuroRange(summary.mensualiteEcoPtz)} / mois</strong> sur ${summary.ecoPtzDuree} ans`
+            : '<span style="color:#777; font-style:italic;">Cliquez sur « Auto Geste » ou « Auto Global », ou saisissez un capital.</span>';
     }
-
     const classicBox = document.getElementById('classicLoanResultBox');
     if (classicBox) {
-        const clsPctTTC = summary.totalTTC > 0 ? (summary.classicLoanMontant / summary.totalTTC) * 100 : 0;
-        const clsCoutPct = summary.classicLoanMontant > 0 ? (summary.coutTotalClassic / summary.classicLoanMontant) * 100 : 0;
+        const clsCoutPct = summary.classicLoanMontant > 0 ? summary.coutTotalClassic / summary.classicLoanMontant * 100 : 0;
         classicBox.innerHTML = summary.classicLoanMontant > 0
-            ? `TAEG : <strong>${formatPercent(summary.classicLoanRate)}</strong> • Part du projet : <strong>${formatPercent(clsPctTTC)}</strong> du TTC • Coût intérêts : <strong>+${formatPercent(clsCoutPct)}</strong> du capital<br>Mensualité (± 10 %) : <strong style="color:#2c3e50; font-size:1.02rem;">${formatEuroRange(summary.mensualiteClassic)} / mois</strong> sur ${summary.classicLoanDuree} ans`
-            : `<span style="color:#777; font-style:italic;">Renseignez un montant.</span>`;
+            ? `TAEG : <strong>${formatPercent(summary.classicLoanRate)}</strong> • Capital : <strong>${formatEuro(summary.classicLoanMontant)}</strong> • Intérêts : <strong>+${formatPercent(clsCoutPct)}</strong><br>Mensualité (± 10 %) : <strong style="color:#2c3e50; font-size:1.02rem;">${formatEuroRange(summary.mensualiteClassic)} / mois</strong> sur ${summary.classicLoanDuree} ans`
+            : '<span style="color:#777; font-style:italic;">Renseignez un montant.</span>';
     }
 }
 
@@ -12603,6 +12631,121 @@ function fallbackCopyText(txt) {
     document.body.removeChild(ta);
 }
 
+function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
+    const fin = currentReport.finance;
+    const summary = computeFinanceSummary();
+    const flags = summary.flags;
+    if (!flags.anah && !flags.cee && !flags.local && !flags.loans && !flags.comparison) return '';
+    const elig = evaluateAmpleurEligibility(fin, fin.works || []);
+    const section = (key, label, content) => content
+        ? `<div class="${secHidden(key)}" data-sec="${key}">${miniToggleHtml(key, label)}${content}</div>`
+        : '';
+    const row = (label, value, color = '') => `<tr><td style="padding:3px 0; color:#575756;">${label}</td><td style="padding:3px 0; text-align:right; ${color ? `color:${color}; font-weight:bold;` : ''}">${value}</td></tr>`;
+    const scenarioRows = (scen, apport, isAmpleur, showCost = true, showSource = true) => {
+        const sourceEnabled = isAmpleur ? flags.anah : flags.cee;
+        const sourceLabel = isAmpleur ? 'Aide nationale ANAH' : 'Aides privées CEE';
+        const sourceAmount = isAmpleur ? scen.totalMpr : scen.totalCee;
+        return ''
+            + (showCost ? row('Coût total travaux TTC :', formatPdfRangeVisual(scen.totalTTC)) : '')
+            + (showSource ? (sourceEnabled
+                ? row(sourceLabel + ' :', '- ' + formatEuro(sourceAmount), '#F3723C')
+                : row(sourceLabel + ' :', '<span style="color:#94a3b8; font-style:italic;">Non intégrée</span>')) : '')
+            + (flags.local && scen.aidesLocales > 0 ? row('Aides locales :', '- ' + formatEuro(scen.aidesLocales), '#d68910') : '')
+            + row('<strong>Total des aides retenues :</strong>', '- ' + formatEuro(scen.totalAides), '#F3723C')
+            + row('<strong>Reste à charge après aides :</strong>', formatPdfRangeVisual(scen.resteACharge), pCol)
+            + (flags.loans ? row('Prêts simulés :', '- ' + formatEuro(summary.totalEmprunte) + ' (' + formatEuro(summary.totalMensualites) + '/mois)', pCol) + row('<strong>Apport personnel net :</strong>', formatPdfRangeVisual(apport), pCol) : '');
+    };
+    const parts = [];
+    parts.push(`<div style="font-size:8.5pt; margin-bottom:8px; background:#F9F5F0; padding:6px 10px; border-left:4px solid #DED6D9; border-radius:4px;"><strong style="color:${pCol};">Profil :</strong> ${escapeHtml(summary.profile.label)} — <strong style="color:${pCol};">Territoire :</strong> ${escapeHtml(summary.localInfo.epciName)}</div>`);
+
+    if (flags.anah) {
+        const mar = computeMarAidDetails(fin, summary.profile.key);
+        const content = `
+            <div class="pdf-avoid-break" style="margin-top:8px; border:1px solid #DED6D9; border-left:5px solid #2980b9; border-radius:6px; padding:9px 11px; background:#F8FBFF;">
+                <div class="pdf-subhead" style="color:${pCol};">1. AIDES NATIONALES DE L’ANAH — RÉNOVATION GLOBALE</div>
+                <div style="font-size:8.2pt; margin-bottom:6px; color:${elig.isEligible ? '#166534' : '#991b1b'}; font-weight:bold;">${elig.isEligible ? '✅ Éligibilité au parcours accompagné validée' : '❌ Conditions non remplies : ' + escapeHtml(elig.missingReasons.join(' • '))}</div>
+                <table style="width:100%; border-collapse:collapse; font-size:8.4pt;">${scenarioRows(summary.scenAmpleur, summary.apportAmpleur, true)}</table>
+                <div style="margin-top:7px; padding:6px 8px; background:#fff; border:1px solid #DED6D9; border-radius:5px; font-size:7.8pt;">
+                    <strong>Accompagnement MAR' obligatoire :</strong> coût estimé ${formatEuro(mar.marCostEst)} • aides ${formatEuro(mar.marTotalAid)} • reste à charge ${formatEuro(mar.marRac)}<br>
+                    <span style="color:#575756;">${escapeHtml(mar.marSourceLabel)} — plafond Anah ${formatEuro(mar.marCap)}.</span>
+                </div>
+            </div>`;
+        parts.push(section('fin_anah', '1. Aides nationales ANAH — rénovation globale', content));
+    }
+
+    if (flags.cee) {
+        const scen = summary.scenGeste;
+        const lines = scen.lines.filter(line => line.included !== false);
+        const rows = lines.map(line => {
+            const rc = financeBaremes.workRatios[line.posteId] || {};
+            const fiche = rc.ficheCode && rc.ficheCode !== 'HORS-CEE' ? rc.ficheCode : 'À confirmer';
+            return `<tr><td><strong>${escapeHtml(fiche)}</strong> — ${escapeHtml(line.label)}</td><td class="num">${formatEuro(line.lineTTC)}</td><td class="num">${Math.round(line.cumac || 0).toLocaleString('fr-FR')}</td><td class="num">${formatEuro(line.standardCeeEuro)}</td><td class="num">${formatEuro(line.cdpBonusEuro)}</td><td class="num" style="color:#1e8449; font-weight:bold;">${formatEuro(line.ceeEuro)}</td></tr>`;
+        }).join('');
+        const rate = ceeRateRangeForProfile(summary.profile.key);
+        const content = `
+            <div class="pdf-avoid-break" style="margin-top:8px; border:1px solid #DED6D9; border-left:5px solid #27ae60; border-radius:6px; padding:9px 11px; background:#F4FBF7;">
+                <div class="pdf-subhead" style="color:${pCol};">2. AIDES PRIVÉES CEE — RÉNOVATION PAR GESTE</div>
+                <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:7.8pt; color:#166534; font-weight:bold; margin-bottom:7px;"><span>1. Simuler</span><span>2. Artisan RGE</span><span>3. Dossier CEE</span><span>4. Virement en euros</span></div>
+                <table class="pdf-finance-table">
+                    <thead><tr><th style="width:42%;">Opération / fiche</th><th class="num">Travaux TTC</th><th class="num">kWh cumac</th><th class="num">Prime standard</th><th class="num">Coup de pouce</th><th class="num">Total CEE</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="6" style="color:#64748b;">Aucun poste retenu.</td></tr>'}
+                        <tr style="background:#F9F5F0; font-weight:bold;"><td>TOTAL</td><td class="num">${formatEuro(scen.totalTTC)}</td><td class="num">${Math.round(lines.reduce((sum, line) => sum + (line.cumac || 0), 0)).toLocaleString('fr-FR')}</td><td class="num">${formatEuro(scen.totalStandardCee)}</td><td class="num">${formatEuro(scen.totalCdpBonus)}</td><td class="num">${formatEuro(scen.totalCeeRaw)}</td></tr>
+                    </tbody>
+                </table>
+                <table style="width:100%; border-collapse:collapse; font-size:8.4pt; margin-top:6px;">${scenarioRows(scen, summary.apportGeste, false, false, false)}</table>
+                <div style="font-size:7.4pt; color:#575756; font-style:italic; margin-top:5px;">Valorisation indicative : kWh cumac ÷ 1000 × ${rate.min.toFixed(2)} à ${rate.max.toFixed(2)} €/MWh cumac (médiane ${rate.med.toFixed(2)} €). Montant définitif selon l’obligé CEE et l’instruction du dossier. Simulation en euros : www.primesenergie.fr/simulation-primes-energie.</div>
+            </div>`;
+        parts.push(section('fin_cee', '2. Aides privées CEE — rénovation par geste', content));
+    }
+
+    if (flags.local) {
+        const local = summary.localInfo;
+        const labels = (local.selectedLabels || []).map(label => `<div>• ${escapeHtml(label)}</div>`).join('');
+        const content = `
+            <div class="pdf-avoid-break" style="margin-top:8px; border:1px solid #DED6D9; border-left:5px solid #d68910; border-radius:6px; padding:9px 11px; background:#FFFDF9;">
+                <div class="pdf-subhead" style="color:${pCol};">3. AIDES LOCALES COMPLÉMENTAIRES — ${escapeHtml(local.epciName)}</div>
+                <div style="font-size:8.4pt;"><strong>Total retenu : ${formatEuro(local.totalLocal)}</strong></div>
+                ${labels || '<div style="font-size:8pt; color:#64748b;">Aucune aide locale prédéfinie sélectionnée.</div>'}
+                ${local.customAmt > 0 ? `<div style="font-size:8.2pt;">• Complément manuel : <strong>${formatEuro(local.customAmt)}</strong></div>` : ''}
+                ${fin.aidesLocalesDetail ? `<div style="font-size:7.8pt; font-style:italic; color:#575756; margin-top:4px;">${escapeHtml(fin.aidesLocalesDetail)}</div>` : ''}
+            </div>`;
+        parts.push(section('fin_localaids', '3. Aides locales complémentaires', content));
+    }
+
+    if (flags.loans) {
+        const content = `
+            <div class="pdf-avoid-break" style="margin-top:8px; border:1px solid #DED6D9; border-left:5px solid ${pCol}; border-radius:6px; padding:9px 11px; background:#F9F5F0;">
+                <div class="pdf-subhead" style="color:${pCol};">4. SIMULATION DE PRÊTS</div>
+                <div style="font-size:8.4pt; margin-bottom:7px;">Capital emprunté : <strong>${formatEuro(summary.totalEmprunte)}</strong> • Mensualités cumulées : <strong>${formatEuro(summary.totalMensualites)}/mois</strong></div>
+                <div class="pdf-loan-grid">
+                    <div class="pdf-loan-card"><strong>Éco-PTZ — 0 %</strong><div>Capital : ${formatEuro(summary.ecoPtzMontant)} sur ${summary.ecoPtzDuree} ans</div><div>Mensualité : ${formatEuro(summary.mensualiteEcoPtz)}/mois</div></div>
+                    <div class="pdf-loan-card"><strong>Prêt classique — TAEG ${formatPercent(summary.classicLoanRate)}</strong><div>Capital : ${formatEuro(summary.classicLoanMontant)} sur ${summary.classicLoanDuree} ans</div><div>Mensualité : ${formatEuro(summary.mensualiteClassic)}/mois • Intérêts : ${formatEuro(summary.coutTotalClassic)}</div></div>
+                </div>
+                ${summary.totalEmprunte === 0 ? '<div style="font-size:8pt; color:#64748b; font-style:italic;">Aucun capital de prêt saisi.</div>' : ''}
+            </div>`;
+        parts.push(section('fin_loans', '4. Simulation de prêts', content));
+    }
+
+    if (flags.comparison) {
+        const card = (title, scen, apport, isAmpleur, color) => `
+            <div class="pdf-loan-card" style="border-top:4px solid ${color};">
+                <strong style="color:${color}; font-size:9pt;">${title}</strong>
+                ${isAmpleur && !elig.isEligible ? `<div style="color:#991b1b; font-size:7.5pt; margin:4px 0;">Non éligible : ${escapeHtml(elig.missingReasons.join(' • '))}</div>` : ''}
+                <table style="width:100%; border-collapse:collapse; font-size:7.8pt; margin-top:5px;">${scenarioRows(scen, apport, isAmpleur)}</table>
+            </div>`;
+        const content = `
+            <div class="pdf-avoid-break" style="margin-top:8px;">
+                <div class="pdf-subhead" style="color:${pCol};">5. COMPARATIF RÉNOVATION GLOBALE / PAR GESTE</div>
+                <div class="pdf-loan-grid">${card('Rénovation globale / ANAH', summary.scenAmpleur, summary.apportAmpleur, true, '#2980b9')}${card('Rénovation par geste / CEE', summary.scenGeste, summary.apportGeste, false, '#27ae60')}</div>
+            </div>`;
+        parts.push(section('fin_comparison', '5. Comparatif rénovation globale / par geste', content));
+    }
+
+    if (fin.comment) parts.push(`<div class="pdf-avoid-break" style="margin-top:8px; font-size:8.4pt; font-style:italic; color:#575756; background:#F9F5F0; border-left:3.5px solid #DED6D9; padding:6px 10px;">💬 ${escapeHtml(fin.comment)}</div>`);
+    if (trameConfig.financeDisclaimer) parts.push(`<div class="pdf-avoid-break" style="margin-top:8px; font-size:7.6pt; color:#575756; font-style:italic;">${escapeHtml(trameConfig.financeDisclaimer)}</div>`);
+    return parts.join('');
+}
+
 function renderPDFPreview() {
     const area = document.getElementById('pdf-render-area');
     if (!area) return;
@@ -12823,295 +12966,18 @@ function renderPDFPreview() {
     }
 
     if (currentReport.finance) {
-        const fin = currentReport.finance;
-        const summary = computeFinanceSummary();
-        const pdfAmpleurEligCheck = evaluateAmpleurEligibility(fin, fin.works || []);
-        if (!pdfAmpleurEligCheck.isEligible && fin.includeAmpleurInPdf !== false) {
-            fin.includeAmpleurInPdf = false;
-            saveLocalState();
+        const financeContent = financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml);
+        if (financeContent) {
+            const page2Class = isFirstPage2Section ? ' pdf-section-gap' : '';
+            isFirstPage2Section = false;
+            bodyHtml += `
+                <div class="pdf-section${page2Class}${secHidden('finance')}" data-sec="finance">
+                    ${secToggleHtml('finance', 'Afficher l’étude financière & aides dans le PDF')}
+                    <div class="pdf-section-title" style="background:${pCol};"><span>${secLabel('finance')} ÉTUDE FINANCIÈRE ÉNERGÉTIQUE &amp; AIDES</span><span style="font-size:7.5pt; opacity:0.9;">ANAH • CEE • aides locales • prêts</span></div>
+                    ${financeContent}
+                </div>`;
         }
-        const incGeste = fin.includeGesteInPdf !== false;
-        const incAmpleur = pdfAmpleurEligCheck.isEligible && (fin.includeAmpleurInPdf !== false);
-        const incLocalAids = (fin.includeLocalAidsInPdf !== false) && (fin.showLocalAids !== false) && ((summary.localInfo.totalLocal || 0) > 0 || (fin.aidesLocalesDetail || '').trim() !== '');
-        const showLoansInPdf = (fin.includeLoansInPdf !== false) && (fin.showFinancing !== false) && (summary.totalEmprunte > 0);
-        if (currentReport.pdfSections) {
-            currentReport.pdfSections.fin_geste = incGeste;
-            currentReport.pdfSections.fin_ampleur = incAmpleur;
-            currentReport.pdfSections.fin_localaids = incLocalAids;
-            currentReport.pdfSections.fin_loans = showLoansInPdf;
-        }
-
-        const renderPdfOptionCard = (scen, apportNet, title, borderColor, bgTint, isAmpleurCard = false) => {
-            const marDetails = computeMarAidDetails(fin, summary.profile.key);
-            const showAnahMarPdf = marDetails.marAidSource === 'anah' || marDetails.marAidSource === 'anah_epci';
-            const showEpciMarPdf = marDetails.marAidSource === 'epci' || marDetails.marAidSource === 'anah_epci';
-            const marPdfBlock = isAmpleurCard ? `
-                <div style="margin-top:7px; padding:6px 8px; background:#F9F5F0; border:1px solid #DED6D9; border-radius:5px; font-size:7.6pt; color:${pCol};">
-                    <div style="font-weight:bold; margin-bottom:2px;">📋 Accompagnement MAR' obligatoire (${marDetails.marSourceLabel}) :</div>
-                    <div style="display:flex; justify-content:space-between;"><span>• Coût prestation MAR' estimé :</span><strong>${formatEuro(marDetails.marCostEst)} TTC</strong></div>
-                    ${showAnahMarPdf ? `<div style="display:flex; justify-content:space-between;"><span>• Aide Anah 100 % (plafond ${formatEuro(marDetails.marCap)}) :</span><strong style="color:${aCol};">- ${formatEuro(marDetails.marAnahAid)}</strong></div>` : ''}
-                    ${showEpciMarPdf ? `<div style="display:flex; justify-content:space-between;"><span>• Aide EPCI (${summary.localInfo.epciName}) :</span><strong style="color:#ED6A32;">- ${formatEuro(marDetails.marEpciAid)}</strong></div>` : ''}
-                    <div style="display:flex; justify-content:space-between; border-top:1px dashed #DED6D9; margin-top:2px; padding-top:2px;">
-                        <span>• Reste à charge MAR' :</span>
-                        <strong>${formatEuro(marDetails.marRac)}</strong>
-                    </div>
-                </div>
-            ` : '';
-            const pctMpr = scen.totalTTC > 0 ? (scen.totalMpr / scen.totalTTC) * 100 : 0;
-            const pctCee = scen.totalTTC > 0 ? (scen.totalCee / scen.totalTTC) * 100 : 0;
-            const pctLoc = scen.totalTTC > 0 ? (scen.aidesLocales / scen.totalTTC) * 100 : 0;
-            const pctAides = scen.totalTTC > 0 ? (scen.totalAides / scen.totalTTC) * 100 : 0;
-            const pctRac = scen.totalTTC > 0 ? (scen.resteACharge / scen.totalTTC) * 100 : 0;
-            const pctPretsTTC = scen.totalTTC > 0 ? Math.min(pctRac, (summary.totalEmprunte / scen.totalTTC) * 100) : 0;
-            const pctApportTTC = scen.totalTTC > 0 ? (apportNet / scen.totalTTC) * 100 : 0;
-
-            return `
-            <div class="pdf-avoid-break" style="border: 1.5px solid ${borderColor}; border-top: 4px solid ${borderColor}; border-radius: 6px; padding: 10px 12px; background: ${bgTint};">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #DED6D9; padding-bottom:5px; margin-bottom:7px;">
-                    <strong style="color:${borderColor}; font-size:9.8pt;">${title}</strong>
-                    <span style="background:${borderColor}; color:#fff; font-size:7.5pt; font-weight:bold; padding:2px 7px; border-radius:10px;">${formatPercent(pctAides, 0)} d’aides</span>
-                </div>
-
-                <!-- Barre visuelle de répartition en % du projet TTC (couleurs PPT) -->
-                <div style="margin-bottom:8px;">
-                    <div style="height:9px; width:100%; background:#DED6D9; border-radius:4px; overflow:hidden; display:flex; border:1px solid #DED6D9;">
-                        <div style="width:${Math.min(100, pctAides)}%; background:${aCol};" title="Aides : ${formatPercent(pctAides, 0)}"></div>
-                        ${showLoansInPdf && pctPretsTTC > 0 ? `<div style="width:${Math.min(100 - Math.min(100, pctAides), pctPretsTTC)}%; background:${pCol};" title="Prêts : ${formatPercent(pctPretsTTC, 0)}"></div>` : ''}
-                        <div style="flex:1; background:#F9F5F0;" title="Apport / Reste : ${formatPercent(showLoansInPdf ? pctApportTTC : pctRac, 0)}"></div>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; font-size:7pt; color:#575756; margin-top:2px;">
-                        <span><strong style="color:${aCol};">●</strong> Aides : <strong>${formatPercent(pctAides, 0)}</strong></span>
-                        ${showLoansInPdf ? `<span><strong style="color:${pCol};">●</strong> Prêts : <strong>${formatPercent(pctPretsTTC, 0)}</strong></span>` : ''}
-                        <span><strong style="color:#DED6D9;">●</strong> ${showLoansInPdf ? 'Apport' : 'Reste'} : <strong>${formatPercent(showLoansInPdf ? pctApportTTC : pctRac, 0)}</strong></span>
-                    </div>
-                </div>
-
-                <table style="width:100%; border-collapse:collapse; font-size:8.5pt;">
-                    <tr>
-                        <td style="padding:3px 0; color:#575756; vertical-align:middle;">Coût total travaux TTC :</td>
-                        <td style="padding:3px 0; text-align:right;">${formatPdfRangeVisual(scen.totalTTC)}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding:2px 0; color:#575756;">MaPrimeRénov' (${formatPercent(pctMpr, 0)}) :</td>
-                        <td style="padding:2px 0; text-align:right; color:#F3723C; font-weight:bold;">- ${formatEuro(scen.totalMpr)}</td>
-                    </tr>
-                    ${isAmpleurCard ? `<tr><td style="padding:2px 0; color:#575756;">Primes CEE :</td><td style="padding:2px 0; text-align:right; color:#94a3b8; font-style:italic; font-size:7.6pt;">non cumulables avec le Parcours Accompagné</td></tr>` : `<tr>
-                        <td style="padding:2px 0; color:#575756;">Primes CEE (${formatPercent(pctCee, 0)}) :</td>
-                        <td style="padding:2px 0; text-align:right; color:${aCol}; font-weight:bold;">- ${formatEuro(scen.totalCee)}</td>
-                    </tr>`}
-                    ${(fin.showLocalAids !== false && scen.aidesLocales > 0) ? `<tr><td style="padding:2px 0; color:#575756;">Aides locales (${formatPercent(pctLoc, 0)}) :</td><td style="padding:2px 0; text-align:right; color:#ED6A32; font-weight:bold;">- ${formatEuro(scen.aidesLocales)}</td></tr>` : ''}
-                    <tr style="border-top:1px solid #DED6D9;">
-                        <td style="padding:4px 0 2px 0; font-weight:bold; color:${aCol};">Total des aides (${formatPercent(pctAides, 0)}) :</td>
-                        <td style="padding:4px 0 2px 0; text-align:right; font-weight:bold; color:${aCol};">- ${formatEuro(scen.totalAides)}</td>
-                    </tr>
-                    <tr style="border-top:1.5px solid #DED6D9; background:rgba(255,255,255,0.85);">
-                        <td style="padding:5px 2px; font-weight:bold; font-size:8.8pt; color:${pCol}; vertical-align:middle;">Reste à charge (${formatPercent(pctRac, 0)}) :</td>
-                        <td style="padding:5px 2px; text-align:right;">${formatPdfRangeVisual(scen.resteACharge)}</td>
-                    </tr>
-                    ${showLoansInPdf ? `
-                    <tr>
-                        <td style="padding:3px 0 1px 0; color:${pCol}; font-size:8.2pt;">Financement par prêts (${formatPercent(pctPretsTTC, 0)} du TTC) :</td>
-                        <td style="padding:3px 0 1px 0; text-align:right; color:${pCol}; font-weight:bold; font-size:8.2pt;">- ${formatEuro(summary.totalEmprunte)}</td>
-                    </tr>
-                    <tr style="border-top:1px dashed #DED6D9;">
-                        <td style="padding:4px 0 0 0; font-weight:bold; color:#575756; vertical-align:middle;">Apport personnel (${formatPercent(pctApportTTC, 0)}) :</td>
-                        <td style="padding:4px 0 0 0; text-align:right;">${formatPdfRangeVisual(apportNet)}</td>
-                    </tr>` : ''}
-                </table>
-                ${marPdfBlock}
-            </div>
-            `;
-        };
-
-        let pdfGesteHtml = '';
-        let pdfAmpleurHtml = '';
-        let pdfLocalAidsHtml = '';
-        const pdfAmpleurElig = evaluateAmpleurEligibility(fin, fin.works || []);
-        const ampBorder = pdfAmpleurElig.isEligible ? "#F3723C" : "#DED6D9";
-        const ampBg = pdfAmpleurElig.isEligible ? "#F9F5F0" : "#DED6D9";
-        const ampTitle2 = pdfAmpleurElig.isEligible
-            ? `Option 2 : Ampleur (+${fin.sautDpe} cl.)`
-            : `Option 2 : Ampleur (Non éligible)`;
-
-        if (incGeste) {
-            pdfGesteHtml = `<div class="pdf-avoid-break" style="margin-top:8px;">${renderPdfOptionCard(summary.scenGeste, summary.apportGeste, "Option 1 : Parcours par geste (CEE + coup de pouce)", "#DED6D9", "#F9F5F0", false)}</div>`;
-        }
-        if (incAmpleur) {
-            pdfAmpleurHtml = `<div class="pdf-avoid-break" style="margin-top:8px;">${renderPdfOptionCard(summary.scenAmpleur, summary.apportAmpleur, ampTitle2, ampBorder, ampBg, true)}</div>`;
-        }
-        if (incLocalAids) {
-            const la = summary.localInfo;
-            const aidRows = (la.selectedLabels || []).map(s => `<div>• ${escapeHtml(s)}</div>`).join('');
-            pdfLocalAidsHtml = `<div class="pdf-avoid-break" style="margin-top:10px; border:1.5px solid #DED6D9; border-left:5px solid #d68910; background:#fffdf9; border-radius:6px; padding:9px 11px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #DED6D9; padding-bottom:5px; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-                    <strong style="color:${pCol}; font-size:9.3pt;">AIDES LOCALES COMPLÉMENTAIRES — ${escapeHtml(la.epciName)}</strong>
-                    <span style="background:#d68910; color:#fff; font-size:7.6pt; font-weight:bold; padding:2px 8px; border-radius:10px;">Total retenu : ${formatEuro(la.totalLocal)}</span>
-                </div>
-                ${aidRows ? `<div style="font-size:8.2pt; color:#575756;">${aidRows}</div>` : ''}
-                ${la.customAmt > 0 ? `<div style="font-size:8.2pt; color:#575756;">• Complément d'aide locale manuel : <strong>${formatEuro(la.customAmt)}</strong></div>` : ''}
-                ${fin.aidesLocalesDetail ? `<div style="font-size:7.8pt; font-style:italic; color:#575756; margin-top:4px;">${escapeHtml(fin.aidesLocalesDetail)}</div>` : ''}
-            </div>`;
-        }
-
-        // Bloc dédié aux simulations de prêt exprimées en % dans le rapport PDF
-        let pdfLoansHtml = '';
-        if (showLoansInPdf) {
-            const pctTotalEmprunteTTC = summary.totalTTC > 0 ? (summary.totalEmprunte / summary.totalTTC) * 100 : 0;
-            const pctCouvRacGeste = summary.scenGeste.resteACharge > 0 ? Math.min(100, (summary.totalEmprunte / summary.scenGeste.resteACharge) * 100) : 0;
-            const pctCouvRacAmpleur = summary.scenAmpleur.resteACharge > 0 ? Math.min(100, (summary.totalEmprunte / summary.scenAmpleur.resteACharge) * 100) : 0;
-
-            const ecoPctCapital = summary.totalEmprunte > 0 ? (summary.ecoPtzMontant / summary.totalEmprunte) * 100 : 0;
-            const ecoPctTTC = summary.totalTTC > 0 ? (summary.ecoPtzMontant / summary.totalTTC) * 100 : 0;
-
-            const clsPctCapital = summary.totalEmprunte > 0 ? (summary.classicLoanMontant / summary.totalEmprunte) * 100 : 0;
-            const clsPctTTC = summary.totalTTC > 0 ? (summary.classicLoanMontant / summary.totalTTC) * 100 : 0;
-            const clsCoutPct = summary.classicLoanMontant > 0 ? (summary.coutTotalClassic / summary.classicLoanMontant) * 100 : 0;
-
-            pdfLoansHtml = `
-                <div class="pdf-avoid-break" style="margin-top:10px; border:1.5px solid #DED6D9; border-left:5px solid ${pCol}; background:#F9F5F0; border-radius:6px; padding:9px 11px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #DED6D9; padding-bottom:5px; margin-bottom:7px; flex-wrap:wrap; gap:6px;">
-                        <strong style="color:${pCol}; font-size:9.3pt;">🏦 SIMULATION DE FINANCEMENT DU RESTE À CHARGE (EN %)</strong>
-                        <span style="background:${pCol}; color:#fff; font-size:7.6pt; font-weight:bold; padding:2px 8px; border-radius:10px;">
-                            Capital emprunté : ${formatPercent(pctTotalEmprunteTTC)} du projet TTC (${formatEuro(summary.totalEmprunte)})
-                        </span>
-                    </div>
-
-                    <div style="font-size:8.2pt; color:#575756; margin-bottom:7px; background:#ffffff; border:1px solid #DED6D9; border-radius:4px; padding:6px 8px;">
-                        <div>• <strong>Couverture du reste à charge par les prêts :</strong>
-                            ${incGeste ? `Mono-geste = <strong>${formatPercent(pctCouvRacGeste)}</strong> (apport <strong>${formatPercent(100 - pctCouvRacGeste)}</strong>)` : ''}
-                            ${(incGeste && incAmpleur) ? ' &nbsp;|&nbsp; ' : ''}
-                            ${incAmpleur ? `Ampleur = <strong>${formatPercent(pctCouvRacAmpleur)}</strong> (apport <strong>${formatPercent(100 - pctCouvRacAmpleur)}</strong>)` : ''}
-                        </div>
-                        <div style="margin-top:3px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                            <span>• <strong>Mensualité totale estimée (± 10 %) :</strong></span>
-                            ${formatPdfRangeInline(summary.totalMensualites)}
-                        </div>
-                    </div>
-
-                    <div class="pdf-loan-grid">
-                        ${summary.ecoPtzMontant > 0 ? `
-                        <div class="pdf-loan-card" style="border-color:#DED6D9; border-top:3px solid #F3723C;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                <strong style="color:${pCol};">Éco-Prêt à Taux Zéro (Éco-PTZ)</strong>
-                                <span style="background:#F9F5F0; color:#F3723C; font-weight:bold; padding:1px 6px; border-radius:8px; font-size:7.5pt;">Taux : 0,0 %</span>
-                            </div>
-                            <div>• Part du financement emprunté : <strong>${formatPercent(ecoPctCapital)}</strong> (${formatPercent(ecoPctTTC)} du TTC)</div>
-                            <div>• Capital : <strong>${formatEuro(summary.ecoPtzMontant)}</strong> sur <strong>${summary.ecoPtzDuree} ans</strong> (${summary.ecoPtzDuree * 12} mois)</div>
-                            <div style="margin-top:3px;">• Mensualité (± 10 %) : ${formatPdfRangeInline(summary.mensualiteEcoPtz)}</div>
-                        </div>` : ''}
-
-                        ${summary.classicLoanMontant > 0 ? `
-                        <div class="pdf-loan-card" style="border-color:#DED6D9; border-top:3px solid ${aCol};">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                <strong style="color:${pCol};">Prêt Travaux Classique</strong>
-                                <span style="background:#F9F5F0; color:#D73F2F; font-weight:bold; padding:1px 6px; border-radius:8px; font-size:7.5pt;">TAEG : ${formatPercent(summary.classicLoanRate)}</span>
-                            </div>
-                            <div>• Part du financement emprunté : <strong>${formatPercent(clsPctCapital)}</strong> (${formatPercent(clsPctTTC)} du TTC)</div>
-                            <div>• Capital : <strong>${formatEuro(summary.classicLoanMontant)}</strong> sur <strong>${summary.classicLoanDuree} ans</strong> • Coût intérêts : <strong>+${formatPercent(clsCoutPct)}</strong></div>
-                            <div style="margin-top:3px;">• Mensualité (± 10 %) : ${formatPdfRangeInline(summary.mensualiteClassic)}</div>
-                        </div>` : ''}
-                    </div>
-                </div>
-            `;
-        }
-
-        const page2Class = isFirstPage2Section ? ' pdf-section-gap' : '';
-        isFirstPage2Section = false;
-        bodyHtml += `
-            <div class="pdf-section${page2Class}${secHidden('finance')}" data-sec="finance">${secToggleHtml('finance', 'Afficher l\u2019étude financière & aides dans le PDF')}
-                <div class="pdf-avoid-break">
-                    <div class="pdf-section-title" style="background:${pCol};"><span>${secLabel('finance')} ÉTUDE FINANCIÈRE ÉNERGÉTIQUE &amp; AIDES</span><span style="font-size:7.5pt; opacity:0.9;">Barèmes Anah &amp; CEE</span></div>
-                                <div class="pdf-parcours-banner">
-                    <div class="pdf-parcours-pill geste" style="border-left-color:${aCol};">
-                        <div style="font-weight:800; color:${pCol}; margin-bottom:2px;">🛠️ Parcours par gestes (Mono-geste)</div>
-                        <div style="color:#575756;">Financement ciblé par équipement : <strong>primes CEE</strong> standard + coup de pouce (isolation, menuiseries, ventilation, chauffage, ECS).</div>
-                    </div>
-                    <div class="pdf-parcours-pill ampleur">
-                        <div style="font-weight:800; color:${pCol}; margin-bottom:2px;">🏠 Parcours accompagné (Ampleur)</div>
-                        <div style="color:#575756;">Gain minimal de <strong>2 classes DPE</strong> avec au moins 2 gestes d’isolation, accompagné par un <strong>Mon Accompagnateur Rénov' (MAR')</strong>.</div>
-                    </div>
-                </div>
-
-                    <div style="font-size:8.5pt; margin-bottom:8px; background:#F9F5F0; padding:6px 10px; border-left:4px solid #DED6D9; border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                        <span><strong style="color:${pCol};">Profil :</strong> ${summary.profile.label} — <strong style="color:${pCol};">Territoire :</strong> ${summary.localInfo.epciName}</span>
-                    </div>
-                </div>
-                <div class="${secHidden('fin_geste')}" data-sec="fin_geste">${miniToggleHtml('fin_geste', '1. Étude par geste : travaux, CEE + coup de pouce')}
-                <table class="pdf-finance-table">
-                    <thead>
-                        <tr>
-                            <th style="width:36%; ">Poste / Préconisation</th>
-                            <th class="num" style="width:7%; ">Qté</th>
-                            <th class="num" style="width:11%; ">Coût unit.</th>
-                            <th class="num" style="width:22%; ">Fourchette TTC (-10 % à +10 %)</th>
-                            <th class="num" style="width:8%; ">CEE</th>
-                            <th class="num" style="width:8%; ">Cdp</th>
-                            <th class="num" style="width:8%; " title="Fermé aux nouveaux dossiers depuis le 10-12-2026 (arrêté) — saisie manuelle possible pour un dossier engagé avant cette date">MPR 🚫</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${summary.scenGeste.lines.filter(l => l.included !== false).map(l => `
-                            <tr>
-                                <td>${l.label}</td>
-                                <td class="num">${l.qty}</td>
-                                <td class="num">${formatEuro(l.unitCost)}</td>
-                                <td class="num">${formatPdfRangeVisual(l.lineTTC)}</td>
-                                <td class="num" style="color:${aCol}; font-weight:600;">${formatEuro(l.standardCeeEuro)}</td>
-                                <td class="num" style="color:#D73F2F; font-weight:600;">${formatEuro(l.cdpBonusEuro)}</td>
-                                <td class="num" style="color:#F3723C; font-weight:600;">${formatEuro(l.mprEuro)}</td>
-                            </tr>
-                        `).join('')}
-                        <tr style="background:#F9F5F0; font-weight:bold;">
-                            <td colspan="3" style="text-align:right; vertical-align:middle; color:${pCol};">TOTAL PROJET :</td>
-                            <td class="num">${formatPdfRangeVisual(summary.totalTTC)}</td>
-                            <td class="num" style="color:${aCol};">${formatEuro(summary.scenGeste.totalStandardCee)}</td>
-                            <td class="num" style="color:#D73F2F;">${formatEuro(summary.scenGeste.totalCdpBonus)}</td>
-                            <td class="num" style="color:#F3723C;">${formatEuro(summary.scenGeste.totalMpr)}</td>
-                        </tr>
-                    </tbody>
-                </table>
-                <div style="font-size:7.4pt; color:#b71c1c; margin-top:3px;">🚫 Colonne MPR : MaPrimeRénov' par geste fermé aux nouveaux dossiers depuis le 10-12-2026 (arrêté) — montants affichés uniquement si saisis manuellement (dossier engagé avant le 10-12-2026).</div>
-                ${(() => {
-                    const ceeLines = summary.scenGeste.lines.filter(l => l.included !== false && (l.cumac || 0) > 0);
-                    if (!ceeLines.length) return '';
-                    const totalCumac = ceeLines.reduce((a, l) => a + (l.cumac || 0), 0);
-                    const surfHab = parseFloat(currentReport.info.surface) || 0;
-                    const ceeRateP = ceeRateRangeForProfile(summary.profile.key);
-                    const ceeMin = summary.scenGeste.totalStandardCeeMin || 0;
-                    const ceeMax = summary.scenGeste.totalStandardCeeMax || summary.scenGeste.totalStandardCee;
-                    const ceeTotal = summary.scenGeste.totalCeeRaw || summary.scenGeste.totalCee;
-                    const ficheRows = ceeLines.map(l => {
-                        const rc = financeBaremes.workRatios[l.posteId] || {};
-                        const fiche = (rc.ficheCode && rc.ficheCode !== 'HORS-CEE' && rc.ficheCode !== 'OPTIONNEL') ? rc.ficheCode : '';
-                        const lbl = (l.label || '').length > 90 ? l.label.slice(0, 90) + '…' : (l.label || '');
-                        return `<tr><td>${fiche ? '<strong>' + fiche + '</strong> — ' : ''}${lbl}</td><td class="num">${Math.round(l.cumac).toLocaleString('fr-FR')}</td><td class="num">${formatEuro(l.standardCeeEuro)}</td><td class="num" style="color:#D73F2F;">${formatEuro(l.cdpBonusEuro)}</td><td class="num" style="font-weight:700;">${formatEuro(l.ceeEuro)}</td></tr>`;
-                    }).join('');
-                    return `<div class="pdf-avoid-break" style="margin-top:10px;">
-                        <div class="pdf-subhead" style="color:${pCol};">RÉCAPITULATIF PRIMES CEE (Certificats d'Économie d'Énergie)</div>
-                        <div style="font-size:8pt; background:#f4fbf7; border:1px solid #a9dfbf; border-radius:6px; padding:6px 10px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:14px;">
-                            <span>Volume total : <strong>${Math.round(totalCumac).toLocaleString('fr-FR')} kWh cumac</strong></span>
-                            <span>Prime CEE standard : <strong style="color:${aCol};">${formatEuroSpan(ceeMin, ceeMax)}</strong> (méd. ${formatEuro(summary.scenGeste.totalStandardCee)} à ${ceeRateP.med.toFixed(2)} €/MWh)</span>
-                            <span>Coup de pouce CEE : <strong style="color:#D73F2F;">${formatEuro(summary.scenGeste.totalCdpBonus)}</strong></span>
-                            <span>Prime CEE totale : <strong>${formatEuro(ceeTotal)}</strong>${surfHab > 0 ? ` (${formatEuro(Math.round(ceeTotal / surfHab))}/m² habitable)` : ''}</span>
-                        </div>
-                        <table class="pdf-finance-table">
-                            <thead><tr><th style="width:56%;">Fiche CEE / Poste</th><th class="num">kWh cumac</th><th class="num">Prime CEE</th><th class="num">Coup de pouce</th><th class="num">Total CEE</th></tr></thead>
-                            <tbody>${ficheRows}</tbody>
-                        </table>
-                        <div style="font-size:7.4pt; color:#575756; font-style:italic; margin-top:4px;">Valorisation indicative : kWh cumac ÷ 1000 × fourchette ${ceeRateP.min.toFixed(2)} à ${ceeRateP.max.toFixed(2)} €/MWh cumac selon l'offre de l'obligé CEE (médiane ${ceeRateP.med.toFixed(2)}). Zone climatique ${escapeHtml(fin.climateZone || 'H2')}. Montants définitifs selon le fournisseur d'énergie retenu et l'instruction du dossier (devis RGE).</div>
-                    </div>`;
-                })()}
-                ${pdfGesteHtml}
-                </div>
-                <div class="${secHidden('fin_ampleur')}" data-sec="fin_ampleur">${miniToggleHtml('fin_ampleur', '2. Étude Rénovation d’ampleur (si éligible)')}${pdfAmpleurHtml}</div>
-                <div class="${secHidden('fin_localaids')}" data-sec="fin_localaids">${miniToggleHtml('fin_localaids', '3. Aides locales')}${pdfLocalAidsHtml}</div>
-                <div class="${secHidden('fin_loans')}" data-sec="fin_loans">${miniToggleHtml('fin_loans', '4. Simulation de financement (prêts)')}${pdfLoansHtml}</div>
-                ${fin.comment ? `<div class="pdf-avoid-break" style="margin-top:8px; font-size:8.4pt; font-style:italic; color:#575756; background:#F9F5F0; border-left:3.5px solid #DED6D9; padding:6px 10px; border-radius:0 4px 4px 0;">💬 ${fin.comment}</div>` : ''}
-                ${trameConfig.financeDisclaimer ? `<div class="pdf-avoid-break" style="margin-top:8px; font-size:7.6pt; color:#575756; font-style:italic;">${trameConfig.financeDisclaimer}</div>` : ''}
-            </div>
-        `;
     }
-
 
     if (currentReport.locav) {
         const lk = currentReport.locav;
