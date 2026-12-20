@@ -16695,7 +16695,8 @@ function reportFirstPageLogosHtml() {
 
 function reportPrintFooterHtml() {
     const { items } = reportFooterLogosData();
-    return `<div class="pdf-print-top"><div class="pdf-print-institution"><div class="pdf-print-logos">${reportLogosImagesHtml(items)}</div><div class="pdf-print-identity">ADIL 37 - FRANCE RENOV' TOURAINE</div></div><div style="flex:1;"></div><div class="pdf-print-service">Service public gratuit &amp; neutre</div></div>`;
+    const adilItem = items[0];
+    return `<div class="pdf-print-top"><div class="pdf-print-logos">${reportLogosImagesHtml(items.slice(1))}</div><div style="flex:1;"></div><div class="pdf-print-institution">${adilItem ? reportLogosImagesHtml([adilItem]) : ''}<div><div class="pdf-print-identity">ADIL 37 - FRANCE RENOV' TOURAINE</div><div class="pdf-print-service">Service public gratuit &amp; neutre</div></div></div></div>`;
 }
 
 function loadPdfFooterImage(item) {
@@ -16727,8 +16728,9 @@ function printFooterSvgDataUrl(logos) {
     const primary = (typeof trameConfig !== 'undefined' && trameConfig.primaryColor) || '#430425';
     const accent = (typeof trameConfig !== 'undefined' && trameConfig.accentColor) || '#F3723C';
     const images = [];
+    const adilLogo = logos && logos[0] && logos[0].width && logos[0].height ? logos[0] : null;
     let x = 0;
-    (logos || []).filter(Boolean).slice(0, 3).forEach(logo => {
+    (logos || []).slice(1).filter(Boolean).slice(0, 2).forEach(logo => {
         if (!logo.width || !logo.height) return;
         const ratio = logo.width / logo.height;
         let height = 52;
@@ -16738,9 +16740,23 @@ function printFooterSvgDataUrl(logos) {
         images.push(`<image x="${x}" y="${14 + (52 - height) / 2}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${escapeHtml(logo.src)}"/>`);
         x += width + 16;
     });
-    const fontSize = x > 360 ? 20 : 24;
-    images.push(`<text x="${x + 8}" y="50" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="${escapeHtml(primary)}">ADIL 37 - FRANCE RENOV' TOURAINE</text>`);
-    images.push(`<text x="1900" y="50" text-anchor="end" font-family="Arial, sans-serif" font-size="24" font-weight="600" fill="${escapeHtml(accent)}">Service public gratuit &amp; neutre</text>`);
+    const identity = "ADIL 37 - FRANCE RENOV' TOURAINE";
+    const service = 'Service public gratuit & neutre';
+    const identityWidth = 350;
+    const separatorWidth = 30;
+    const serviceWidth = 290;
+    const textX = 1880 - identityWidth - separatorWidth - serviceWidth;
+    if (adilLogo) {
+        const ratio = adilLogo.width / adilLogo.height;
+        let height = 52;
+        let width = height * ratio;
+        if (width > 130) { width = 130; height = width / ratio; }
+        const logoX = textX - 16 - width;
+        images.push(`<image x="${logoX}" y="${14 + (52 - height) / 2}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${escapeHtml(adilLogo.src)}"/>`);
+    }
+    images.push(`<text x="${textX}" y="50" font-family="Arial, sans-serif" font-size="20" font-weight="700" textLength="${identityWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(primary)}">${escapeHtml(identity)}</text>`);
+    images.push(`<text x="${textX + identityWidth + separatorWidth / 2}" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#575756">•</text>`);
+    images.push(`<text x="${textX + identityWidth + separatorWidth}" y="50" font-family="Arial, sans-serif" font-size="18" font-weight="600" textLength="${serviceWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(accent)}">${escapeHtml(service)}</text>`);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="190mm" height="8mm" viewBox="0 0 1900 80">${images.join('')}</svg>`;
     return 'data:image/svg+xml;base64,' + btoaUtf8(svg);
 }
@@ -16776,10 +16792,11 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     };
     const primary = hexRgb(pC);
     const accent = hexRgb(aC);
+    const adilLogo = logos && logos[0] && logos[0].width && logos[0].height ? logos[0] : null;
     pdf.setDrawColor(222, 214, 217);
     pdf.line(8, ph - 15, pw - 8, ph - 15);
     let x = 8;
-    (logos || []).filter(Boolean).forEach((logo, index) => {
+    (logos || []).slice(1).filter(Boolean).forEach((logo, index) => {
         try {
             if (!logo.width || !logo.height) return;
             const ratio = logo.width / logo.height;
@@ -16787,13 +16804,34 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
             let width = height * ratio;
             if (width > 14) { width = 14; height = width / ratio; }
             if (x + width > 62) return;
-            pdf.addImage(logo.src, logo.format, x, ph - 11 + (6 - height) / 2, width, height, 'footer-logo-' + index, 'FAST');
+            pdf.addImage(logo.src, logo.format, x, ph - 11 + (6 - height) / 2, width, height, 'footer-secondary-logo-' + index, 'FAST');
             x += width + 2;
         } catch (error) {}
     });
-    pdf.setFontSize(5.8);
-    pdf.setTextColor(primary[0], primary[1], primary[2]);
-    pdf.text("ADIL 37 - FRANCE RENOV' TOURAINE", x, ph - 6.5);
+    const identity = "ADIL 37 - FRANCE RENOV' TOURAINE";
+    const service = 'Service public gratuit & neutre';
+    const measure = (text, size) => {
+        pdf.setFontSize(size);
+        return typeof pdf.getTextWidth === 'function' ? pdf.getTextWidth(text) : text.length * size * 0.12;
+    };
+    const identityWidth = measure(identity, 5.4);
+    const serviceWidth = measure(service, 5.8);
+    const separatorWidth = 4;
+    const textX = pw - 8 - identityWidth - separatorWidth - serviceWidth;
+    if (adilLogo) {
+        try {
+            const ratio = adilLogo.width / adilLogo.height;
+            let height = 6;
+            let width = height * ratio;
+            if (width > 12) { width = 12; height = width / ratio; }
+            const availableWidth = Math.max(0, textX - 2 - (pw / 2 + 10));
+            if (width > availableWidth) { width = availableWidth; height = width / ratio; }
+            if (width > 1) {
+                const logoX = textX - 2 - width;
+                pdf.addImage(adilLogo.src, adilLogo.format, logoX, ph - 11 + (6 - height) / 2, width, height, 'footer-adil-logo', 'FAST');
+            }
+        } catch (error) {}
+    }
     const footerText = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? String(trameConfig.footerText) : '';
     if (footerText) {
         pdf.setFontSize(5.5);
@@ -16801,9 +16839,14 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
         const lines = pdf.splitTextToSize(footerText, Math.max(36, pw - 120));
         pdf.text(lines, pw / 2, ph - 12, { align: 'center', lineHeightFactor: 1.1 });
     }
-    pdf.setFontSize(7);
+    pdf.setFontSize(5.4);
+    pdf.setTextColor(primary[0], primary[1], primary[2]);
+    pdf.text(identity, textX, ph - 6.5);
+    pdf.setFontSize(5.8);
+    pdf.setTextColor(87, 87, 86);
+    pdf.text('•', textX + identityWidth + separatorWidth / 2, ph - 6.5, { align: 'center' });
     pdf.setTextColor(accent[0], accent[1], accent[2]);
-    pdf.text('Service public gratuit & neutre', pw - 8, ph - 6.5, { align: 'right' });
+    pdf.text(service, textX + identityWidth + separatorWidth, ph - 6.5);
     pdf.setFontSize(7.5);
     pdf.setTextColor(87, 87, 86);
     pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 6.5, { align: 'center' });
