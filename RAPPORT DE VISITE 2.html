@@ -16864,20 +16864,19 @@ function printFooterSvgDataUrl(logos) {
     const identity = "ADIL 37 - FRANCE RENOV' TOURAINE";
     const service = 'Service public gratuit & neutre';
     const identityWidth = 350;
-    const separatorWidth = 30;
     const serviceWidth = 290;
-    const textX = 1880 - identityWidth - separatorWidth - serviceWidth;
+    const textX = 1880;
+    const blockWidth = Math.max(identityWidth, serviceWidth);
     if (adilLogo) {
         const ratio = adilLogo.width / adilLogo.height;
         let height = 52;
         let width = height * ratio;
         if (width > 130) { width = 130; height = width / ratio; }
-        const logoX = textX - 16 - width;
+        const logoX = textX - blockWidth - 16 - width;
         images.push(`<image x="${logoX}" y="${14 + (52 - height) / 2}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${escapeHtml(adilLogo.src)}"/>`);
     }
-    images.push(`<text x="${textX}" y="50" font-family="Arial, sans-serif" font-size="20" font-weight="700" textLength="${identityWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(primary)}">${escapeHtml(identity)}</text>`);
-    images.push(`<text x="${textX + identityWidth + separatorWidth / 2}" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#575756">•</text>`);
-    images.push(`<text x="${textX + identityWidth + separatorWidth}" y="50" font-family="Arial, sans-serif" font-size="18" font-weight="600" textLength="${serviceWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(accent)}">${escapeHtml(service)}</text>`);
+    images.push(`<text x="${textX}" y="32" text-anchor="end" font-family="Arial, sans-serif" font-size="20" font-weight="700" textLength="${identityWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(primary)}">${escapeHtml(identity)}</text>`);
+    images.push(`<text x="${textX}" y="68" text-anchor="end" font-family="Arial, sans-serif" font-size="18" font-weight="600" textLength="${serviceWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(accent)}">${escapeHtml(service)}</text>`);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="190mm" height="8mm" viewBox="0 0 1900 80">${images.join('')}</svg>`;
     return 'data:image/svg+xml;base64,' + btoaUtf8(svg);
 }
@@ -16948,18 +16947,18 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     const service = 'Service public gratuit & neutre';
     const identityWidth = measure(identity, 5.4);
     const serviceWidth = measure(service, 5.8);
-    const separatorWidth = 4;
-    const textX = pw - 8 - identityWidth - separatorWidth - serviceWidth;
+    const blockWidth = Math.max(identityWidth, serviceWidth);
+    const textX = pw - 8;
     if (adilLogo) {
         try {
             const ratio = adilLogo.width / adilLogo.height;
             let height = 6;
             let width = height * ratio;
             if (width > 12) { width = 12; height = width / ratio; }
-            const availableWidth = Math.max(0, textX - 2 - (pw / 2 + 10));
+            const availableWidth = Math.max(0, textX - blockWidth - 2 - (pw / 2 + 10));
             if (width > availableWidth) { width = availableWidth; height = width / ratio; }
             if (width > 1) {
-                const logoX = textX - 2 - width;
+                const logoX = textX - blockWidth - 2 - width;
                 pdf.addImage(adilLogo.src, adilLogo.format, logoX, ph - 11 + (6 - height) / 2, width, height, 'footer-adil-logo', 'FAST');
             }
         } catch (error) {}
@@ -16973,12 +16972,10 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     }
     pdf.setFontSize(5.4);
     pdf.setTextColor(primary[0], primary[1], primary[2]);
-    pdf.text(identity, textX, ph - 6.5);
+    pdf.text(identity, textX, ph - 9, { align: 'right' });
     pdf.setFontSize(5.8);
-    pdf.setTextColor(87, 87, 86);
-    pdf.text('•', textX + identityWidth + separatorWidth / 2, ph - 6.5, { align: 'center' });
     pdf.setTextColor(accent[0], accent[1], accent[2]);
-    pdf.text(service, textX + identityWidth + separatorWidth, ph - 6.5);
+    pdf.text(service, textX, ph - 5, { align: 'right' });
     pdf.setFontSize(7.5);
     pdf.setTextColor(87, 87, 86);
     pdf.text('Page ' + pageNumber + ' / ' + totalPages, pw / 2, ph - 6.5, { align: 'center' });
