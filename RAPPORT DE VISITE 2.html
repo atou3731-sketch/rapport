@@ -1860,53 +1860,6 @@
 <option value="electrique">Électricité (Convecteurs, PAC...)</option>
 </select>
 </div>
-<div class="form-group">
-<label for="finPacType">Équipement PAC (si Chauffage) :</label>
-<select class="form-control" id="finPacType" onchange="updateFinanceField('pacType', this.value)">
-<option value="aucune">Aucune modification</option>
-<option value="pac_air_eau">PAC air/eau — BAR-TH-171 vA91-6</option>
-<option value="pac_air_air">PAC air/air — hors BAR-TH-171/172, volume à saisir si une autre fiche s’applique</option>
-<option value="pac_geo">PAC eau/eau ou eau glycolée/eau — BAR-TH-172 vA91-6, maison individuelle</option>
-</select>
-</div>
-<div class="form-group">
-<label for="finPacApplication">Application de la PAC :</label>
-<select class="form-control" id="finPacApplication" onchange="updateFinanceField('pacApplication', this.value)">
-<option value="moyenne">Moyenne / haute température</option><option value="basse">Basse température — Etas ≥ 126 %</option>
-</select>
-</div>
-<div class="form-group">
-<label for="finPacEtas">Etas de la PAC (%) :</label>
-<input class="form-control" id="finPacEtas" max="200" min="100" oninput="updateFinanceField('pacEtas', this.value)" placeholder="ex: 140" step="1" type="number"/>
-<div style="font-size:0.74rem; color:#666; margin-top:3px;">Valeur de simulation de 140 % préremplie : remplacez-la par l’Etas du devis. Minimum 111 % en moyenne/haute température, 126 % en basse température. Paliers de forfait : 140 % pour BAR-TH-171, 170 % pour BAR-TH-172. Depuis le 01/09/2026, vérifier l’<a href="https://bonus-pac.ademe.fr/" rel="noopener" target="_blank">agrément ADEME du modèle</a> pour la bonification.</div>
-</div>
-<div class="form-group">
-<label for="finBoisEtas">Etas de l’appareil au bois (%) :</label>
-<input class="form-control" id="finBoisEtas" max="120" min="0" oninput="updateFinanceField('boisEtas', this.value)" placeholder="Ex. 66, 72 ou 80" step="1" type="number"/>
-<div style="font-size:0.74rem; color:#666; margin-top:3px;">BAR-TH-112 : 66–72 %, 72–80 % ou ≥ 80 %. Sans Etas, le volume manuel est requis.</div>
-</div>
-                </div>
-            </section>
-            <section class="finance-field-group finance-field-group-technical">
-                <h4>Ventilation et réseaux</h4>
-                <div class="grid-3">
-<div class="form-group">
-<label for="finInstallationType">Installation VMC / réseau :</label>
-<select class="form-control" id="finInstallationType" onchange="updateFinanceField('installationType', this.value)">
-<option value="individuel">Individuelle — un logement</option><option value="collectif">Collective — plusieurs logements</option>
-</select>
-</div>
-<div class="form-group">
-<label for="finVmcMode">VMC double flux :</label>
-<select class="form-control" id="finVmcMode" onchange="updateFinanceField('vmcMode', this.value)">
-<option value="autoreglable">Autoréglable</option><option value="module">Modulée</option>
-</select>
-</div>
-<div class="form-group">
-<label for="finVmcR">Facteur R du caisson VMC :</label>
-<input class="form-control" id="finVmcR" min="0" oninput="updateFinanceField('vmcR', this.value)" placeholder="Selon tableau officiel" step="0.01" type="number"/>
-<div style="font-size:0.74rem; color:#666; margin-top:3px;">Obligatoire pour BAR-TH-127 et BAR-TH-155 ; ne pas appliquer de valeur par défaut.</div>
-</div>
                 </div>
             </section>
         </div>
@@ -2062,6 +2015,59 @@
                     </label>
                 </h3>
                 <div id="finBody_showCee" class="card-collapsible-body">
+                    <section class="finance-field-group finance-field-group-technical">
+                        <h4>Paramètres CEE — PAC et appareil au bois</h4>
+                        <div style="font-size:0.78rem; color:#475569; margin-bottom:9px;">Ces caractéristiques alimentent directement les formules de volume Cumac et le calcul de la prime CEE des fiches concernées.</div>
+                        <div class="grid-3">
+<div class="form-group">
+<label for="finPacType">Équipement PAC (si Chauffage) :</label>
+<select class="form-control" id="finPacType" onchange="updateFinanceField('pacType', this.value)">
+<option value="aucune">Aucune modification</option>
+<option value="pac_air_eau">PAC air/eau — BAR-TH-171 vA91-6</option>
+<option value="pac_air_air">PAC air/air — hors BAR-TH-171/172, volume à saisir si une autre fiche s’applique</option>
+<option value="pac_geo">PAC eau/eau ou eau glycolée/eau — BAR-TH-172 vA91-6, maison individuelle</option>
+</select>
+</div>
+<div class="form-group">
+<label for="finPacApplication">Application de la PAC :</label>
+<select class="form-control" id="finPacApplication" onchange="updateFinanceField('pacApplication', this.value)">
+<option value="moyenne">Moyenne / haute température</option><option value="basse">Basse température — Etas ≥ 126 %</option>
+</select>
+</div>
+<div class="form-group">
+<label for="finPacEtas">Etas de la PAC (%) :</label>
+<input class="form-control" id="finPacEtas" max="200" min="100" oninput="updateFinanceField('pacEtas', this.value)" placeholder="ex: 140" step="1" type="number"/>
+<div style="font-size:0.74rem; color:#666; margin-top:3px;">Valeur de simulation de 140 % préremplie : remplacez-la par l’Etas du devis. Minimum 111 % en moyenne/haute température, 126 % en basse température. Paliers de forfait : 140 % pour BAR-TH-171, 170 % pour BAR-TH-172. Depuis le 01/09/2026, vérifier l’<a href="https://bonus-pac.ademe.fr/" rel="noopener" target="_blank">agrément ADEME du modèle</a> pour la bonification.</div>
+</div>
+<div class="form-group">
+<label for="finBoisEtas">Etas de l’appareil au bois (%) :</label>
+<input class="form-control" id="finBoisEtas" max="120" min="0" oninput="updateFinanceField('boisEtas', this.value)" placeholder="Ex. 66, 72 ou 80" step="1" type="number"/>
+<div style="font-size:0.74rem; color:#666; margin-top:3px;">BAR-TH-112 : 66–72 %, 72–80 % ou ≥ 80 %. Sans Etas, le volume manuel est requis.</div>
+</div>
+                        </div>
+                    </section>
+                    <section class="finance-field-group finance-field-group-technical">
+                        <h4>Paramètres CEE — ventilation et réseaux</h4>
+                        <div class="grid-3">
+<div class="form-group">
+<label for="finInstallationType">Installation VMC / réseau :</label>
+<select class="form-control" id="finInstallationType" onchange="updateFinanceField('installationType', this.value)">
+<option value="individuel">Individuelle — un logement</option><option value="collectif">Collective — plusieurs logements</option>
+</select>
+</div>
+<div class="form-group">
+<label for="finVmcMode">VMC double flux :</label>
+<select class="form-control" id="finVmcMode" onchange="updateFinanceField('vmcMode', this.value)">
+<option value="autoreglable">Autoréglable</option><option value="module">Modulée</option>
+</select>
+</div>
+<div class="form-group">
+<label for="finVmcR">Facteur R du caisson VMC :</label>
+<input class="form-control" id="finVmcR" min="0" oninput="updateFinanceField('vmcR', this.value)" placeholder="Selon tableau officiel" step="0.01" type="number"/>
+<div style="font-size:0.74rem; color:#666; margin-top:3px;">Obligatoire pour BAR-TH-127 et BAR-TH-155 ; ne pas appliquer de valeur par défaut.</div>
+</div>
+                        </div>
+                    </section>
                     <div style="background:#f0f9f4; border:1px solid #a9dfbf; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
                         <div class="grid-2" style="align-items:end;">
                             <div class="form-group" style="margin-bottom:0;">
