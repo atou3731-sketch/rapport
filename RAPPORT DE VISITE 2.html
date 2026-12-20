@@ -1340,6 +1340,10 @@
         .devis-cee-company-item > span:first-child { display:block; color:#64748b; font-size:0.70rem; font-weight:700; text-transform:uppercase; letter-spacing:0.02em; }
         .devis-cee-company-item strong { display:block; color:var(--primary-color); font-size:1rem; line-height:1.3; margin:5px 0; overflow-wrap:anywhere; }
         .devis-cee-company-item-siret strong { white-space:nowrap; font-size:0.92rem; }
+        .devis-cee-company-input { display:block; width:100%; box-sizing:border-box; margin:5px 0; padding:6px 7px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:var(--primary-color); font:inherit; font-size:0.82rem; line-height:1.3; }
+        .devis-cee-company-item-siret .devis-cee-company-input { white-space:nowrap; font-size:0.82rem; }
+        textarea.devis-cee-company-input { min-height:74px; resize:vertical; }
+        .devis-cee-company-auto { border:0; background:transparent; color:var(--primary-color); cursor:pointer; font-size:0.68rem; padding:2px 0; text-decoration:underline; }
         .devis-cee-company-item small { display:block; color:#64748b; font-size:0.68rem; line-height:1.35; margin-top:5px; }
         .devis-cee-company-status { display:inline-block; border-radius:12px; padding:3px 7px; font-size:0.68rem; font-weight:700; }
         .devis-cee-company-status-present { background:#dcfce7; color:#166534; }
@@ -5246,6 +5250,7 @@ const DEFAULT_DEVIS_CEE_STATE = {
     analyzedAt: '',
     lines: [],
     conditionOverrides: {},
+    companyInfo: { company: null, siret: null, insurance: null },
     comment: ''
 };
 
@@ -5322,6 +5327,10 @@ function ensureDevisCeeState() {
     const state = currentReport.devisCee;
     if (!Array.isArray(state.lines)) state.lines = [];
     if (!state.conditionOverrides || typeof state.conditionOverrides !== 'object') state.conditionOverrides = {};
+    if (!state.companyInfo || typeof state.companyInfo !== 'object') state.companyInfo = {};
+    ['company', 'siret', 'insurance'].forEach(key => {
+        if (typeof state.companyInfo[key] === 'undefined') state.companyInfo[key] = null;
+    });
     if (!Array.isArray(state.customConditions)) state.customConditions = [];
     if (!Array.isArray(state.hiddenConditionIds)) state.hiddenConditionIds = [];
     if (!state.conditionEdits || typeof state.conditionEdits !== 'object') state.conditionEdits = {};
@@ -15573,6 +15582,7 @@ function analyseDevisCeeText(text, fileName) {
     state.analyzedAt = new Date().toISOString();
     state.lines = devisCeeDetectOperations(state.text);
     state.conditionOverrides = {};
+    state.companyInfo = { company: null, siret: null, insurance: null };
     state.comment = '';
     return state.lines.length;
 }
@@ -15724,6 +15734,7 @@ function importDevisCeeFinanceWorks() {
     state.text = '';
     state.analyzedAt = new Date().toISOString();
     state.conditionOverrides = {};
+    state.companyInfo = { company: null, siret: null, insurance: null };
     state.comment = '';
     devisCeeRefresh();
     showToast('✅ ' + state.lines.length + ' opération(s) reprise(s) de l’étude financière.');
@@ -15777,6 +15788,22 @@ function showDevisCeePdfPreview() {
 
 function updateDevisCeeComment(value) {
     devisCeeState().comment = String(value || '');
+    devisCeeRefresh();
+}
+
+function updateDevisCeeCompanyInfo(field, value) {
+    if (!['company', 'siret', 'insurance'].includes(field)) return;
+    const state = devisCeeState();
+    state.companyInfo[field] = String(value ?? '');
+    delete state.conditionOverrides[field];
+    devisCeeRefresh();
+}
+
+function resetDevisCeeCompanyInfo(field) {
+    if (!['company', 'siret', 'insurance'].includes(field)) return;
+    const state = devisCeeState();
+    state.companyInfo[field] = null;
+    delete state.conditionOverrides[field];
     devisCeeRefresh();
 }
 
@@ -16117,15 +16144,37 @@ function devisCeeCommonConditions(state) {
     const addressValue = devisCeeLineValue(text, /chantier|adresse\s+(?:des\s+)?travaux|adresse\s+du\s+bien|\b\d{5}\b/i);
     const companyDetails = devisCeeCompanyDetails(text);
     const insuranceDetails = devisCeeInsuranceDetails(text);
+    const companyInfo = state.companyInfo || {};
+    const manualValue = key => companyInfo[key] === null || companyInfo[key] === undefined ? null : String(companyInfo[key]).trim();
+    const manualCompany = manualValue('company');
+    const manualSiret = manualValue('siret');
+    const manualInsurance = manualValue('insurance');
+    const manualSiretFormatted = manualSiret !== null ? devisCeeFormatSiret(manualSiret) : '';
+    const manualInsuranceNegative = /\b(?:sans|absente?|manquante|non\s+(?:fournie|presente|présent|jointe|valide))\b/i.test(manualInsurance || '');
     const rgeValue = devisCeeMatchValue(text, /\bRGE\b|qualibat|qualipac/i);
     const amountsValue = devisCeeLineValue(text, /\bHT\b|\bTTC\b/i, 2);
     const present = (ok, detail, value) => ({ status: ok ? 'present' : 'missing', detail: detail || '', autoValue: value || '' });
+    const companyAuto = manualCompany !== null ? {
+        status: manualCompany ? 'present' : 'missing',
+        detail: manualCompany ? 'Nom saisi ou modifié manuellement ; il remplace la détection automatique.' : 'Nom effacé manuellement.',
+        autoValue: manualCompany
+    } : present(!!companyDetails.name, companyDetails.name ? 'Nom détecté près du SIRET ou d’une mention explicite ; à confirmer sur le document.' : 'Raison sociale non détectée : recherchez le nom de l’entreprise émettrice du devis.', companyDetails.name);
+    const siretAuto = manualSiret !== null ? {
+        status: !manualSiret ? 'missing' : (manualSiretFormatted ? 'present' : 'noncompliant'),
+        detail: manualSiretFormatted ? 'SIRET saisi ou modifié manuellement ; vérifiez qu’il correspond à l’entreprise.' : (manualSiret ? 'Le SIRET doit contenir exactement 14 chiffres.' : 'SIRET effacé manuellement.'),
+        autoValue: manualSiretFormatted || manualSiret
+    } : present(!!companyDetails.siret, companyDetails.siret ? 'Format à 14 chiffres détecté ; vérifier qu’il correspond à l’entreprise émettrice.' : 'Numéro SIRET à 14 chiffres non détecté.', companyDetails.siret);
+    const insuranceAuto = manualInsurance !== null ? {
+        status: manualInsurance && !manualInsuranceNegative ? 'present' : 'missing',
+        detail: manualInsurance ? 'Information saisie ou modifiée manuellement ; vérifiez l’assureur, les garanties, les activités et la période de couverture.' : 'Information d’assurance effacée manuellement.',
+        autoValue: manualInsurance
+    } : { status: insuranceDetails.status, detail: insuranceDetails.detail, autoValue: insuranceDetails.value };
     return [
         { id: 'date', label: 'Date du devis', requis: 'Date permettant d’identifier l’engagement de l’opération', quote: true, auto: present(!!dateValue, 'Recherchez la date sur le devis.', dateValue) },
         { id: 'adresse', label: 'Adresse du chantier', requis: 'Adresse complète des travaux, code postal et ville', quote: true, auto: present(hasAddress, 'L’adresse doit concerner le logement des travaux.', addressValue) },
-        { id: 'company', label: 'Nom de l’entreprise', requis: 'Raison sociale ou nom commercial du professionnel', quote: true, auto: present(!!companyDetails.name, companyDetails.name ? 'Nom détecté près du SIRET ou d’une mention explicite ; à confirmer sur le document.' : 'Raison sociale non détectée : recherchez le nom de l’entreprise émettrice du devis.', companyDetails.name) },
-        { id: 'siret', label: 'SIRET de l’entreprise', requis: 'Numéro SIRET à 14 chiffres correspondant à l’entreprise', quote: true, auto: present(!!companyDetails.siret, companyDetails.siret ? 'Format à 14 chiffres détecté ; vérifier qu’il correspond à l’entreprise émettrice.' : 'Numéro SIRET à 14 chiffres non détecté.', companyDetails.siret) },
-        { id: 'insurance', label: 'Police d’assurance / attestation', requis: 'Police ou attestation d’assurance du professionnel, avec garanties et période de couverture à vérifier', quote: true, auto: { status: insuranceDetails.status, detail: insuranceDetails.detail, autoValue: insuranceDetails.value } },
+        { id: 'company', label: 'Nom de l’entreprise', requis: 'Raison sociale ou nom commercial du professionnel', quote: true, auto: companyAuto },
+        { id: 'siret', label: 'SIRET de l’entreprise', requis: 'Numéro SIRET à 14 chiffres correspondant à l’entreprise', quote: true, auto: siretAuto },
+        { id: 'insurance', label: 'Police d’assurance / attestation', requis: 'Police ou attestation d’assurance du professionnel, avec garanties et période de couverture à vérifier', quote: true, auto: insuranceAuto },
         { id: 'rge', label: 'Mention RGE / qualification du professionnel', requis: 'Mention du signe de qualité ; le certificat et sa catégorie restent à vérifier', quote: true, auto: present(!!rgeValue, 'La simple mention RGE ne valide pas la qualification : vérifiez le certificat.', rgeValue) },
         { id: 'montants', label: 'Montants HT et TTC', requis: 'Coût de l’opération distingué hors taxe et toutes taxes comprises', quote: true, auto: present(hasHt && hasTtc, (!hasHt ? 'Montant HT non détecté. ' : '') + (!hasTtc ? 'Montant TTC non détecté.' : ''), amountsValue) },
         { id: 'logement2ans', label: 'Logement existant depuis plus de deux ans', requis: 'Condition d’éligibilité à confirmer selon la fiche et la date d’engagement', quote: false, auto: { status: !isNaN(year) && currentYear - year <= 2 ? 'noncompliant' : 'verify', detail: !isNaN(year) ? 'Année indiquée dans le dossier : ' + year + ' ; confirmation documentaire requise.' : 'Année de construction non renseignée dans le dossier.', autoValue: !isNaN(year) ? String(year) : '' } },
@@ -16536,13 +16585,14 @@ function devisCeeSummaryData(data) {
     return { total, totalMin, totalMax, cumac, missing, verify, missingVolumes, fallbackVolumes, nonCumulExcluded };
 }
 
-function devisCeeCompanySummaryHtml(data) {
+function devisCeeCompanySummaryHtml(data, editable = false) {
     const definitions = [
-        { id: 'company', label: 'Entreprise', fallback: 'Nom non détecté', present: 'Nom détecté' },
-        { id: 'siret', label: 'SIRET', fallback: 'SIRET non détecté', present: 'SIRET détecté' },
-        { id: 'insurance', label: 'Police d’assurance', fallback: 'Aucune police détectée', present: 'Police / attestation détectée' }
+        { id: 'company', label: 'Entreprise', fallback: 'Nom non détecté', present: 'Nom détecté', manual: 'Nom saisi' },
+        { id: 'siret', label: 'SIRET', fallback: 'SIRET non détecté', present: 'SIRET détecté', manual: 'SIRET saisi' },
+        { id: 'insurance', label: 'Police d’assurance', fallback: 'Aucune police détectée', present: 'Police / attestation détectée', manual: 'Assurance saisie' }
     ];
     const overrides = data.state.conditionOverrides || {};
+    const companyInfo = data.state.companyInfo || {};
     const items = definitions.map(definition => {
         const condition = data.common.find(item => item.id === definition.id);
         if (!condition) return '';
@@ -16552,12 +16602,22 @@ function devisCeeCompanySummaryHtml(data) {
         const meta = devisCeeStatusMeta(status);
         const detected = condition.auto && condition.auto.autoValue ? String(condition.auto.autoValue) : '';
         const value = included ? (detected || (override === 'present' ? 'Confirmation manuelle' : definition.fallback)) : 'Condition non intégrée';
-        const statusLabel = status === 'present' ? definition.present : meta.label;
+        const manual = companyInfo[definition.id] !== null && companyInfo[definition.id] !== undefined;
+        const storedInput = manual ? String(companyInfo[definition.id]) : detected;
+        const inputValue = definition.id === 'siret' ? (devisCeeFormatSiret(storedInput) || storedInput) : storedInput;
+        const statusLabel = status === 'present' ? (manual ? definition.manual : definition.present) : meta.label;
         const detail = condition.auto && condition.auto.detail ? condition.auto.detail : '';
-        return `<div class="devis-cee-company-item devis-cee-company-item-${definition.id}"><span>${escapeHtml(definition.label)}</span><strong>${escapeHtml(value)}</strong><span class="devis-cee-company-status devis-cee-company-status-${status}">${meta.icon} ${escapeHtml(statusLabel)}</span>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</div>`;
+        const input = definition.id === 'insurance'
+            ? `<textarea class="devis-cee-company-input" rows="3" aria-label="Modifier la police d’assurance" placeholder="Assureur, police, garanties et validité" onchange="updateDevisCeeCompanyInfo('insurance', this.value)">${escapeHtml(inputValue)}</textarea>`
+            : `<input type="text" class="devis-cee-company-input" value="${escapeHtml(inputValue)}" aria-label="Modifier ${definition.id === 'company' ? 'le nom de l’entreprise' : 'le SIRET'}" placeholder="${definition.id === 'company' ? 'Raison sociale' : '14 chiffres'}" ${definition.id === 'siret' ? 'inputmode="numeric"' : ''} onchange="updateDevisCeeCompanyInfo('${definition.id}', this.value)">`;
+        const control = editable ? `${input}${manual ? `<button type="button" class="devis-cee-company-auto" onclick="resetDevisCeeCompanyInfo('${definition.id}')">Revenir à la détection auto</button>` : ''}` : `<strong>${escapeHtml(value)}</strong>`;
+        return `<div class="devis-cee-company-item devis-cee-company-item-${definition.id}"><span>${escapeHtml(definition.label)}</span>${control}<span class="devis-cee-company-status devis-cee-company-status-${status}">${meta.icon} ${escapeHtml(statusLabel)}</span>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</div>`;
     }).filter(Boolean);
     if (!items.length) return '';
-    return `<section class="devis-cee-company-card"><div class="devis-cee-company-title">Entreprise, SIRET et assurance du devis</div><div class="devis-cee-company-grid">${items.join('')}</div><div class="devis-cee-company-note">Détection automatique à confirmer sur le document. Une mention d’assurance ne valide ni l’assureur, ni les garanties, ni les activités couvertes, ni la période de validité.</div></section>`;
+    const hasManualValues = definitions.some(definition => companyInfo[definition.id] !== null && companyInfo[definition.id] !== undefined);
+    const sourceNote = editable ? 'Renseignez ou modifiez directement les champs ; les valeurs saisies sont enregistrées dans le dossier et reprises dans le PDF. ' : (hasManualValues ? 'Informations issues du devis et des corrections du conseiller. ' : 'Détection automatique à confirmer sur le document. ');
+    const note = sourceNote + 'Une mention d’assurance ne valide ni l’assureur, ni les garanties, ni les activités couvertes, ni la période de validité.';
+    return `<section class="devis-cee-company-card"><div class="devis-cee-company-title">Entreprise, SIRET et assurance du devis</div><div class="devis-cee-company-grid">${items.join('')}</div><div class="devis-cee-company-note">${escapeHtml(note)}</div></section>`;
 }
 
 function devisCeeFicheOptions(selected) {
@@ -16693,7 +16753,7 @@ function devisCeeOperationHtml(operation, editable) {
     const volumeInput = result && !result.volumeMissing ? result.cumac : '';
     const rateInput = result ? formatCeeRateInputValue(result.ceeRatePerKwh) : '';
     const standardInput = result && (!result.volumeMissing || !manualStandardMissing) ? result.standardCee : '';
-    const head = editable ? `<div><strong>Opération ${index + 1}</strong><label style="display:block; font-size:0.74rem; font-weight:400; margin-top:4px;"><input type="checkbox" ${line.included !== false ? 'checked' : ''} onchange="updateDevisCeeLine(${index}, 'included', this.checked)"> Inclure dans le total</label></div><button type="button" class="btn btn-danger" style="font-size:0.75rem; padding:3px 8px;" onclick="deleteDevisCeeLine(${index})">Supprimer</button>` : `<strong>${escapeHtml(line.label || (fiche && fiche.titre) || 'Opération')}</strong><span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(line.ficheCode || 'Fiche à choisir')}</span>`;
+    const head = editable ? `<div><strong>Devis ${index + 1}</strong><label style="display:block; font-size:0.74rem; font-weight:400; margin-top:4px;"><input type="checkbox" ${line.included !== false ? 'checked' : ''} onchange="updateDevisCeeLine(${index}, 'included', this.checked)"> Inclure dans le total</label></div><button type="button" class="btn btn-danger" style="font-size:0.75rem; padding:3px 8px;" onclick="deleteDevisCeeLine(${index})">Supprimer</button>` : `<strong>${escapeHtml(line.label || (fiche && fiche.titre) || 'Devis')}</strong><span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(line.ficheCode || 'Fiche à choisir')}</span>`;
     const inputs = editable ? `<div class="devis-cee-inputs">
         <label style="grid-column:span 2;">Intitulé du travail<input type="text" value="${escapeHtml(line.label)}" onchange="updateDevisCeeLine(${index}, 'label', this.value)"></label>
         <label style="grid-column:span 2;">Fiche BAR ADEME<select onchange="updateDevisCeeLine(${index}, 'ficheCode', this.value)">${devisCeeFicheOptions(line.ficheCode)}</select></label>
@@ -16743,7 +16803,7 @@ function devisCeeAnalysisHtml(editable) {
     const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible" data-devis-condition-owner="common"><summary><span>Les conditions pour en profiter</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(state, null)}${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${commonConditions}</div>`}</div></section>`;
     const operationsHtml = operations.length ? operations.map(operation => devisCeeOperationHtml(operation, editable)).join('') : '<div class="devis-cee-empty">Aucune opération retenue. Ajoutez une opération ou corrigez la détection à partir du texte.</div>';
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
-    return summaryHtml + devisCeeCompanySummaryHtml(data) + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
+    return summaryHtml + devisCeeCompanySummaryHtml(data, editable) + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
 }
 
 function devisCeePdfHtml() {
