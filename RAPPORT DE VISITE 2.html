@@ -5103,7 +5103,9 @@ const DEFAULT_FINANCE_STATE = {
     climateZone: "H2",
     climateZoneManual: false,
     heatingEnergy: "combustible",
-    coupDePouceChauffage: false,
+    coupDePouceChauffage: true,
+    coupDePouceChauffageManual: false,
+    coupDePouceDefaultsRevision: 0,
     bonificationTemporaire: false,
     replacedEquipment: "unknown",
     residencePrincipale: "unknown",
@@ -5185,6 +5187,10 @@ function ensureFinanceStateDefaults() {
     Object.keys(DEFAULT_FINANCE_STATE).forEach(key => {
         if (typeof fin[key] === 'undefined') fin[key] = JSON.parse(JSON.stringify(DEFAULT_FINANCE_STATE[key]));
     });
+    if ((parseInt(fin.coupDePouceDefaultsRevision, 10) || 0) < 1) {
+        if (fin.coupDePouceChauffageManual !== true) fin.coupDePouceChauffage = true;
+        fin.coupDePouceDefaultsRevision = 1;
+    }
     if ((parseInt(fin.pacDefaultsRevision, 10) || 0) < 1) {
         if (fin.pacEtas === null || fin.pacEtas === undefined || fin.pacEtas === '') fin.pacEtas = 140;
         if (fin.surfaceChauffee === null || fin.surfaceChauffee === undefined || fin.surfaceChauffee === '') {
@@ -9608,6 +9614,26 @@ function ceeCoupDePouceForLine(workLine, fin, profileKey, ratioCfg, ficheOverrid
     };
 }
 
+function ceeCoupDePouceMissingReasons(workLine, fin, profileKey, ratioCfg, ficheOverride) {
+    const rc = ratioCfg || financeBaremes.workRatios[(workLine && workLine.posteId) || ''] || {};
+    const fiche = ceeFicheForWorkLine(workLine, fin, rc, ficheOverride);
+    if (!['BAR-TH-171', 'BAR-TH-172'].includes(fiche)) return [];
+    if (ceeCoupDePouceForLine(workLine, fin, profileKey, rc, ficheOverride)) return [];
+    const reasons = [];
+    if ((parseFloat(workLine && workLine.qty) || 0) <= 0) reasons.push('quantité requise');
+    if (!ceeBoolParam(workLine, fin, 'coupDePouceChauffage', false)) reasons.push('activez « Autoriser le Coup de pouce Chauffage » dans les conditions réglementaires');
+    const rules = financeBaremes.ceeCoupDePouceRules || {};
+    const rule = rules.fiches && rules.fiches[fiche];
+    const dateKey = reportEngagementDateKey();
+    if (rule && dateKey < rule.from) reasons.push(`opération engagée avant le ${rule.from.split('-').reverse().join('/')}`);
+    const replacement = String(ceeParam(workLine, fin, 'replacedEquipment', 'unknown'));
+    if (!['chaudiere_individuelle_charbon', 'chaudiere_individuelle_fioul', 'chaudiere_individuelle_gaz_non_condensation'].includes(replacement)) reasons.push('remplacement d’une chaudière individuelle au charbon, fioul ou gaz hors condensation requis');
+    if (!ceeBoolParam(workLine, fin, 'residencePrincipale', false)) reasons.push('résidence principale à déclarer');
+    if (!ceeBoolParam(workLine, fin, 'pacAgreement', false)) reasons.push('agrément ADEME du modèle PAC à vérifier');
+    if (rule && !(rule.profiles || {})[profileKey]) reasons.push('profil de revenus non pris en charge');
+    return reasons;
+}
+
 function ceeBonifCoefForLine(workLine, fin, profileKey, ratioCfg, ficheOverride) {
     const bonif = financeBaremes.ceeBonificationTemp;
     if (!bonif || bonif.actif === false) return 0;
@@ -9852,7 +9878,9 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
         const qty = parseFloat(w.qty) || 0;
         const unitCost = parseFloat(w.unitCost) || 0;
         const lineTTC = isIncluded ? qty * unitCost : 0;
-        const ceeObj = isIncluded ? computeLineCee(w, fin, pKey) : emptyCee;
+        const calculationLine = { ...w };
+        ['coupDePouceChauffage', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'bonificationTemporaire'].forEach(key => delete calculationLine[key]);
+        const ceeObj = isIncluded ? computeLineCee(calculationLine, fin, pKey) : emptyCee;
         if (isIncluded) {
             totalTTC += lineTTC;
             totalStandardCee += ceeObj.standardCee;
@@ -9863,7 +9891,7 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
             totalBonifiedCumac += ceeObj.bonifiedCumac || 0;
         }
         return {
-            ...w,
+            ...calculationLine,
             included: isIncluded,
             lineTTC,
             cumac: ceeObj.cumac,
@@ -9875,9 +9903,13 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
             standardCeeEuroMax: ceeObj.standardCeeMax || 0,
             cdpBonusEuro: ceeObj.cdpBonus,
             ceeEuro: ceeObj.euro,
+            ceeEuroMin: ceeObj.euroMin ?? ceeObj.euro ?? 0,
+            ceeEuroMax: ceeObj.euroMax ?? ceeObj.euro ?? 0,
             ceeRatePerKwh: ceeObj.ceeRatePerKwh !== undefined ? ceeObj.ceeRatePerKwh : ceeRateRangeForLine(w, pKey).perKwh,
             ceeRatePerMwh: ceeObj.ceeRatePerMwh !== undefined ? ceeObj.ceeRatePerMwh : ceeRateRangeForLine(w, pKey).med,
             ceeRateCustom: ceeObj.ceeRateCustom !== undefined ? ceeObj.ceeRateCustom : ceeRateRangeForLine(w, pKey).isCustom,
+            cdpRule: ceeObj.cdpRule || null,
+            tempCoef: ceeObj.tempCoef || 0,
             mprEuro: 0,
             lineRest: Math.max(0, lineTTC - ceeObj.euro)
         };
@@ -10325,6 +10357,12 @@ function updateFinanceField(field, value) {
     const keepFocus = !!(activeEl && activeEl.id === 'finClassicLoanRate');
     const caret = keepFocus ? activeEl.selectionStart : null;
     currentReport.finance[field] = value;
+    if (field === 'coupDePouceChauffage') currentReport.finance.coupDePouceChauffageManual = true;
+    if (['coupDePouceChauffage', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'bonificationTemporaire'].includes(field)) {
+        (currentReport.finance.works || []).forEach(line => {
+            if (line.posteId !== 'renovation_globale') delete line[field];
+        });
+    }
     if (field === 'climateZone') currentReport.finance.climateZoneManual = true;
     if (field === 'heatingEnergy' && value === 'combustible' && currentReport.finance.pacType === 'aucune') {
         currentReport.finance.suppressionChauffageCarbone = false;
@@ -10494,6 +10532,7 @@ function ceeOfferCardHtml(line, profileKey, lineIndex) {
     const poste = db[line.posteId] ? db[line.posteId].title : line.posteId;
     const ratePerKwh = line.ceeRatePerKwh !== undefined ? line.ceeRatePerKwh : ceeRateRangeForLine(line, profileKey).perKwh;
     const eligible = (line.cumac || 0) > 0 && (line.ceeEuro || 0) > 0;
+    const bonusReasons = !line.cdpRule && !(line.cdpBonusEuro > 0) ? ceeCoupDePouceMissingReasons(line, currentReport.finance || {}, profileKey) : [];
     return `
         <article class="cee-offer-card">
             <div class="cee-offer-card-header">
@@ -10515,6 +10554,7 @@ function ceeOfferCardHtml(line, profileKey, lineIndex) {
                     <label>CEE standard €<input type="number" min="0" step="10" value="${line.standardCeeEuro}" placeholder="Calcul auto" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCee', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
                     <label>Bonification €<input type="number" min="0" step="10" value="${line.cdpBonusEuro}" placeholder="Calcul auto" onchange="updateFinanceWorkRow(${lineIndex}, 'manualCdp', this.value === '' ? null : (parseFloat(this.value) || 0))"></label>
                 </div>
+                ${bonusReasons.length ? `<div style="padding:8px; margin-bottom:8px; background:#fff7ed; color:#92400e; border-radius:5px; font-size:0.78rem;"><strong>Coup de pouce non appliqué :</strong> ${escapeHtml(bonusReasons.join(' • '))}.</div>` : ''}
                 <div class="cee-offer-method">${escapeHtml(ceeMethodLabel(line, profileKey))}</div>
                 <div class="cee-offer-result">
                     <div>
@@ -15334,6 +15374,9 @@ function updateDevisCeeLine(index, field, value) {
         line.criterionValues = {};
         line.hiddenCharacteristicIds = [];
         line.hiddenConditionIds = [];
+        line.manualCumac = null;
+        line.manualCee = null;
+        line.manualCdp = null;
         ['etas', 'surface', 'vmcR', 'vmcMode', 'installationType', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire', 'logementType'].forEach(key => { delete line[key]; });
         if (['BAR-TH-171', 'BAR-TH-172'].includes(value)) line.coupDePouceChauffage = true;
         const ratio = financeBaremes.workRatios[line.posteId] || {};
