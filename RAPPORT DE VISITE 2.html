@@ -5346,7 +5346,8 @@ function ensureDevisCeeState() {
     if (typeof state.analyzedAt === 'undefined') state.analyzedAt = '';
     if (typeof state.comment === 'undefined') state.comment = '';
     if (currentReport.pdfSections && typeof currentReport.pdfSections === 'object' && typeof currentReport.pdfSections.devisCee === 'undefined') currentReport.pdfSections.devisCee = state.includeInPdf === true;
-    state.lines.forEach(line => {
+    state.lines.forEach((line, lineIndex) => {
+        if (!line.id) line.id = 'devis_cee_' + Date.now() + '_' + lineIndex + '_' + Math.floor(Math.random() * 1e6);
         if (typeof line.label === 'undefined') line.label = '';
         if (typeof line.ficheCode === 'undefined') line.ficheCode = '';
         if (typeof line.posteId === 'undefined') line.posteId = '';
@@ -15769,9 +15770,108 @@ function resetDevisCee() {
 }
 
 function devisCeeRefresh() {
-    saveLocalState();
+    const standalone = !!devisCeeStandaloneLineId();
+    if (standalone) saveDevisCeeStandaloneState();
+    else saveLocalState();
     renderDevisCeeTab();
-    renderPDFPreview();
+    renderDevisCeeStandalonePage();
+    if (!standalone) renderPDFPreview();
+}
+
+function devisCeeStandaloneLineId() {
+    try {
+        const fromHash = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('devisCeeLine');
+        return fromHash || new URLSearchParams(window.location.search).get('devisCeeLine') || '';
+    } catch (error) { return ''; }
+}
+
+function saveDevisCeeStandaloneState() {
+    try {
+        pushUndoSnapshot();
+        sanitizeFinanceSensitiveData(currentReport);
+        const latest = JSON.parse(__store.getItem('renov_current_report') || 'null');
+        const report = latest && typeof latest === 'object' ? latest : currentReport;
+        report.devisCee = JSON.parse(JSON.stringify(currentReport.devisCee));
+        currentReport = report;
+        __store.setItem('renov_current_report', JSON.stringify(report));
+    } catch (error) {
+        console.warn('Sauvegarde du devis dédié :', error);
+        showToast('⚠️ Sauvegarde impossible dans cet onglet : ' + error.message);
+    }
+}
+
+function openDevisCeeLinePage(lineId) {
+    const line = devisCeeState().lines.find(item => item.id === lineId);
+    if (!line) { showToast('⚠️ Ce devis n’existe plus dans l’analyse.'); return; }
+    let persistentStorage = false;
+    try { persistentStorage = typeof localStorage !== 'undefined' && __store === localStorage; } catch (error) {}
+    if (!persistentStorage) {
+        showToast('⚠️ Le stockage local du navigateur est indisponible : impossible d’ouvrir la fiche dans un nouvel onglet.');
+        return;
+    }
+    saveLocalState();
+    const url = new URL(window.location.href);
+    url.searchParams.delete('devisCeeLine');
+    url.hash = 'devisCeeLine=' + encodeURIComponent(line.id);
+    const opened = window.open(url.toString(), '_blank');
+    if (!opened) { showToast('⚠️ Le nouvel onglet a été bloqué : autorisez les fenêtres pop-up pour ce document.'); return; }
+    opened.opener = null;
+    window.__devisCeeCrossTabSync = true;
+}
+
+function devisCeeStandaloneReturnUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('devisCeeLine');
+    url.hash = '';
+    return url.toString();
+}
+
+function renderDevisCeeStandalonePage() {
+    const lineId = devisCeeStandaloneLineId();
+    if (!lineId) return false;
+    window.__devisCeeCrossTabSync = true;
+    let container = document.getElementById('devisCeeStandalonePage');
+    if (!container) {
+        Array.from(document.body.children).forEach(child => {
+            if (child.tagName !== 'SCRIPT') child.style.display = 'none';
+        });
+        container = document.createElement('main');
+        container.id = 'devisCeeStandalonePage';
+        container.className = 'devis-cee-standalone-page';
+        container.style.cssText = 'max-width:1500px; margin:0 auto; padding:18px;';
+        document.body.appendChild(container);
+    }
+    const data = devisCeeAnalysisData(true);
+    const operation = data.operations.find(item => item.line.id === lineId);
+    const title = operation ? `Devis ${operation.index + 1}${operation.line.label ? ' — ' + operation.line.label : ''}` : 'Devis introuvable';
+    const returnUrl = devisCeeStandaloneReturnUrl();
+    const content = operation ? devisCeeOperationHtml(operation, true) : '<div class="card"><p>Cette fiche n’existe plus dans le dossier actif. Elle a peut-être été supprimée ou le projet a changé dans un autre onglet.</p></div>';
+    container.innerHTML = `<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><div><h2 style="margin:0; color:var(--primary-color);">${escapeHtml(title)}</h2><div style="font-size:0.78rem; color:#64748b; margin-top:5px;">Fiche modifiable — les changements sont enregistrés dans le dossier et synchronisés avec l’onglet principal.</div></div><div style="display:flex; gap:7px; flex-wrap:wrap;"><button type="button" class="btn btn-secondary" onclick="renderDevisCeeStandalonePage()">🔄 Actualiser</button><a class="btn btn-secondary" href="${escapeHtml(returnUrl)}">← Retour à l’analyse</a></div></div></div>${content}`;
+    document.title = title + ' — Analyse CEE';
+    return true;
+}
+
+function syncDevisCeeFromStorage() {
+    if (!window.__devisCeeCrossTabSync) return;
+    try {
+        const raw = __store.getItem('renov_current_report');
+        if (!raw) return;
+        const incoming = JSON.parse(raw);
+        const standalone = !!devisCeeStandaloneLineId();
+        const next = standalone ? incoming : (incoming && incoming.devisCee);
+        const current = standalone ? currentReport : currentReport.devisCee;
+        if (!next || JSON.stringify(next) === JSON.stringify(current)) return;
+        if (standalone) currentReport = incoming;
+        else currentReport.devisCee = next;
+        ensureDevisCeeState();
+        if (standalone) renderDevisCeeStandalonePage();
+        else {
+            renderDevisCeeTab();
+            renderPDFPreview();
+        }
+    } catch (error) {
+        console.warn('Actualisation du devis depuis le stockage :', error);
+    }
 }
 
 function updateDevisCeeIncludeInPdf(checked) {
@@ -15889,8 +15989,7 @@ function devisCeeRefreshConditions(index) {
     devisCeeRefresh();
     if (typeof document === 'undefined' || !document.querySelector) return;
     const owner = index === null || index === undefined || index < 0 ? 'common' : String(index);
-    const section = document.querySelector(`#devisCeeResult [data-devis-condition-owner="${owner}"]`);
-    if (section) section.open = true;
+    document.querySelectorAll(`#devisCeeResult [data-devis-condition-owner="${owner}"], #devisCeeStandalonePage [data-devis-condition-owner="${owner}"]`).forEach(section => { section.open = true; });
 }
 
 function addDevisCeeCharacteristic(index) {
@@ -16760,6 +16859,7 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
 function devisCeeOperationHtml(operation, editable) {
     const { line, index, fiche, result, conditions, nonCumulExcluded } = operation;
     const globalOperation = ceeIsGlobalFiche(fiche && fiche.id);
+    const standalone = typeof devisCeeStandaloneLineId === 'function' && !!devisCeeStandaloneLineId();
     const amount = nonCumulExcluded ? 'Non cumulée' : (result && (result.cumac > 0 || result.euro > 0) ? formatEuroSpan(result.euroMin ?? result.euro ?? 0, result.euroMax ?? result.euro ?? 0) : 'À compléter');
     const manualStandardMissing = line.manualCee === null || line.manualCee === undefined || line.manualCee === '';
     const standard = nonCumulExcluded ? '—' : (result ? (result.volumeMissing && manualStandardMissing ? 'À compléter' : formatEuroSpan(result.standardCeeEstimateMin ?? result.standardCee ?? 0, result.standardCeeEstimateMax ?? result.standardCee ?? 0)) : '—');
@@ -16767,7 +16867,8 @@ function devisCeeOperationHtml(operation, editable) {
     const volumeInput = result && !result.volumeMissing ? result.cumac : '';
     const rateInput = result ? formatCeeRateInputValue(result.ceeRatePerKwh) : '';
     const standardInput = result && (!result.volumeMissing || !manualStandardMissing) ? result.standardCee : '';
-    const head = editable ? `<div><strong>Devis ${index + 1}</strong><label style="display:block; font-size:0.74rem; font-weight:400; margin-top:4px;"><input type="checkbox" ${line.included !== false ? 'checked' : ''} onchange="updateDevisCeeLine(${index}, 'included', this.checked)"> Inclure dans le total</label></div><button type="button" class="btn btn-danger" style="font-size:0.75rem; padding:3px 8px;" onclick="deleteDevisCeeLine(${index})">Supprimer</button>` : `<strong>${escapeHtml(line.label || (fiche && fiche.titre) || 'Devis')}</strong><span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(line.ficheCode || 'Fiche à choisir')}</span>`;
+    const openPageButton = editable && !standalone && line.id ? `<button type="button" class="btn btn-secondary" style="font-size:0.75rem; padding:3px 8px;" onclick="openDevisCeeLinePage('${escapeHtml(line.id)}')" title="Ouvrir cette fiche modifiable dans un nouvel onglet">↗ Ouvrir dans une nouvelle page</button>` : '';
+    const head = editable ? `<div><strong>Devis ${index + 1}</strong><label style="display:block; font-size:0.74rem; font-weight:400; margin-top:4px;"><input type="checkbox" ${line.included !== false ? 'checked' : ''} onchange="updateDevisCeeLine(${index}, 'included', this.checked)"> Inclure dans le total</label></div><div style="display:flex; gap:5px; flex-wrap:wrap;">${openPageButton}<button type="button" class="btn btn-danger" style="font-size:0.75rem; padding:3px 8px;" onclick="deleteDevisCeeLine(${index})">Supprimer</button></div>` : `<strong>${escapeHtml(line.label || (fiche && fiche.titre) || 'Devis')}</strong><span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(line.ficheCode || 'Fiche à choisir')}</span>`;
     const inputs = editable ? `<div class="devis-cee-inputs">
         <label style="grid-column:span 2;">Intitulé du travail<input type="text" value="${escapeHtml(line.label)}" onchange="updateDevisCeeLine(${index}, 'label', this.value)"></label>
         <label style="grid-column:span 2;">Fiche BAR ADEME<select onchange="updateDevisCeeLine(${index}, 'ficheCode', this.value)">${devisCeeFicheOptions(line.ficheCode)}</select></label>
@@ -20522,10 +20623,32 @@ function initFillableTool() {
 
 
 
+window.addEventListener('focus', syncDevisCeeFromStorage);
+
+window.addEventListener('storage', event => {
+    if (event.key !== 'renov_current_report' || !event.newValue || !window.__devisCeeCrossTabSync) return;
+    try {
+        const incoming = JSON.parse(event.newValue);
+        const standalone = !!devisCeeStandaloneLineId();
+        if (standalone) currentReport = incoming;
+        else if (incoming && incoming.devisCee) currentReport.devisCee = incoming.devisCee;
+        else return;
+        ensureDevisCeeState();
+        if (standalone) renderDevisCeeStandalonePage();
+        else {
+            renderDevisCeeTab();
+            renderPDFPreview();
+        }
+    } catch (error) {
+        console.warn('Synchronisation du devis entre onglets :', error);
+    }
+});
+
 window.addEventListener('DOMContentLoaded', () => {
     updateMapsButtonState();
     sanitizeFinanceSensitiveData(currentReport);
-    saveLocalState();
+    if (devisCeeStandaloneLineId()) saveDevisCeeStandaloneState();
+    else saveLocalState();
     autoSelectEpciFromAddress(getFullAddress(), true);
     syncFormFields();
     updateDocumentTitle();
@@ -20562,6 +20685,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+    renderDevisCeeStandalonePage();
 });
 
 // --- Tous les liens externes s'ouvrent dans un nouvel onglet du navigateur ---
