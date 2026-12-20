@@ -606,6 +606,8 @@
             color: var(--primary-color);
             font-weight: 600;
         }
+        .finance-table th.num, .finance-table td.num { text-align: right; }
+        .finance-aid-by-work .finance-table { min-width: 760px; }
         /* Onglet BDD : les cellules s’ajustent à leur contenu */
         #tab-bdd .finance-table { width: auto; max-width: 100%; table-layout: auto; }
         #tab-bdd .finance-table th, #tab-bdd .finance-table td { overflow-wrap: break-word; vertical-align: middle; }
@@ -1995,6 +1997,7 @@
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn btn-info" onclick="syncWorksWithSelectedPrecos(); renderFinanceTab(); showToast('⚡ Synchronisé avec les préconisations cochées !');" title="Synchronise automatiquement avec les préconisations cochées en page 1">🔄 Synchroniser les préconisations</button>
                         <button class="btn btn-primary" onclick="addFinanceWorkRow()">+ Ajouter une ligne de travaux</button>
+                        <button class="btn btn-secondary" onclick="addGlobalFinanceWorkRow()">+ Ajouter une rénovation globale CEE</button>
                     </div>
                 </h3>
                 <div style="font-size:0.84rem; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-bottom:12px;">Ce tableau contient uniquement les travaux, les quantités et les coûts. Les volumes Cumac, les tarifs et les primes CEE sont calculés et modifiables dans le bloc « 2. Aides privées CEE » ci-dessous, puis repris dans l’analyse de devis.</div>
@@ -2032,7 +2035,7 @@
 
             <div class="card finance-part-card">
                 <h3 class="card-title finance-part-header">
-                    <span>2. Aides privées CEE — rénovation par geste</span>
+                    <span>2. Aides privées CEE — par geste ou rénovation globale</span>
                     <label class="section-toggle-label" title="Intégrer cette partie à l’étude et au PDF">
                         <input type="checkbox" id="finShowCee" checked onchange="toggleFinanceSection('showCee', this.checked)">
                         Intégrer
@@ -3495,8 +3498,45 @@ const CEE_VOLUME_RULES = {
     'BAR-TH-155': { kind: 'vmcHybrid', values: { H1: 17700, H2: 14500, H3: 9700 } },
     'BAR-TH-162': { kind: 'fixed', value: 20900 },
     'BAR-TH-171': { kind: 'pac' },
-    'BAR-TH-172': { kind: 'pac' }
+    'BAR-TH-172': { kind: 'pac' },
+    'BAR-TH-174': { kind: 'globalIndividual', from: '2026-09-01', logementType: 'maison', values: { 2: 360200, 3: 447900, 4: 568600 } },
+    'BAR-TH-175': { kind: 'globalIndividual', from: '2026-09-01', logementType: 'appartement', values: { 2: 360200, 3: 447900, 4: 568600 } },
+    'BAR-TH-177': { kind: 'globalCollective', from: '2026-01-17', valuePerSquareMeter: 2100 }
 };
+
+const CEE_GLOBAL_FICHES = ['BAR-TH-174', 'BAR-TH-175', 'BAR-TH-177'];
+
+function ceeIsGlobalFiche(ficheCode) {
+    return CEE_GLOBAL_FICHES.includes(ficheCode);
+}
+
+function ceeGlobalSurfaceFactor(surface) {
+    if (surface < 35) return 0.4;
+    if (surface < 60) return 0.5;
+    if (surface < 90) return 0.8;
+    if (surface < 110) return 1;
+    if (surface <= 130) return 1.2;
+    return 1.3;
+}
+
+function ceeGlobalBaseVolume(rule, jumps) {
+    const normalized = jumps >= 4 ? 4 : jumps;
+    return rule.values[normalized] || 0;
+}
+
+function ceeGlobalFinalDpeValid(dpeInitial, finalDpe) {
+    const initial = String(dpeInitial || 'INCONNU').toUpperCase();
+    const finalClass = String(finalDpe || 'INCONNU').toUpperCase();
+    const allowed = initial === 'E' ? ['A', 'B'] : ['A', 'B', 'C'];
+    return ['E', 'F', 'G'].includes(initial) && allowed.includes(finalClass);
+}
+
+function ceeGlobalEnvelopePostCount(fin) {
+    const isolationPostes = ['combles', 'murs', 'menuiseries', 'sol', 'toiture_terrasse'];
+    return new Set((fin && Array.isArray(fin.works) ? fin.works : [])
+        .filter(line => line.included !== false && (parseFloat(line.qty) || 0) > 0 && isolationPostes.includes(line.posteId))
+        .map(line => line.posteId)).size;
+}
 
 function ceeBddReferenceValues(ficheCode) {
     const rule = CEE_VOLUME_RULES[ficheCode];
@@ -3528,6 +3568,12 @@ function ceeBddReferenceValues(ficheCode) {
     } else if (rule.kind === 'network') {
         values = { H1: 48300, H2: 40200, H3: 29600 };
         note = 'Valeur de référence en maison avec surface d’au moins 90 m² ; le coefficient de surface reste appliqué par la formule.';
+    } else if (rule.kind === 'globalIndividual') {
+        values = { H1: rule.values[2], H2: rule.values[2], H3: rule.values[2] };
+        note = 'Base pour 2 sauts de classe, avant facteur de surface habitable ; les paliers 3 et 4 sauts et la seconde étape restent appliqués par la formule.';
+    } else if (rule.kind === 'globalCollective') {
+        values = { H1: rule.valuePerSquareMeter, H2: rule.valuePerSquareMeter, H3: rule.valuePerSquareMeter };
+        note = 'Volume par m² de surface habitable après rénovation ; aucune zone climatique ne modifie cette fiche.';
     } else if (rule.values && rule.values.H1) values = { ...rule.values };
     return values ? { values, note } : null;
 }
@@ -3602,6 +3648,50 @@ function ceeOfficialVolumeDetails(workLine, fin, ratioCfg, ficheOverride) {
     const logementType = ceeParam(workLine, fin, 'logementType', 'maison') === 'appartement' ? 'appartement' : 'maison';
     const installationType = ceeParam(workLine, fin, 'installationType', 'individuel');
     const success = (amount, method, extra) => Object.assign({ fiche, eligible: true, amount: Math.max(0, amount), method, qty, zone, surface, logementType }, extra || {});
+    if (rule.kind === 'globalIndividual') {
+        const dateKey = reportEngagementDateKey();
+        if (dateKey < rule.from) return ceeMissingVolume(`${fiche} vA86-4 applicable aux opérations engagées à compter du 01/09/2026.`, { fiche });
+        if (logementType !== rule.logementType) return ceeMissingVolume(`${fiche} est réservée aux ${rule.logementType === 'maison' ? 'maisons individuelles' : 'appartements'}.`, { fiche, logementType });
+        const surfaceBefore = parseFloat(ceeParam(workLine, fin, 'surfaceBefore', surface)) || 0;
+        if (surfaceBefore <= 0) return ceeMissingVolume('Surface habitable avant travaux requise pour le facteur correctif.', { fiche });
+        const dpeInitial = String(ceeParam(workLine, fin, 'dpeInitial', 'INCONNU')).toUpperCase();
+        if (!['E', 'F', 'G'].includes(dpeInitial)) return ceeMissingVolume('Classe DPE initiale E, F ou G requise avant la première étape.', { fiche, dpeInitial });
+        const envelopePostes = parseInt(ceeParam(workLine, fin, 'globalEnvelopePostes', ceeGlobalEnvelopePostCount(fin)), 10) || 0;
+        if (envelopePostes < 2) return ceeMissingVolume('Au moins deux postes de travaux sur l’enveloppe sont requis, chacun sur au moins 25 % de la surface concernée.', { fiche, envelopePostes });
+        const sf = ceeGlobalSurfaceFactor(surfaceBefore);
+        const secondStep = ceeBoolParam(workLine, fin, 'globalSecondStep', false);
+        if (secondStep) {
+            const firstJumps = parseInt(ceeParam(workLine, fin, 'globalFirstStepJumps', ''), 10) || 0;
+            const totalJumps = parseInt(ceeParam(workLine, fin, 'globalTotalJumps', ''), 10) || 0;
+            const finalDpe = String(ceeParam(workLine, fin, 'globalFinalDpe', 'INCONNU')).toUpperCase();
+            if (firstJumps < 2 || totalJumps <= firstJumps) return ceeMissingVolume('Seconde étape : saisissez les sauts de la première étape (≥ 2) et le total cumulé des deux étapes, supérieur à la première.', { fiche, firstJumps, totalJumps });
+            if (fiche === 'BAR-TH-174' && firstJumps > 3) return ceeMissingVolume('Seconde étape BAR-TH-174 : la première étape doit correspondre à un saut d’au plus 3 classes.', { fiche, firstJumps, totalJumps });
+            if (!ceeGlobalFinalDpeValid(dpeInitial, finalDpe)) return ceeMissingVolume(`Seconde étape : classe DPE finale ${dpeInitial === 'E' ? 'B ou mieux' : 'C ou mieux'} requise pour un DPE initial ${dpeInitial}.`, { fiche, firstJumps, totalJumps, finalDpe });
+            const firstBase = ceeGlobalBaseVolume(rule, firstJumps);
+            const totalBase = ceeGlobalBaseVolume(rule, totalJumps);
+            const netBase = totalBase - firstBase;
+            if (netBase <= 0) return ceeMissingVolume('Seconde étape : le total des sauts doit franchir un palier de volume supplémentaire par rapport à la première étape.', { fiche, firstJumps, totalJumps, finalDpe });
+            return success(netBase * sf * qty, `(${totalBase.toLocaleString('fr-FR')} − ${firstBase.toLocaleString('fr-FR')}) kWhc × coef. surface ${sf} (${surfaceBefore} m² avant travaux) × ${qty} • seconde étape, total ${totalJumps} sauts • DPE final ${finalDpe} • ${fiche}`, { unit: netBase, baseVolume: totalBase, firstBase, sf, surfaceBefore, dpeInitial, finalDpe, envelopePostes, secondStep, firstJumps, totalJumps, globalRule: true });
+        }
+        const jumps = parseInt(ceeParam(workLine, fin, 'globalDpeJumps', ceeParam(workLine, fin, 'sautDpe', 2)), 10) || 0;
+        const base = ceeGlobalBaseVolume(rule, jumps);
+        if (jumps < 2 || !base) return ceeMissingVolume('Gain d’au moins deux classes DPE requis ; le palier 4 correspond à 4 classes ou plus.', { fiche, jumps });
+        return success(base * sf * qty, `${base.toLocaleString('fr-FR')} kWhc × coef. surface ${sf} (${surfaceBefore} m² avant travaux) × ${qty} • ${jumps >= 4 ? '4 ou plus' : jumps} sauts de classe • DPE initial ${dpeInitial} • ${fiche}`, { unit: base, baseVolume: base, sf, surfaceBefore, dpeInitial, envelopePostes, secondStep, jumps, globalRule: true });
+    }
+    if (rule.kind === 'globalCollective') {
+        const dateKey = reportEngagementDateKey();
+        if (dateKey < rule.from) return ceeMissingVolume(`${fiche} vA80-2 applicable aux opérations engagées à compter du 17/01/2026.`, { fiche });
+        const surfaceAfter = parseFloat(ceeParam(workLine, fin, 'surfaceAfter', surface)) || 0;
+        const cepAfter = parseFloat(ceeParam(workLine, fin, 'globalCepAfter', ''));
+        const energyGain = parseFloat(ceeParam(workLine, fin, 'globalEnergyGain', ''));
+        const taxHouseholds = parseInt(ceeParam(workLine, fin, 'globalTaxHouseholds', ''), 10) || 0;
+        if (surfaceAfter <= 0) return ceeMissingVolume('Surface habitable du bâtiment après rénovation requise.', { fiche });
+        if (isNaN(cepAfter) || cepAfter <= 0 || cepAfter >= 331) return ceeMissingVolume('Cep après travaux requis, positif et strictement inférieur à 331 kWh/m².an.', { fiche, cepAfter: isNaN(cepAfter) ? null : cepAfter });
+        if (isNaN(energyGain) || energyGain < 35) return ceeMissingVolume('Gain énergétique d’au moins 35 % requis par rapport à l’avant travaux.', { fiche, energyGain: isNaN(energyGain) ? null : energyGain });
+        if (taxHouseholds < 3) return ceeMissingVolume('Au moins trois foyers fiscaux distincts rattachés à des logements distincts sont requis.', { fiche, taxHouseholds });
+        const unit = rule.valuePerSquareMeter;
+        return success(unit * surfaceAfter * qty, `${unit.toLocaleString('fr-FR')} kWhc/m² × ${surfaceAfter} m² après rénovation × ${qty} bâtiment(s) • Cep ${cepAfter} < 331 • gain ${energyGain} % • ${taxHouseholds} foyers fiscaux • ${fiche}`, { unit, surfaceAfter, cepAfter, energyGain, taxHouseholds, globalRule: true });
+    }
     const needsZone = !['fixed', 'dwelling', 'pac'].includes(rule.kind);
     if (needsZone && !rule.values && !['etasZone', 'vmcDoubleFlux', 'vmcSingleFlux', 'network'].includes(rule.kind)) return ceeMissingVolume('Barème officiel incomplet.', { fiche });
     if (needsZone && !['H1', 'H2', 'H3'].includes(zone)) return ceeMissingVolume('Zone climatique H1, H2 ou H3 requise.', { fiche });
@@ -3785,6 +3875,7 @@ const DEFAULT_FINANCE_BAREMES = {
 
     workRatios: {
         toiture: { ficheCode: "HORS-CEE", ficheLabel: "Couverture / charpente : hors CEE (l’isolation relève du poste Combles — BAR-EN-101)", defaultQty: 80, unitCostTTC: 55, cumacPerUnit: { combustible: { H1: 0, H2: 0, H3: 0 }, electrique: { H1: 0, H2: 0, H3: 0 } } },
+        renovation_globale: { ficheCode: "BAR-TH-174", ficheLabel: "Rénovation globale — BAR-TH-174 maison, BAR-TH-175 appartement ou BAR-TH-177 bâtiment collectif", defaultQty: 1, unitCostTTC: 0, global: true },
         combles: { ficheCode: "BAR-EN-101", ficheLabel: "Isolation en comble perdu ou rampant de toiture (vA64.6, 01-01-2025)", defaultQty: 80, unitCostTTC: 55, cumacPerUnit: { combustible: { H1: 1700, H2: 1400, H3: 920 }, electrique: { H1: 1700, H2: 1400, H3: 920 } } },
         murs: { ficheCode: "BAR-EN-102", ficheLabel: "Isolation des murs en façade ou pignon (vA65-4, 01-01-2025)", defaultQty: 110, unitCostTTC: 165, cumacPerUnit: { combustible: { H1: 1600, H2: 1300, H3: 880 }, electrique: { H1: 1600, H2: 1300, H3: 880 } } },
         menuiseries: { ficheCode: "BAR-EN-104", ficheLabel: "Fenêtre ou porte-fenêtre complète avec vitrage isolant (vA54-2, 01-01-2024)", defaultQty: 12, unitCostTTC: 650, cumacPerUnit: { combustible: { H1: 3800, H2: 3100, H3: 2100 }, electrique: { H1: 3800, H2: 3100, H3: 2100 } } },
@@ -5523,7 +5614,7 @@ function ensureFinanceBaremesIntegrity() {
         }
         financeBaremes.workRatios = orderedRatios;
     }
-    ["vmc_simple_flux", "chauffage_bois", "ecs_solaire", "volets", "toiture_terrasse"].forEach(k => {
+    ["vmc_simple_flux", "chauffage_bois", "ecs_solaire", "volets", "toiture_terrasse", "renovation_globale"].forEach(k => {
         if (!financeBaremes.workRatios[k] && DEFAULT_FINANCE_BAREMES.workRatios[k]) {
             financeBaremes.workRatios[k] = JSON.parse(JSON.stringify(DEFAULT_FINANCE_BAREMES.workRatios[k]));
         }
@@ -9519,9 +9610,52 @@ function reportEngagementDateKey() {
     return `${d.getFullYear()}-${month}-${day}`;
 }
 
+function financePosteLabel(posteId) {
+    if (posteId === 'renovation_globale') return 'Rénovation globale CEE';
+    return db[posteId] ? db[posteId].title : posteId;
+}
+
+function ceeGlobalLineDefaults(ficheCode, fin) {
+    const infoSurface = typeof currentReport !== 'undefined' && currentReport.info ? parseFloat(currentReport.info.surface) || 0 : 0;
+    const surface = parseFloat(fin && fin.surfaceChauffee) || infoSurface;
+    const fiche = ceeIsGlobalFiche(ficheCode) ? ficheCode : 'BAR-TH-174';
+    const labels = {
+        'BAR-TH-174': 'Rénovation d’ampleur d’une maison individuelle',
+        'BAR-TH-175': 'Rénovation d’ampleur d’un appartement',
+        'BAR-TH-177': 'Rénovation globale d’un bâtiment résidentiel collectif'
+    };
+    const detailedCost = (fin && Array.isArray(fin.works) ? fin.works : [])
+        .filter(line => line.included !== false && line.posteId !== 'renovation_globale')
+        .reduce((sum, line) => sum + (parseFloat(line.qty) || 0) * (parseFloat(line.unitCost) || 0), 0);
+    return {
+        ficheCode: fiche,
+        label: labels[fiche],
+        qty: 1,
+        unitCost: detailedCost > 0 ? 0 : 30000,
+        logementType: fiche === 'BAR-TH-175' ? 'appartement' : 'maison',
+        surfaceBefore: surface || null,
+        surfaceAfter: surface || null,
+        dpeInitial: (fin && fin.dpeInitial) || 'F',
+        globalDpeJumps: parseInt(fin && fin.sautDpe, 10) || 2,
+        globalEnvelopePostes: Math.max(2, ceeGlobalEnvelopePostCount(fin)),
+        globalSecondStep: false,
+        globalFirstStepJumps: null,
+        globalTotalJumps: null,
+        globalFinalDpe: 'INCONNU',
+        globalCepAfter: null,
+        globalEnergyGain: null,
+        globalTaxHouseholds: null,
+        residencePrincipale: (fin && fin.residencePrincipale) || 'unknown',
+        decarbonationComplete: (fin && fin.decarbonationComplete) || 'unknown',
+        coupDePouceRenovation: false,
+        socialHousing: false
+    };
+}
+
 function ceeFicheForWorkLine(workLine, fin, ratioCfg, ficheOverride) {
     const rc = ratioCfg || financeBaremes.workRatios[workLine.posteId] || {};
     if (ficheOverride) return ficheOverride;
+    if (workLine.ficheCode && (workLine.posteId === 'renovation_globale' || ceeIsGlobalFiche(workLine.ficheCode))) return workLine.ficheCode;
     if (workLine.posteId !== 'chauffage') return rc.ficheCode || '';
     if (fin.pacType === 'pac_geo') return 'BAR-TH-172';
     if (!fin.pacType || fin.pacType === 'pac_air_eau') return 'BAR-TH-171';
@@ -9634,6 +9768,35 @@ function ceeCoupDePouceMissingReasons(workLine, fin, profileKey, ratioCfg, fiche
     return reasons;
 }
 
+function ceeGlobalBonificationForLine(workLine, fin, profileKey, ratioCfg, ficheOverride) {
+    if (!ceeBoolParam(workLine, fin, 'coupDePouceRenovation', false) || (parseFloat(workLine && workLine.qty) || 0) <= 0) return null;
+    const rc = ratioCfg || financeBaremes.workRatios[(workLine && workLine.posteId) || ''] || {};
+    const fiche = ceeFicheForWorkLine(workLine, fin, rc, ficheOverride);
+    if (!ceeIsGlobalFiche(fiche)) return null;
+    const rule = CEE_VOLUME_RULES[fiche];
+    const dateKey = reportEngagementDateKey();
+    if (dateKey < rule.from) return null;
+    const qty = parseFloat(workLine.qty) || 0;
+    if (fiche === 'BAR-TH-174') {
+        const eligible = profileKey === 'bleu'
+            && ceeParam(workLine, fin, 'logementType', 'maison') === 'maison'
+            && ceeParam(workLine, fin, 'residencePrincipale', 'unknown') === 'oui'
+            && ceeBoolParam(workLine, fin, 'decarbonationComplete', false)
+            && ceeBoolParam(workLine, fin, 'socialHousing', false);
+        if (!eligible) return null;
+        return { fiche, kind: 'volumeMultiplier', coefficient: 2, additionalKwh: 0, capKwh: null, dateKey, ruleLabel: 'Coup de pouce Rénovation d’ampleur — ménage très modeste et maison du parc social en résidence principale, décarbonation complète' };
+    }
+    if (fiche === 'BAR-TH-177') {
+        const infoSurface = typeof currentReport !== 'undefined' && currentReport.info ? currentReport.info.surface : '';
+        const surfaceAfter = parseFloat(ceeParam(workLine, fin, 'surfaceAfter', ceeParam(workLine, fin, 'surface', ceeParam(workLine, fin, 'surfaceChauffee', infoSurface)))) || 0;
+        if (surfaceAfter <= 0) return null;
+        const fullRenewableReplacement = ceeBoolParam(workLine, fin, 'decarbonationComplete', false);
+        const euroPerM2 = fullRenewableReplacement ? 41 : 27;
+        return { fiche, kind: 'euroMinimum', euroPerM2, surfaceAfter, qty, minimumEuro: Math.round(surfaceAfter * euroPerM2 * qty), fullRenewableReplacement, dateKey, ruleLabel: 'Coup de pouce Rénovation performante de bâtiment résidentiel collectif — incitation financière minimale en euros/m²' };
+    }
+    return null;
+}
+
 function ceeBonifCoefForLine(workLine, fin, profileKey, ratioCfg, ficheOverride) {
     const bonif = financeBaremes.ceeBonificationTemp;
     if (!bonif || bonif.actif === false) return 0;
@@ -9670,9 +9833,12 @@ function computeLineCee(workLine, fin, profileKey, options) {
     const autoStandardCeeMin = Math.round(cumac * rateMinPerKwh);
     const autoStandardCeeMax = Math.round(cumac * rateMaxPerKwh);
     const cdpRule = ceeCoupDePouceForLine(workLine, fin, profileKey, ratioCfg, ficheOverride);
-    const tempCoef = cdpRule ? 0 : ceeBonifCoefForLine(workLine, fin, profileKey, ratioCfg, ficheOverride);
+    const globalAid = ceeGlobalBonificationForLine(workLine, fin, profileKey, ratioCfg, ficheOverride);
+    const tempCoef = cdpRule || globalAid ? 0 : ceeBonifCoefForLine(workLine, fin, profileKey, ratioCfg, ficheOverride);
     let bonifiedCumac = tempCoef > 0 ? Math.round(cumac * tempCoef) : cumac;
-    if (cdpRule && cumac > 0) {
+    if (globalAid && globalAid.kind === 'volumeMultiplier' && cumac > 0) {
+        bonifiedCumac = Math.round(cumac * globalAid.coefficient);
+    } else if (cdpRule && cumac > 0) {
         const bonusUnits = manualCumac !== null ? 1 : Math.max(1, parseFloat(workLine.qty) || 0);
         const additionalKwh = (parseFloat(cdpRule.additionalKwh) || 0) * bonusUnits;
         const capKwh = cdpRule.capKwh === null || cdpRule.capKwh === undefined ? null : (parseFloat(cdpRule.capKwh) || 0) * bonusUnits;
@@ -9686,13 +9852,23 @@ function computeLineCee(workLine, fin, profileKey, options) {
     const standardCee = hasManualStandardCee ? Math.max(0, parseFloat(rawManualCee) || 0) : autoStandardCee;
     const rawManualCdp = workLine.manualCdp;
     const hasManualCdpBonus = rawManualCdp !== null && rawManualCdp !== undefined && rawManualCdp !== '' && !isNaN(parseFloat(rawManualCdp));
-    const cdpBonus = hasManualCdpBonus ? Math.max(0, parseFloat(rawManualCdp) || 0) : autoCdpBonus;
+    let cdpBonus = hasManualCdpBonus ? Math.max(0, parseFloat(rawManualCdp) || 0) : autoCdpBonus;
     const standardCeeEstimateMin = hasManualStandardCee ? standardCee : autoStandardCeeMin;
     const standardCeeEstimateMax = hasManualStandardCee ? standardCee : autoStandardCeeMax;
-    const cdpBonusEstimateMin = hasManualCdpBonus ? cdpBonus : Math.max(0, Math.round(bonifiedCumac * rateMinPerKwh) - autoStandardCeeMin);
-    const cdpBonusEstimateMax = hasManualCdpBonus ? cdpBonus : Math.max(0, Math.round(bonifiedCumac * rateMaxPerKwh) - autoStandardCeeMax);
-    const euroMin = standardCeeEstimateMin + cdpBonusEstimateMin;
-    const euroMax = standardCeeEstimateMax + cdpBonusEstimateMax;
+    let cdpBonusEstimateMin = hasManualCdpBonus ? cdpBonus : Math.max(0, Math.round(bonifiedCumac * rateMinPerKwh) - autoStandardCeeMin);
+    let cdpBonusEstimateMax = hasManualCdpBonus ? cdpBonus : Math.max(0, Math.round(bonifiedCumac * rateMaxPerKwh) - autoStandardCeeMax);
+    let euroMin = standardCeeEstimateMin + cdpBonusEstimateMin;
+    let euroMax = standardCeeEstimateMax + cdpBonusEstimateMax;
+    let globalMinimumEuro = 0;
+    if (globalAid && globalAid.kind === 'euroMinimum' && !volumeMissing && cumac > 0 && !hasManualStandardCee && !hasManualCdpBonus) {
+        globalMinimumEuro = globalAid.minimumEuro;
+        const centralTotal = Math.max(standardCee + cdpBonus, globalMinimumEuro);
+        euroMin = Math.max(euroMin, globalMinimumEuro);
+        euroMax = Math.max(euroMax, globalMinimumEuro);
+        cdpBonus = Math.max(0, centralTotal - standardCee);
+        cdpBonusEstimateMin = Math.max(0, euroMin - standardCeeEstimateMin);
+        cdpBonusEstimateMax = Math.max(0, euroMax - standardCeeEstimateMax);
+    }
     return {
         cumac,
         autoCumac,
@@ -9708,6 +9884,8 @@ function computeLineCee(workLine, fin, profileKey, options) {
         bonifCoef: tempCoef,
         tempCoef,
         cdpRule,
+        globalAid,
+        globalMinimumEuro,
         pacDetails: volumeDetails && volumeDetails.forfait ? volumeDetails : null,
         volumeDetails,
         volumeMissing,
@@ -9743,6 +9921,12 @@ function ceeMethodLabel(w, profileKey) {
         if (rule.capKwh !== null && rule.capKwh !== undefined) txt += ` (plafond ${Math.round(rule.capKwh).toLocaleString('fr-FR')} kWhc)`;
         txt += ` — ${rule.ruleLabel}`;
         bonuses.push(txt);
+    }
+    if (result.globalAid && result.globalAid.kind === 'volumeMultiplier') {
+        bonuses.push(`Coup de pouce Rénovation d’ampleur ×${result.globalAid.coefficient} — ${result.globalAid.ruleLabel}`);
+    }
+    if (result.globalAid && result.globalAid.kind === 'euroMinimum' && result.globalMinimumEuro > 0) {
+        bonuses.push(`incitation minimale ${formatEuro(result.globalMinimumEuro)} (${result.globalAid.euroPerM2} €/m² × ${result.globalAid.surfaceAfter} m² × ${result.globalAid.qty}) appliquée comme plancher à la prime totale — ${result.globalAid.ruleLabel}`);
     }
     const totalTxt = result.bonifiedCumac !== result.cumac ? ` • volume bonifié total : ${Math.round(result.bonifiedCumac).toLocaleString('fr-FR')} kWhc` : '';
     const missingTxt = result.volumeMissing ? ' • VOLUME MANUEL REQUIS' : '';
@@ -9869,49 +10053,76 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
     let totalStandardCeeMin = 0;
     let totalStandardCeeMax = 0;
     let totalCdpBonus = 0;
+    let totalCdpBonusMin = 0;
+    let totalCdpBonusMax = 0;
     let totalCee = 0;
+    let totalCeeMin = 0;
+    let totalCeeMax = 0;
+    let totalCumac = 0;
     let totalBonifiedCumac = 0;
-    const emptyCee = { cumac: 0, bonifiedCumac: 0, standardCee: 0, standardCeeMin: 0, standardCeeMax: 0, cdpBonus: 0, euro: 0 };
+    const emptyCee = { cumac: 0, bonifiedCumac: 0, standardCee: 0, standardCeeMin: 0, standardCeeMax: 0, standardCeeEstimateMin: 0, standardCeeEstimateMax: 0, cdpBonus: 0, cdpBonusEstimateMin: 0, cdpBonusEstimateMax: 0, euro: 0, euroMin: 0, euroMax: 0 };
+    const globalCeeActive = parcoursType === 'geste' && flags.cee && lines.some(w => w.included !== false && (parseFloat(w.qty) || 0) > 0 && ceeIsGlobalFiche(ceeFicheForWorkLine(w, fin, financeBaremes.workRatios[w.posteId] || {})));
+    let ceeExcludedCount = 0;
 
     const computedLines = lines.map(w => {
         const isIncluded = w.included !== false;
         const qty = parseFloat(w.qty) || 0;
         const unitCost = parseFloat(w.unitCost) || 0;
         const lineTTC = isIncluded ? qty * unitCost : 0;
+        const ratioCfg = financeBaremes.workRatios[w.posteId] || {};
+        const detectedFiche = ceeFicheForWorkLine(w, fin, ratioCfg);
         const calculationLine = { ...w };
-        ['coupDePouceChauffage', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'bonificationTemporaire'].forEach(key => delete calculationLine[key]);
-        const ceeObj = isIncluded ? computeLineCee(calculationLine, fin, pKey) : emptyCee;
+        if (!ceeIsGlobalFiche(detectedFiche)) {
+            ['coupDePouceChauffage', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'bonificationTemporaire'].forEach(key => delete calculationLine[key]);
+        }
+        const ceeExcludedByGlobal = globalCeeActive && isIncluded && !ceeIsGlobalFiche(detectedFiche) && !['', 'HORS-CEE', 'OPTIONNEL'].includes(detectedFiche);
+        const ceeObj = isIncluded && !ceeExcludedByGlobal ? computeLineCee(calculationLine, fin, pKey) : { ...emptyCee, fiche: detectedFiche };
+        if (ceeExcludedByGlobal) ceeExcludedCount++;
         if (isIncluded) {
             totalTTC += lineTTC;
-            totalStandardCee += ceeObj.standardCee;
-            totalStandardCeeMin += ceeObj.standardCeeMin || 0;
-            totalStandardCeeMax += ceeObj.standardCeeMax || 0;
-            totalCdpBonus += ceeObj.cdpBonus;
-            totalCee += ceeObj.euro;
-            totalBonifiedCumac += ceeObj.bonifiedCumac || 0;
+            if (!ceeExcludedByGlobal) {
+                totalStandardCee += ceeObj.standardCee;
+                totalStandardCeeMin += ceeObj.standardCeeEstimateMin ?? ceeObj.standardCeeMin ?? 0;
+                totalStandardCeeMax += ceeObj.standardCeeEstimateMax ?? ceeObj.standardCeeMax ?? 0;
+                totalCdpBonus += ceeObj.cdpBonus;
+                totalCdpBonusMin += ceeObj.cdpBonusEstimateMin || 0;
+                totalCdpBonusMax += ceeObj.cdpBonusEstimateMax || 0;
+                totalCee += ceeObj.euro;
+                totalCeeMin += ceeObj.euroMin ?? ceeObj.euro ?? 0;
+                totalCeeMax += ceeObj.euroMax ?? ceeObj.euro ?? 0;
+                totalCumac += ceeObj.cumac || 0;
+                totalBonifiedCumac += ceeObj.bonifiedCumac || 0;
+            }
         }
         return {
             ...calculationLine,
             included: isIncluded,
             lineTTC,
-            cumac: ceeObj.cumac,
+            ficheCode: detectedFiche,
+            cumac: ceeObj.cumac || 0,
             bonifiedCumac: ceeObj.bonifiedCumac || 0,
             volumeMissing: ceeObj.volumeMissing === true,
             volumeReason: ceeObj.volumeDetails && ceeObj.volumeDetails.reason ? ceeObj.volumeDetails.reason : '',
-            standardCeeEuro: ceeObj.standardCee,
-            standardCeeEuroMin: ceeObj.standardCeeMin || 0,
-            standardCeeEuroMax: ceeObj.standardCeeMax || 0,
-            cdpBonusEuro: ceeObj.cdpBonus,
-            ceeEuro: ceeObj.euro,
+            standardCeeEuro: ceeObj.standardCee || 0,
+            standardCeeEuroMin: ceeObj.standardCeeEstimateMin ?? ceeObj.standardCeeMin ?? 0,
+            standardCeeEuroMax: ceeObj.standardCeeEstimateMax ?? ceeObj.standardCeeMax ?? 0,
+            cdpBonusEuro: ceeObj.cdpBonus || 0,
+            cdpBonusEuroMin: ceeObj.cdpBonusEstimateMin || 0,
+            cdpBonusEuroMax: ceeObj.cdpBonusEstimateMax || 0,
+            ceeEuro: ceeObj.euro || 0,
             ceeEuroMin: ceeObj.euroMin ?? ceeObj.euro ?? 0,
             ceeEuroMax: ceeObj.euroMax ?? ceeObj.euro ?? 0,
+            ceeExcludedByGlobal,
+            ceeExclusionReason: ceeExcludedByGlobal ? 'Non-cumul avec la fiche de rénovation globale sélectionnée.' : '',
+            globalAid: ceeObj.globalAid || null,
+            globalMinimumEuro: ceeObj.globalMinimumEuro || 0,
+            cdpRule: ceeObj.cdpRule || null,
+            tempCoef: ceeObj.tempCoef || 0,
             ceeRatePerKwh: ceeObj.ceeRatePerKwh !== undefined ? ceeObj.ceeRatePerKwh : ceeRateRangeForLine(w, pKey).perKwh,
             ceeRatePerMwh: ceeObj.ceeRatePerMwh !== undefined ? ceeObj.ceeRatePerMwh : ceeRateRangeForLine(w, pKey).med,
             ceeRateCustom: ceeObj.ceeRateCustom !== undefined ? ceeObj.ceeRateCustom : ceeRateRangeForLine(w, pKey).isCustom,
-            cdpRule: ceeObj.cdpRule || null,
-            tempCoef: ceeObj.tempCoef || 0,
             mprEuro: 0,
-            lineRest: Math.max(0, lineTTC - ceeObj.euro)
+            lineRest: Math.max(0, lineTTC - (ceeObj.euro || 0))
         };
     });
 
@@ -9961,9 +10172,18 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
         ecretementMessage = 'Le total des aides est plafonné au coût TTC des travaux.';
     }
 
+    totalMpr = Math.round(totalMpr);
+    totalCeeCounted = Math.round(totalCeeCounted);
+    aidesLocales = Math.round(aidesLocales);
+    allocateMprByWork(computedLines, totalMpr);
+    computedLines.forEach(line => {
+        const ceeRetained = parcoursType === 'geste' && flags.cee && !line.ceeExcludedByGlobal ? line.ceeEuro : 0;
+        line.lineRest = Math.max(0, line.lineTTC - line.mprEuro - ceeRetained);
+    });
     const totalAides = totalMpr + totalCeeCounted + aidesLocales;
     const resteACharge = Math.max(0, totalTTC - totalAides);
     const tauxPriseEnCharge = totalTTC > 0 ? Math.round(totalAides / totalTTC * 100) : 0;
+    const ceeNonCumulMessage = globalCeeActive ? `Une fiche de rénovation globale est sélectionnée : ${ceeExcludedCount} poste(s) par geste exclu(s) du total CEE pour éviter le double comptage des catégories de travaux valorisées. Vérifiez le périmètre retenu par l’audit.` : '';
 
     return {
         parcoursType,
@@ -9973,10 +10193,18 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
         totalStandardCeeMin,
         totalStandardCeeMax,
         totalCdpBonus,
+        totalCdpBonusMin,
+        totalCdpBonusMax,
         totalBonifiedCumac,
+        totalCumac,
         totalCee: totalCeeCounted,
         totalCeeRaw: totalCee,
+        totalCeeRawMin: totalCeeMin,
+        totalCeeRawMax: totalCeeMax,
         ceeCumulable: parcoursType === 'geste' && flags.cee,
+        globalCeeActive,
+        ceeExcludedCount,
+        ceeNonCumulMessage,
         totalMpr,
         totalMprGeste: 0,
         aidesLocales,
@@ -9987,6 +10215,25 @@ function computeScenarioDetails(parcoursType, lines, fin, profile) {
         ecretementMessage,
         flags
     };
+}
+
+function allocateMprByWork(lines, totalAid) {
+    lines.forEach(line => { line.mprEuro = 0; });
+    const eligible = lines.filter(line => line.included !== false && line.lineTTC > 0);
+    const totalCost = eligible.reduce((sum, line) => sum + line.lineTTC, 0);
+    const target = Math.max(0, Math.round(totalAid));
+    if (!eligible.length || totalCost <= 0 || target <= 0) return;
+    let allocated = 0;
+    const remainders = eligible.map((line, index) => {
+        const raw = target * line.lineTTC / totalCost;
+        const base = Math.floor(raw);
+        line.mprEuro = base;
+        allocated += base;
+        return { line, index, fraction: raw - base };
+    });
+    let remaining = target - allocated;
+    remainders.sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+    for (let i = 0; i < remaining; i++) remainders[i % remainders.length].line.mprEuro++;
 }
 
 function getEffectiveLocalAids(fin) {
@@ -10403,6 +10650,25 @@ function addFinanceWorkRow() {
     renderFinanceTab();
 }
 
+function addGlobalFinanceWorkRow() {
+    const fin = currentReport.finance;
+    currentReport.finance.works.push({
+        id: 'global_' + Date.now(),
+        posteId: 'renovation_globale',
+        precoKey: '',
+        included: true,
+        manualCee: null,
+        manualCdp: null,
+        manualCumac: null,
+        manualCeeRatePerKwh: null,
+        manualMpr: null,
+        isFromPreco: false,
+        ...ceeGlobalLineDefaults('BAR-TH-174', fin)
+    });
+    saveLocalState();
+    renderFinanceTab();
+}
+
 function toggleFinanceWorkIncluded(idx, isChecked) {
     const w = currentReport.finance.works[idx];
     if (!w) return;
@@ -10422,7 +10688,19 @@ function toggleAllFinanceWorks(isChecked) {
 function updateFinanceWorkRow(idx, field, val) {
     const w = currentReport.finance.works[idx];
     if (!w) return;
+    const previousPosteId = w.posteId;
     w[field] = val;
+    if (field === 'posteId' && val === 'renovation_globale') {
+        Object.assign(w, ceeGlobalLineDefaults(w.ficheCode || 'BAR-TH-174', currentReport.finance));
+    } else if (field === 'posteId' && previousPosteId === 'renovation_globale') {
+        ['ficheCode', 'surfaceBefore', 'surfaceAfter', 'dpeInitial', 'globalDpeJumps', 'globalEnvelopePostes', 'globalSecondStep', 'globalFirstStepJumps', 'globalTotalJumps', 'globalFinalDpe', 'globalCepAfter', 'globalEnergyGain', 'globalTaxHouseholds', 'residencePrincipale', 'decarbonationComplete', 'coupDePouceRenovation', 'socialHousing'].forEach(key => delete w[key]);
+        w.label = 'Poste complémentaire personnalisé';
+    }
+    if (field === 'ficheCode' && w.posteId === 'renovation_globale' && ceeIsGlobalFiche(val)) {
+        const defaults = ceeGlobalLineDefaults(val, currentReport.finance);
+        w.label = defaults.label;
+        w.logementType = defaults.logementType;
+    }
 
     if (w.isFromPreco && w.posteId && w.precoKey && currentReport.postes[w.posteId] && currentReport.postes[w.posteId].selectedPrecos[w.precoKey]) {
         if (field === 'qty') currentReport.postes[w.posteId].selectedPrecos[w.precoKey].qty = val;
@@ -10497,12 +10775,86 @@ function financeMarFormHtml(summary) {
         </div>`;
 }
 
+function financeAidGroups(scen, mode) {
+    const groups = new Map();
+    scen.lines.filter(line => line.included !== false).forEach(line => {
+        const fiche = line.ficheCode || '';
+        const key = mode === 'cee' ? `${line.posteId}|${fiche}` : line.posteId;
+        if (!groups.has(key)) {
+            groups.set(key, {
+                key,
+                posteId: line.posteId,
+                fiche,
+                label: financePosteLabel(line.posteId),
+                operations: [],
+                lineTTC: 0,
+                mprEuro: 0,
+                lineRest: 0,
+                cumac: 0,
+                bonifiedCumac: 0,
+                standardMin: 0,
+                standardMax: 0,
+                bonusMin: 0,
+                bonusMax: 0,
+                ceeMin: 0,
+                ceeMax: 0,
+                globalMinimumEuro: 0,
+                excluded: false,
+                volumeMissing: false,
+                globalAid: null
+            });
+        }
+        const group = groups.get(key);
+        group.operations.push(line.label || group.label);
+        group.lineTTC += line.lineTTC || 0;
+        group.mprEuro += line.mprEuro || 0;
+        group.lineRest += line.lineRest || 0;
+        group.cumac += line.cumac || 0;
+        group.bonifiedCumac += line.bonifiedCumac || 0;
+        group.standardMin += line.standardCeeEuroMin || 0;
+        group.standardMax += line.standardCeeEuroMax || 0;
+        group.bonusMin += line.cdpBonusEuroMin || 0;
+        group.bonusMax += line.cdpBonusEuroMax || 0;
+        group.ceeMin += line.ceeEuroMin || 0;
+        group.ceeMax += line.ceeEuroMax || 0;
+        group.globalMinimumEuro += line.globalMinimumEuro || 0;
+        group.excluded = group.excluded || line.ceeExcludedByGlobal === true;
+        group.volumeMissing = group.volumeMissing || line.volumeMissing === true;
+        group.globalAid = group.globalAid || line.globalAid || null;
+    });
+    return Array.from(groups.values()).filter(group => mode === 'cee' || group.lineTTC > 0 || group.mprEuro > 0);
+}
+
+function financeAidByWorkTableHtml(scen, mode, pdf = false) {
+    const isCee = mode === 'cee';
+    const groups = financeAidGroups(scen, mode);
+    const rows = groups.map(group => {
+        const operations = Array.from(new Set(group.operations)).map(label => escapeHtml(label)).join('<br>');
+        const designation = `<strong>${escapeHtml(group.label)}</strong>${isCee && group.fiche ? `<br><small>${escapeHtml(group.fiche)}</small>` : ''}<br><small style="color:#64748b;">${operations}</small>`;
+        if (isCee) {
+            const volume = group.excluded ? '—' : `${Math.round(group.cumac).toLocaleString('fr-FR')}${group.bonifiedCumac !== group.cumac ? `<br><small>Bonifié : ${Math.round(group.bonifiedCumac).toLocaleString('fr-FR')}</small>` : ''}`;
+            const total = group.excluded ? '<span style="color:#92400e; font-weight:700;">Non cumulée</span>' : formatEuroSpan(group.ceeMin, group.ceeMax);
+            return `<tr${group.excluded ? ' style="background:#fff7ed;"' : ''}><td>${designation}${group.volumeMissing ? '<br><small style="color:#92400e;">Volume à compléter</small>' : ''}${group.globalMinimumEuro > 0 ? `<br><small>Minimum collectif : ${formatEuro(group.globalMinimumEuro)}</small>` : ''}</td><td class="num">${formatEuro(group.lineTTC)}</td><td class="num">${volume}</td><td class="num">${group.excluded ? '—' : formatEuroSpan(group.standardMin, group.standardMax)}</td><td class="num">${group.excluded ? '—' : formatEuroSpan(group.bonusMin, group.bonusMax)}</td><td class="num" style="color:#1e8449; font-weight:bold;">${total}</td></tr>`;
+        }
+        return `<tr><td>${designation}</td><td class="num">${formatEuro(group.lineTTC)}</td><td class="num" style="color:#1e8449; font-weight:bold;">${formatEuro(group.mprEuro)}</td><td class="num">${formatEuro(group.lineRest)}</td></tr>`;
+    }).join('');
+    const empty = `<tr><td colspan="${isCee ? 6 : 4}" style="color:#64748b; font-style:italic;">Aucun poste de travaux retenu.</td></tr>`;
+    const totalRow = isCee
+        ? `<tr style="background:#f0f4f8; font-weight:bold;"><td>TOTAL</td><td class="num">${formatEuro(scen.totalTTC)}</td><td class="num">${Math.round(scen.totalCumac || 0).toLocaleString('fr-FR')}<br><small>Bonifié : ${Math.round(scen.totalBonifiedCumac || 0).toLocaleString('fr-FR')}</small></td><td class="num">${formatEuroSpan(scen.totalStandardCeeMin || 0, scen.totalStandardCeeMax || scen.totalStandardCee)}</td><td class="num">${formatEuroSpan(scen.totalCdpBonusMin || 0, scen.totalCdpBonusMax || scen.totalCdpBonus)}</td><td class="num">${formatEuroSpan(scen.totalCeeRawMin || 0, scen.totalCeeRawMax || scen.totalCeeRaw)}</td></tr>`
+        : `<tr style="background:#f0f4f8; font-weight:bold;"><td>TOTAL</td><td class="num">${formatEuro(scen.totalTTC)}</td><td class="num">${formatEuro(scen.totalMpr)}</td><td class="num">${formatEuro(Math.max(0, scen.totalTTC - scen.totalMpr))}</td></tr>`;
+    const notes = isCee
+        ? `${scen.ceeNonCumulMessage ? `<div style="color:#92400e; font-weight:600; margin-top:5px;">⚠️ ${escapeHtml(scen.ceeNonCumulMessage)}</div>` : ''}${groups.some(group => group.globalAid && group.globalAid.kind === 'euroMinimum') ? '<div style="margin-top:4px;">Pour BAR-TH-177, le Coup de pouce est un minimum en €/m² appliqué à la prime totale, et non un coefficient appliqué aux kWhc.</div>' : ''}<div style="margin-top:4px;">Montants indicatifs en fourchette selon les tarifs de la BDD et les saisies manuelles ; montant définitif après instruction par l’obligé CEE.</div>`
+        : '<div style="margin-top:5px; font-style:italic;">Répartition indicative au prorata du coût TTC des postes, après écrêtement. MaPrimeRénov’ est une aide globale : cette ventilation ne constitue pas un barème officiel par geste. La somme des lignes est égale à l’aide ANAH retenue.</div>';
+    const table = `<table class="${pdf ? 'pdf-finance-table' : 'finance-table'}" style="width:100%; margin-top:8px; font-size:${pdf ? '7.4pt' : '0.82rem'};"><thead><tr>${isCee ? '<th>Type de travaux / fiche</th><th class="num">Travaux TTC</th><th class="num">kWhc base / bonifié</th><th class="num">CEE standard</th><th class="num">Bonification / complément</th><th class="num">Prime CEE estimée</th>' : '<th>Type de travaux</th><th class="num">Travaux TTC</th><th class="num">Aide ANAH indicative</th><th class="num">Reste après ANAH</th>'}</tr></thead><tbody>${rows || empty}${totalRow}</tbody></table>`;
+    return `<section class="finance-aid-by-work" style="margin-top:12px;"><h4 style="margin:0; color:var(--primary-color); font-size:${pdf ? '8.5pt' : '0.95rem'};">Montant des aides par type de travaux</h4><div style="font-size:${pdf ? '7pt' : '0.75rem'}; color:#64748b; overflow-x:auto;">${table}${notes}</div></section>`;
+}
+
 function financeScenarioCardHtml(summary, scen, apportNet, options) {
     const fin = currentReport.finance;
     const flags = summary.flags;
     const isAmpleur = scen.parcoursType === 'ampleur';
     const sourceEnabled = isAmpleur ? flags.anah : flags.cee;
-    const sourceLabel = isAmpleur ? 'Aide nationale ANAH — rénovation globale' : 'Aides privées CEE — rénovation par geste';
+    const sourceLabel = isAmpleur ? 'Aide nationale ANAH — rénovation globale' : 'Aides privées CEE — par geste ou rénovation globale';
     const sourceAmount = isAmpleur ? scen.totalMpr : scen.totalCee;
     const eligible = options.eligible !== false;
     return `
@@ -10520,19 +10872,72 @@ function financeScenarioCardHtml(summary, scen, apportNet, options) {
             ${flags.loans ? `
                 <div class="scenario-row" style="font-size:0.85rem; color:#4a235a; border-top:1px dashed #cbd5e1; margin-top:4px; padding-top:6px;"><span>Prêts simulés (${formatEuroRange(summary.totalMensualites)}/mois) :</span><strong>- ${formatEuroRange(summary.totalEmprunte)}</strong></div>
                 <div class="scenario-row" style="font-weight:bold; color:${options.accent}; font-size:0.98rem;"><span>Apport personnel net :</span><span>${formatEuroRange(apportNet)}</span></div>` : ''}
+            ${options.showAidTable ? financeAidByWorkTableHtml(scen, isAmpleur ? 'anah' : 'cee') : ''}
             ${scen.ecretementApplied ? `<div style="margin-top:8px; color:#92400e; font-size:0.78rem;">⚠️ ${escapeHtml(scen.ecretementMessage)}</div>` : ''}
             ${options.showMar && eligible ? financeMarFormHtml(summary) : ''}
         </div>`;
+}
+
+function financeGlobalParametersHtml(line, lineIndex) {
+    const fin = currentReport.finance || {};
+    const fiche = ceeFicheForWorkLine(line, fin, financeBaremes.workRatios[line.posteId] || {});
+    if (!ceeIsGlobalFiche(fiche)) return '';
+    const value = (key, fallback) => {
+        const result = ceeParam(line, fin, key, fallback);
+        return result === null || result === undefined ? '' : result;
+    };
+    const input = (key, label, fallback, step = '1', min = '0') => `<div class="form-group"><label>${escapeHtml(label)}</label><input type="number" class="form-control" min="${min}" step="${step}" value="${escapeHtml(value(key, fallback))}" onchange="updateFinanceWorkRow(${lineIndex}, '${key}', this.value === '' ? null : (parseFloat(this.value) || 0))"></div>`;
+    const select = (key, label, options, fallback) => {
+        const current = String(value(key, fallback));
+        return `<div class="form-group"><label>${escapeHtml(label)}</label><select class="form-control" onchange="updateFinanceWorkRow(${lineIndex}, '${key}', this.value)">${options.map(([optionValue, optionLabel]) => `<option value="${escapeHtml(optionValue)}" ${current === String(optionValue) ? 'selected' : ''}>${escapeHtml(optionLabel)}</option>`).join('')}</select></div>`;
+    };
+    const yesNo = [['false', 'Non'], ['true', 'Oui']];
+    const unknownYesNo = [['unknown', 'Inconnu / non déclaré'], ['oui', 'Oui'], ['non', 'Non']];
+    const ficheSelect = `<div class="form-group"><label>Fiche de rénovation globale</label><select class="form-control" onchange="updateFinanceWorkRow(${lineIndex}, 'ficheCode', this.value)">${[['BAR-TH-174', 'BAR-TH-174 — Maison individuelle'], ['BAR-TH-175', 'BAR-TH-175 — Appartement / parties privatives'], ['BAR-TH-177', 'BAR-TH-177 — Bâtiment résidentiel collectif']].map(([code, label]) => `<option value="${code}" ${fiche === code ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`;
+    const fields = [ficheSelect];
+    if (fiche === 'BAR-TH-174' || fiche === 'BAR-TH-175') {
+        fields.push(input('surfaceBefore', 'Surface habitable avant travaux (m²)', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '', '0.01'));
+        fields.push(select('dpeInitial', 'DPE initial', [['INCONNU', 'Inconnu'], ['G', 'G'], ['F', 'F'], ['E', 'E'], ['D', 'D'], ['C', 'C ou mieux']], fin.dpeInitial || 'F'));
+        fields.push(input('globalEnvelopePostes', 'Postes d’enveloppe traités (2 min.)', Math.max(2, ceeGlobalEnvelopePostCount(fin))));
+        fields.push(select('globalSecondStep', 'Seconde étape de travaux', yesNo, false));
+        if (ceeBoolParam(line, fin, 'globalSecondStep', false)) {
+            fields.push(input('globalFirstStepJumps', 'Sauts de la première étape', 2));
+            fields.push(input('globalTotalJumps', 'Total des sauts des deux étapes', 3));
+            fields.push(select('globalFinalDpe', 'DPE final (B ou mieux si initial E ; C ou mieux si F/G)', [['INCONNU', 'Inconnu'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F'], ['G', 'G']], 'INCONNU'));
+        } else {
+            fields.push(input('globalDpeJumps', 'Sauts de classe DPE (4 = 4 ou +)', fin.sautDpe || 2));
+        }
+        if (fiche === 'BAR-TH-174') {
+            fields.push(select('residencePrincipale', 'Résidence principale', unknownYesNo, fin.residencePrincipale || 'unknown'));
+            fields.push(select('socialHousing', 'Maison du parc social', yesNo, false));
+            fields.push(select('decarbonationComplete', 'Décarbonation complète chauffage/ECS', unknownYesNo, fin.decarbonationComplete || 'unknown'));
+            fields.push(select('coupDePouceRenovation', 'Appliquer le Coup de pouce ×2 si éligible', yesNo, false));
+        }
+    } else {
+        fields.push(input('surfaceAfter', 'Surface habitable après travaux, par bâtiment (m²)', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '', '0.01'));
+        fields.push(input('globalCepAfter', 'Cep après travaux (< 331 kWh/m².an)', '', '0.1'));
+        fields.push(input('globalEnergyGain', 'Gain énergétique (% , 35 min.)', '', '0.1'));
+        fields.push(input('globalTaxHouseholds', 'Foyers fiscaux distincts (3 min.)', ''));
+        fields.push(select('decarbonationComplete', 'Tous les équipements fossiles chauffage/ECS remplacés par du renouvelable', unknownYesNo, fin.decarbonationComplete || 'unknown'));
+        fields.push(select('coupDePouceRenovation', 'Appliquer l’incitation minimale de 27/41 €/m²', yesNo, false));
+    }
+    const note = fiche === 'BAR-TH-175'
+        ? 'BAR-TH-175 peut être utilisée non bonifiée. Le Coup de pouce individuel ×2 ne s’applique pas à cette fiche.'
+        : (fiche === 'BAR-TH-177'
+            ? 'Le Coup de pouce collectif est un minimum en euros appliqué à la prime totale : 41 €/m² si le remplacement fossile est complet, 27 €/m² sinon. Ce n’est pas un coefficient kWhc.'
+            : 'Le ×2 est réservé au ménage très modeste, à une maison du parc social occupée en résidence principale et à une décarbonation complète. Sinon, la fiche reste calculable non bonifiée.');
+    return `<div style="margin:8px 0; padding:10px; border:1px solid #dbe5ee; border-radius:6px; background:#f8fafc;"><strong style="display:block; margin-bottom:8px; color:var(--primary-color);">Paramètres de la rénovation globale</strong><div class="grid-3">${fields.join('')}</div><div style="font-size:0.75rem; color:#64748b; margin-top:8px;">${escapeHtml(note)}<br>Coût TTC modifiable dans le tableau des travaux : 30 000 € par défaut si l’opération est seule, 0 € si les postes détaillés portent déjà le coût, afin d’éviter un double compte.<br>Opération non cumulable avec les autres fiches valorisant les mêmes catégories de travaux : les CEE par geste correspondants sont exclus du total de cette simulation.</div></div>`;
 }
 
 function ceeOfferCardHtml(line, profileKey, lineIndex) {
     const rc = financeBaremes.workRatios[line.posteId] || {};
     const detectedFiche = ceeFicheForWorkLine(line, currentReport.finance || {}, rc);
     const fiche = detectedFiche && detectedFiche !== 'HORS-CEE' && detectedFiche !== 'OPTIONNEL' ? detectedFiche : 'Fiche à confirmer';
-    const poste = db[line.posteId] ? db[line.posteId].title : line.posteId;
+    const poste = financePosteLabel(line.posteId);
     const ratePerKwh = line.ceeRatePerKwh !== undefined ? line.ceeRatePerKwh : ceeRateRangeForLine(line, profileKey).perKwh;
-    const eligible = (line.cumac || 0) > 0 && (line.ceeEuro || 0) > 0;
-    const bonusReasons = !line.cdpRule && !(line.cdpBonusEuro > 0) ? ceeCoupDePouceMissingReasons(line, currentReport.finance || {}, profileKey) : [];
+    const excluded = line.ceeExcludedByGlobal === true;
+    const eligible = !excluded && (line.cumac || 0) > 0 && (line.ceeEuro || 0) > 0;
+    const bonusReasons = !excluded && !line.cdpRule && !(line.cdpBonusEuro > 0) ? ceeCoupDePouceMissingReasons(line, currentReport.finance || {}, profileKey) : [];
     return `
         <article class="cee-offer-card">
             <div class="cee-offer-card-header">
@@ -10541,6 +10946,8 @@ function ceeOfferCardHtml(line, profileKey, lineIndex) {
             </div>
             <div class="cee-offer-card-body">
                 <h4>${escapeHtml(line.label)}</h4>
+                ${financeGlobalParametersHtml(line, lineIndex)}
+                ${excluded ? `<div style="padding:8px; margin-bottom:8px; background:#fff7ed; color:#92400e; border-radius:5px; font-size:0.8rem;">⚠️ Coût conservé dans les travaux, mais prime CEE exclue du total : non-cumul avec la fiche de rénovation globale sélectionnée.</div>` : ''}
                 <div class="cee-offer-metrics">
                     <span>Quantité : <strong>${escapeHtml(String(line.qty))}</strong></span>
                     <span>Travaux : <strong>${formatEuro(line.lineTTC)}</strong></span>
@@ -10563,7 +10970,7 @@ function ceeOfferCardHtml(line, profileKey, lineIndex) {
                         <small>CEE standard : ${formatEuroSpan(line.standardCeeEuroMin || 0, line.standardCeeEuroMax || line.standardCeeEuro)}</small>
                         ${line.cdpBonusEuro > 0 ? `<small>Bonifications incluses : ${formatEuro(line.cdpBonusEuro)}</small>` : ''}
                     </div>
-                    <span class="cee-status" style="background:${eligible ? '#dcfce7' : '#fef3c7'}; color:${eligible ? '#166534' : '#92400e'};">${eligible ? '✅ À confirmer par l’obligé CEE' : '⚠️ Éligibilité à vérifier'}</span>
+                    <span class="cee-status" style="background:${eligible ? '#dcfce7' : '#fef3c7'}; color:${eligible ? '#166534' : '#92400e'};">${excluded ? '⚠️ Non cumulée — exclue du total' : (eligible ? '✅ À confirmer par l’obligé CEE' : '⚠️ Éligibilité à vérifier')}</span>
                 </div>
             </div>
         </article>`;
@@ -10576,9 +10983,10 @@ function financeCeeSummaryHtml(summary) {
         <div class="cee-summary">
             <div class="finance-kpi-grid">
                 <div><span>CEE standard</span><strong>${formatEuroSpan(scen.totalStandardCeeMin || 0, scen.totalStandardCeeMax || scen.totalStandardCee)}</strong></div>
-                <div><span>Bonifications</span><strong>${formatEuro(scen.totalCdpBonus)}</strong></div>
-                <div><span>Total CEE estimé</span><strong class="cee-amount">${formatEuro(scen.totalCeeRaw)}</strong></div>
+                <div><span>Bonifications</span><strong>${formatEuroSpan(scen.totalCdpBonusMin || 0, scen.totalCdpBonusMax || scen.totalCdpBonus)}</strong></div>
+                <div><span>Total CEE estimé</span><strong class="cee-amount">${formatEuroSpan(scen.totalCeeRawMin || 0, scen.totalCeeRawMax || scen.totalCeeRaw)}</strong></div>
             </div>
+            ${financeAidByWorkTableHtml(scen, 'cee')}
             <div class="scenario-row"><span>Total des aides retenues :</span><strong style="color:#27ae60;">- ${formatEuroRange(scen.totalAides)}</strong></div>
             ${flags.local && scen.aidesLocales > 0 ? `<div class="scenario-row"><span>Dont aides locales :</span><strong>- ${formatEuro(scen.aidesLocales)}</strong></div>` : ''}
             <div class="scenario-row total"><span>Reste à charge après aides :</span><strong>${formatEuroRange(scen.resteACharge)}</strong></div>
@@ -10698,6 +11106,7 @@ function renderFinanceTab() {
             accent: '#2980b9',
             background: '#f8fbff',
             showMar: true,
+            showAidTable: true,
             eligible: eligCheck.isEligible,
             missingReasons: eligCheck.missingReasons
         });
@@ -10767,7 +11176,7 @@ function renderFinanceTab() {
                         <td style="text-align:center;"><input type="checkbox" ${isInc ? 'checked' : ''} onchange="toggleFinanceWorkIncluded(${idx}, this.checked)" title="Inclure ce poste"></td>
                         <td>${line.isFromPreco
                             ? `<div style="font-size:0.85rem; font-weight:500;">${escapeHtml(line.label)}</div>`
-                            : `<div style="display:flex; gap:6px; align-items:center;"><select style="width:130px; font-size:0.8rem;" onchange="updateFinanceWorkRow(${idx}, 'posteId', this.value)">${Object.keys(financeBaremes.workRatios).map(pId => `<option value="${pId}" ${line.posteId === pId ? 'selected' : ''}>${escapeHtml(db[pId] ? db[pId].title : pId)}</option>`).join('')}</select><input type="text" style="flex:1;" value="${escapeHtml(line.label)}" onchange="updateFinanceWorkRow(${idx}, 'label', this.value)"></div>`}</td>
+                            : `<div style="display:flex; gap:6px; align-items:center;"><select style="width:130px; font-size:0.8rem;" onchange="updateFinanceWorkRow(${idx}, 'posteId', this.value)">${Object.keys(financeBaremes.workRatios).map(pId => `<option value="${pId}" ${line.posteId === pId ? 'selected' : ''}>${escapeHtml(financePosteLabel(pId))}</option>`).join('')}</select><input type="text" style="flex:1;" value="${escapeHtml(line.label)}" onchange="updateFinanceWorkRow(${idx}, 'label', this.value)"></div>`}</td>
                         <td><input type="number" min="0" step="0.5" value="${line.qty}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'qty', parseFloat(this.value) || 0)"></td>
                         <td><input type="number" min="0" step="1" value="${line.unitCost}" ${isInc ? '' : 'disabled'} onchange="updateFinanceWorkRow(${idx}, 'unitCost', parseFloat(this.value) || 0)"></td>
                         <td style="text-align:right; font-weight:bold;">${formatEuroRange(line.lineTTC)}</td>
@@ -10784,6 +11193,7 @@ function renderFinanceTab() {
     if (warnBox) {
         const msgs = [];
         if (flags.cee && summary.scenGeste.ecretementApplied) msgs.push('Par geste : ' + summary.scenGeste.ecretementMessage);
+        if (flags.cee && summary.scenGeste.ceeNonCumulMessage) msgs.push(summary.scenGeste.ceeNonCumulMessage);
         if (flags.anah && summary.scenAmpleur.ecretementApplied) msgs.push('Rénovation globale : ' + summary.scenAmpleur.ecretementMessage);
         warnBox.style.display = msgs.length ? 'block' : 'none';
         warnBox.innerHTML = msgs.length ? '⚠️ ' + msgs.map(escapeHtml).join('<br>⚠️ ') : '';
@@ -13745,6 +14155,7 @@ function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
                 <div class="pdf-subhead" style="color:${pCol};">1. AIDES NATIONALES DE L’ANAH — RÉNOVATION GLOBALE</div>
                 <div style="font-size:8.2pt; margin-bottom:6px; color:${elig.isEligible ? '#166534' : '#991b1b'}; font-weight:bold;">${elig.isEligible ? '✅ Éligibilité au parcours accompagné validée' : '❌ Conditions non remplies : ' + escapeHtml(elig.missingReasons.join(' • '))}</div>
                 <table style="width:100%; border-collapse:collapse; font-size:8.4pt;">${scenarioRows(summary.scenAmpleur, summary.apportAmpleur, true)}</table>
+                ${financeAidByWorkTableHtml(summary.scenAmpleur, 'anah', true)}
                 <div style="margin-top:7px; padding:6px 8px; background:#fff; border:1px solid #DED6D9; border-radius:5px; font-size:7.8pt;">
                     <strong>Accompagnement MAR' obligatoire :</strong> coût estimé ${formatEuro(mar.marCostEst)} • aides ${formatEuro(mar.marTotalAid)} • reste à charge ${formatEuro(mar.marRac)}<br>
                     <span style="color:#575756;">${escapeHtml(mar.marSourceLabel)} — plafond Anah ${formatEuro(mar.marCap)}.</span>
@@ -13755,32 +14166,17 @@ function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
 
     if (flags.cee) {
         const scen = summary.scenGeste;
-        const lines = scen.lines.filter(line => line.included !== false);
-        const rows = lines.map(line => {
-            const rc = financeBaremes.workRatios[line.posteId] || {};
-            const detectedFiche = ceeFicheForWorkLine(line, fin, rc);
-            const fiche = detectedFiche && detectedFiche !== 'HORS-CEE' && detectedFiche !== 'OPTIONNEL' ? detectedFiche : 'À confirmer';
-            const volumeHtml = `${Math.round(line.cumac || 0).toLocaleString('fr-FR')}${line.bonifiedCumac !== line.cumac ? `<br><small>Bonifié : ${Math.round(line.bonifiedCumac || 0).toLocaleString('fr-FR')}</small>` : ''}`;
-            const ratePerKwh = line.ceeRatePerKwh !== undefined ? line.ceeRatePerKwh : ceeRateRangeForLine(line, summary.profile.key).perKwh;
-            const rateHtml = `<br><small>Tarif : ${formatCeeRatePerKwh(ratePerKwh)}${line.ceeRateCustom ? ' (personnalisé)' : ''}</small>`;
-            return `<tr><td><strong>${escapeHtml(fiche)}</strong> — ${escapeHtml(line.label)}${rateHtml}</td><td class="num">${formatEuro(line.lineTTC)}</td><td class="num">${volumeHtml}</td><td class="num">${formatEuro(line.standardCeeEuro)}</td><td class="num">${formatEuro(line.cdpBonusEuro)}</td><td class="num" style="color:#1e8449; font-weight:bold;">${formatEuro(line.ceeEuro)}</td></tr>`;
-        }).join('');
         const rate = ceeRateRangeForProfile(summary.profile.key);
         const content = `
             <div class="pdf-avoid-break" style="margin-top:8px; border:1px solid #DED6D9; border-left:5px solid #27ae60; border-radius:6px; padding:9px 11px; background:#F4FBF7;">
-                <div class="pdf-subhead" style="color:${pCol};">2. AIDES PRIVÉES CEE — RÉNOVATION PAR GESTE</div>
+                <div class="pdf-subhead" style="color:${pCol};">2. AIDES PRIVÉES CEE — PAR GESTE OU RÉNOVATION GLOBALE</div>
                 <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:7.8pt; color:#166534; font-weight:bold; margin-bottom:7px;"><span>1. Simuler</span><span>2. Artisan RGE</span><span>3. Dossier CEE</span><span>4. Virement en euros</span></div>
-                <table class="pdf-finance-table">
-                    <thead><tr><th style="width:42%;">Opération / fiche</th><th class="num">Travaux TTC</th><th class="num">kWh cumac de base / bonifié</th><th class="num">CEE standard</th><th class="num">Bonifications</th><th class="num">Total CEE</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="6" style="color:#64748b;">Aucun poste retenu.</td></tr>'}
-                        <tr style="background:#F9F5F0; font-weight:bold;"><td>TOTAL</td><td class="num">${formatEuro(scen.totalTTC)}</td><td class="num">${Math.round(lines.reduce((sum, line) => sum + (line.cumac || 0), 0)).toLocaleString('fr-FR')}<br><small>Bonifié : ${Math.round(scen.totalBonifiedCumac || 0).toLocaleString('fr-FR')}</small></td><td class="num">${formatEuro(scen.totalStandardCee)}</td><td class="num">${formatEuro(scen.totalCdpBonus)}</td><td class="num">${formatEuro(scen.totalCeeRaw)}</td></tr>
-                    </tbody>
-                </table>
+                ${financeAidByWorkTableHtml(scen, 'cee', true)}
                 <table style="width:100%; border-collapse:collapse; font-size:8.4pt; margin-top:6px;">${scenarioRows(scen, summary.apportGeste, false, false, false)}</table>
                 <div style="font-size:7.4pt; color:#575756; font-style:italic; margin-top:5px;">Valorisation indicative globale : fourchette BDD ${rate.min.toFixed(2)} à ${rate.max.toFixed(2)} €/MWh cumac ; prix retenu ${rate.med.toFixed(2)} €/MWh (tarif ${rate.rangeKey === 'precarite' ? 'précarité' : 'normal'}, curseur ${rate.cursor} %). Les tarifs personnalisés sont indiqués sur chaque opération. Montant définitif selon l’obligé CEE et l’instruction du dossier.</div>
                 <div style="font-size:7.2pt; color:#575756; margin-top:5px;">Règles CEE datées selon la date d’engagement. Sources : <a href="https://www.ecologie.gouv.fr/politiques-publiques/coup-pouce-chauffage">ministère — Coup de pouce Chauffage</a> • <a href="https://www.ecologie.gouv.fr/politiques-publiques/operations-standardisees-deconomies-denergie">fiches standardisées</a> • <a href="https://bonus-pac.ademe.fr/">ADEME — agrément des PAC</a>. Pour les PAC, la bonification exige notamment le remplacement d’une chaudière charbon/fioul/gaz en résidence principale et, depuis le 01/09/2026, l’agrément du modèle.</div>
             </div>`;
-        parts.push(section('fin_cee', '2. Aides privées CEE — rénovation par geste', content));
+        parts.push(section('fin_cee', '2. Aides privées CEE — par geste ou rénovation globale', content));
     }
 
     if (flags.local) {
@@ -14988,7 +15384,10 @@ const DEVIS_CEE_FICHE_POSTES = {
     'BAR-TH-148': 'ecs',
     'BAR-TH-155': 'vmc_simple_flux',
     'BAR-TH-171': 'chauffage',
-    'BAR-TH-172': 'chauffage'
+    'BAR-TH-172': 'chauffage',
+    'BAR-TH-174': 'renovation_globale',
+    'BAR-TH-175': 'renovation_globale',
+    'BAR-TH-177': 'renovation_globale'
 };
 
 function devisCeeFiches() {
@@ -15078,9 +15477,14 @@ function devisCeeNewLine(ficheCode, source) {
         comment: ''
     };
     if (source) {
-        ['etas', 'surface', 'surfaceChauffee', 'logementType', 'installationType', 'vmcMode', 'vmcR', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire'].forEach(key => {
+        ['etas', 'surface', 'surfaceChauffee', 'logementType', 'installationType', 'vmcMode', 'vmcR', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire', 'surfaceBefore', 'surfaceAfter', 'dpeInitial', 'globalDpeJumps', 'globalEnvelopePostes', 'globalSecondStep', 'globalFirstStepJumps', 'globalTotalJumps', 'globalFinalDpe', 'globalCepAfter', 'globalEnergyGain', 'globalTaxHouseholds', 'coupDePouceRenovation', 'socialHousing'].forEach(key => {
             if (source[key] !== undefined) line[key] = source[key];
         });
+    }
+    if (ceeIsGlobalFiche(ficheCode)) {
+        const defaults = ceeGlobalLineDefaults(ficheCode, currentReport.finance || {});
+        Object.keys(defaults).forEach(key => { if (typeof line[key] === 'undefined') line[key] = defaults[key]; });
+        if (!source) line.qty = 1;
     }
     if (['BAR-TH-171', 'BAR-TH-172'].includes(ficheCode) && typeof line.coupDePouceChauffage === 'undefined') line.coupDePouceChauffage = true;
     return line;
@@ -15377,15 +15781,19 @@ function updateDevisCeeLine(index, field, value) {
         line.manualCumac = null;
         line.manualCee = null;
         line.manualCdp = null;
-        ['etas', 'surface', 'vmcR', 'vmcMode', 'installationType', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire', 'logementType'].forEach(key => { delete line[key]; });
+        ['etas', 'surface', 'vmcR', 'vmcMode', 'installationType', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire', 'logementType', 'surfaceBefore', 'surfaceAfter', 'dpeInitial', 'globalDpeJumps', 'globalEnvelopePostes', 'globalSecondStep', 'globalFirstStepJumps', 'globalTotalJumps', 'globalFinalDpe', 'globalCepAfter', 'globalEnergyGain', 'globalTaxHouseholds', 'coupDePouceRenovation', 'socialHousing'].forEach(key => { delete line[key]; });
         if (['BAR-TH-171', 'BAR-TH-172'].includes(value)) line.coupDePouceChauffage = true;
+        if (ceeIsGlobalFiche(value)) {
+            Object.assign(line, ceeGlobalLineDefaults(value, currentReport.finance || {}));
+            line.qty = 1;
+        }
         const ratio = financeBaremes.workRatios[line.posteId] || {};
         line.unitCost = parseFloat(ratio.unitCostTTC) || 0;
     } else if (field === 'qty') {
         line.qty = Math.max(0, parseFloat(value) || 0);
-    } else if (['manualCumac', 'manualCeeRatePerKwh', 'manualCee', 'manualCdp', 'etas', 'surface', 'vmcR'].includes(field)) {
+    } else if (['manualCumac', 'manualCeeRatePerKwh', 'manualCee', 'manualCdp', 'etas', 'surface', 'vmcR', 'surfaceBefore', 'surfaceAfter', 'globalDpeJumps', 'globalEnvelopePostes', 'globalFirstStepJumps', 'globalTotalJumps', 'globalCepAfter', 'globalEnergyGain', 'globalTaxHouseholds'].includes(field)) {
         line[field] = value === '' || value === null ? null : Math.max(0, parseFloat(String(value).replace(',', '.')) || 0);
-    } else if (['coupDePouceChauffage', 'bonificationTemporaire'].includes(field)) {
+    } else if (['coupDePouceChauffage', 'bonificationTemporaire', 'globalSecondStep', 'coupDePouceRenovation', 'socialHousing'].includes(field)) {
         line[field] = value === '' || value === null ? null : value === true || value === 'true';
     } else if (field === 'included') {
         line.included = !!value;
@@ -15641,6 +16049,62 @@ function devisCeeNormalizedSearch(value) {
     return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+function devisCeeGlobalConditions(line, fiche) {
+    const fin = currentReport.finance || {};
+    const param = (key, fallback = '') => ceeParam(line, fin, key, fallback);
+    const make = (id, label, requis, status, detail, autoValue = '', quote = true, partie = 'official') => ({ id, label, requis, quote, partie, auto: { status, detail, autoValue: String(autoValue) } });
+    const numeric = (value, predicate) => isNaN(parseFloat(value)) ? 'verify' : (predicate(parseFloat(value)) ? 'present' : 'noncompliant');
+    if (fiche.id === 'BAR-TH-174' || fiche.id === 'BAR-TH-175') {
+        const dpe = String(param('dpeInitial', 'INCONNU')).toUpperCase();
+        const secondStep = ceeBoolParam(line, fin, 'globalSecondStep', false);
+        const firstJumps = parseInt(param('globalFirstStepJumps', ''), 10) || 0;
+        const totalJumps = parseInt(param('globalTotalJumps', ''), 10) || 0;
+        const jumps = parseInt(param('globalDpeJumps', fin.sautDpe || 2), 10) || 0;
+        const finalDpe = String(param('globalFinalDpe', 'INCONNU')).toUpperCase();
+        const finalDpeValid = ceeGlobalFinalDpeValid(dpe, finalDpe);
+        const finalDpeRequirement = dpe === 'E' ? 'B ou mieux' : 'C ou mieux';
+        const gainValid = secondStep
+            ? firstJumps >= 2 && totalJumps > firstJumps && Math.min(totalJumps, 4) > Math.min(firstJumps, 4) && (fiche.id !== 'BAR-TH-174' || firstJumps <= 3)
+            : jumps >= 2;
+        const gainValue = secondStep ? `${firstJumps || '?'} puis total ${totalJumps || '?'}` : jumps;
+        const envelope = parseInt(param('globalEnvelopePostes', ceeGlobalEnvelopePostCount(fin)), 10) || 0;
+        const surface = parseFloat(param('surfaceBefore', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '')) || 0;
+        const conditions = [
+            make('global_dpe', 'Classe DPE initiale', 'Logement classé E, F ou G avant la première étape.', ['E', 'F', 'G'].includes(dpe) ? 'present' : (dpe === 'INCONNU' ? 'verify' : 'noncompliant'), 'Classe issue de l’audit énergétique avant travaux.', dpe, true, 'technique'),
+            make('global_gain', 'Gain de classes DPE', secondStep ? `Première étape ≥ 2 classes${fiche.id === 'BAR-TH-174' ? ' et ≤ 3' : ''}, total des deux étapes supérieur à la première et franchissement d’un palier de volume supplémentaire.` : 'Gain d’au moins 2 classes DPE ; le palier 4 correspond à 4 classes ou plus.', gainValid ? 'present' : (gainValue ? 'noncompliant' : 'verify'), 'Vérifier les classes avant/après dans l’étude énergétique.', gainValue, true, 'technique'),
+            ...(secondStep ? [make('global_final_dpe', 'Classe DPE finale après la seconde étape', `Classe ${finalDpeRequirement} requise pour un DPE initial ${dpe}.`, finalDpe === 'INCONNU' ? 'verify' : (finalDpeValid ? 'present' : 'noncompliant'), 'Contrôler la classe après travaux dans l’audit énergétique ou son attestation complémentaire.', finalDpe, true, 'technique')] : []),
+            make('global_envelope', 'Postes de travaux sur l’enveloppe', 'Au moins deux postes parmi murs, planchers bas, toiture/combles/toiture-terrasse et menuiseries, chacun sur au moins 25 % de la surface concernée.', envelope >= 2 ? 'present' : (envelope > 0 ? 'noncompliant' : 'verify'), 'Contrôler les surfaces traitée pour chaque poste dans l’audit et le devis.', envelope, true, 'technique'),
+            make('global_surface', 'Surface habitable avant travaux', 'Surface Shab avant la première ou l’unique étape, utilisée pour le facteur correctif de 0,4 à 1,3.', surface > 0 ? 'present' : 'verify', 'Facteur de surface appliqué à la formule, et non multiplication par la surface elle-même.', surface || '', true, 'technique'),
+            make('global_non_cumul', 'Non-cumul avec les autres fiches', 'Aucune autre fiche valorisant les catégories de travaux du projet global : chauffage/régulation, ECS, ventilation, isolation de l’enveloppe ou des réseaux, automatisation et contrôle.', 'verify', 'La fiche peut être cumulée avec elle-même uniquement pour une seconde étape dans les conditions prévues.', '', true),
+            make('global_audit', 'Étude énergétique et émissions', 'Bouquet de travaux défini par une étude énergétique ; pas d’équipement fossile interdit et émissions de gaz à effet de serre après rénovation inférieures ou égales à la valeur initiale.', 'verify', 'Contrôler le rapport d’audit, sa mise à jour et les justificatifs de performance de chaque catégorie de travaux.', '', false)
+        ];
+        if (fiche.id === 'BAR-TH-174') {
+            const requested = ceeBoolParam(line, fin, 'coupDePouceRenovation', false);
+            const profileKey = typeof aidesCatKey === 'function' ? aidesCatKey() : (fin.anahCategory || 'bleu');
+            const eligible = requested && profileKey === 'bleu' && param('logementType', 'maison') === 'maison' && param('residencePrincipale', 'unknown') === 'oui' && ceeBoolParam(line, fin, 'socialHousing', false) && ceeBoolParam(line, fin, 'decarbonationComplete', false);
+            conditions.push(make('global_bonus', 'Coup de pouce Rénovation d’ampleur ×2', 'Uniquement pour un ménage très modeste, une maison individuelle du parc social occupée en résidence principale et une décarbonation complète chauffage/ECS ; opérations engagées à compter du 01/09/2026.', requested ? (eligible ? 'present' : 'noncompliant') : 'verify', 'Sans ces conditions cumulatives, utiliser BAR-TH-174 non bonifiée. BAR-TH-175 ne reçoit pas ce coefficient individuel.', requested ? (eligible ? 'Conditions déclarées réunies' : 'Conditions manquantes') : 'Non demandé', false));
+        }
+        return conditions;
+    }
+    if (fiche.id === 'BAR-TH-177') {
+        const surface = parseFloat(param('surfaceAfter', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '')) || 0;
+        const cep = parseFloat(param('globalCepAfter', ''));
+        const gain = parseFloat(param('globalEnergyGain', ''));
+        const households = parseInt(param('globalTaxHouseholds', ''), 10) || 0;
+        const requested = ceeBoolParam(line, fin, 'coupDePouceRenovation', false);
+        const rate = ceeBoolParam(line, fin, 'decarbonationComplete', false) ? 41 : 27;
+        return [
+            make('global_surface', 'Surface habitable après rénovation', 'Surface Shab du bâtiment après rénovation, utilisée pour les 2 100 kWhc/m² et pour l’incitation minimale en €/m².', surface > 0 ? 'present' : 'verify', 'Ne pas utiliser la surface avant travaux pour cette fiche.', surface || '', true, 'technique'),
+            make('global_cep', 'Consommation conventionnelle après travaux', 'Cep après travaux strictement inférieur à 331 kWh/m².an pour les usages couverts par la fiche.', numeric(cep, value => value > 0 && value < 331), 'Valeur issue du rapport de synthèse de l’audit énergétique.', isNaN(cep) ? '' : cep, true, 'technique'),
+            make('global_gain', 'Gain énergétique global', 'Gain d’au moins 35 % par rapport à la consommation conventionnelle annuelle en énergie primaire avant travaux.', numeric(gain, value => value >= 35), 'Périmètre : chauffage, refroidissement, ECS, éclairage et auxiliaires.', isNaN(gain) ? '' : gain + ' %', true, 'technique'),
+            make('global_households', 'Nombre de foyers fiscaux', 'Au moins trois foyers fiscaux distincts rattachés à des logements distincts.', households >= 3 ? 'present' : (households > 0 ? 'noncompliant' : 'verify'), 'Joindre les attestations fiscales requises.', households || '', true),
+            make('global_non_cumul', 'Non-cumul avec les autres fiches', 'Aucune autre opération CEE sur les catégories de travaux valorisées par la rénovation globale.', 'verify', 'Vérifier le bouquet de travaux retenu par l’audit avant de cumuler des lignes par geste.', '', true),
+            make('global_bonus', 'Incitation minimale du Coup de pouce collectif', 'Minimum de 41 €/m² si tous les équipements de chauffage et d’ECS au charbon, fioul ou gaz sont remplacés par du renouvelable ; 27 €/m² dans les autres cas. Minimum appliqué à la prime totale, sans coefficient kWhc.', requested ? 'present' : 'verify', 'Opérations engagées à compter du 17/01/2026 ; offre du signataire acceptée avant le devis.', requested ? rate + ' €/m²' : 'Non demandé', false)
+        ];
+    }
+    return [];
+}
+
 function devisCeeLineConditions(line, fiche, state) {
     if (!fiche) return [];
     const text = state.text || '';
@@ -15661,6 +16125,7 @@ function devisCeeLineConditions(line, fiche, state) {
         add({ id: 'perf', label: fiche.perfLabel || 'Performance technique exigée par la fiche', requis: fiche.desc || '', quote: true, kind: fiche.perfKind, sens: fiche.perfKind === 'Uw' ? 'max' : 'min', seuil: fiche.perfKind === 'Uw' ? fiche.max : fiche.min, unite: fiche.unit || '', partie: 'technique' });
     }
     (fiche.criteres || []).forEach(criterion => {
+        if (ceeIsGlobalFiche(fiche.id)) return;
         if (['rge', 'logement2ans'].includes(criterion.id)) return;
         if (fiche.perfKind && criterion.kind === fiche.perfKind) return;
         const dependentValue = criterion.dependsOn && line.criterionValues ? line.criterionValues[criterion.dependsOn] : '';
@@ -15687,6 +16152,7 @@ function devisCeeLineConditions(line, fiche, state) {
             add({ ...condition, auto: { status: 'verify', detail: 'Exigence reprise du PDF officiel. Contrôlez sa mention et sa valeur sur le devis, puis corrigez le statut si nécessaire.' } });
         });
     }
+    if (ceeIsGlobalFiche(fiche.id)) devisCeeGlobalConditions(line, fiche).forEach(add);
     return conditions.map(condition => {
         const dependentValue = condition.dependsOn && line.criterionValues ? line.criterionValues[condition.dependsOn] : '';
         if (!condition.auto && condition.dependsOn && !dependentValue) {
@@ -15921,6 +16387,8 @@ function devisCeeMethodLabel(line, result) {
         if (rule.additionalKwh) method += ' + ' + Math.round(rule.additionalKwh).toLocaleString('fr-FR') + ' kWhc';
         if (rule.capKwh !== null && rule.capKwh !== undefined) method += ' • plafond ' + Math.round(rule.capKwh).toLocaleString('fr-FR') + ' kWhc';
     }
+    if (result.globalAid && result.globalAid.kind === 'volumeMultiplier') method += ' • Coup de pouce Rénovation d’ampleur ×' + result.globalAid.coefficient + ' — ' + result.globalAid.ruleLabel;
+    if (result.globalAid && result.globalAid.kind === 'euroMinimum' && result.globalMinimumEuro > 0) method += ' • Incitation minimale ' + formatEuro(result.globalMinimumEuro) + ' (' + result.globalAid.euroPerM2 + ' €/m²), appliquée comme plancher à la prime totale';
     if (result.bonifiedCumac !== result.cumac) method += ' • Volume bonifié retenu : ' + Math.round(result.bonifiedCumac).toLocaleString('fr-FR') + ' kWh cumac';
     return method;
 }
@@ -15932,9 +16400,14 @@ function devisCeeAnalysisData(editable = false) {
         const fiche = devisCeeFiche(line.ficheCode);
         let result = null;
         try { result = devisCeeLineResult(line); } catch (error) { result = null; }
-        return { line, index, fiche, result, conditions: devisCeeVisibleConditions(devisCeeLineConditions(line, fiche, state), line, editable) };
+        return { line, index, fiche, result, conditions: devisCeeVisibleConditions(devisCeeLineConditions(line, fiche, state), line, editable), nonCumulExcluded: false };
     });
-    return { state, common, operations };
+    const globalCeeActive = operations.some(operation => operation.line.included !== false && ceeIsGlobalFiche(operation.line.ficheCode));
+    operations.forEach(operation => {
+        const fiche = operation.result && operation.result.fiche ? operation.result.fiche : operation.line.ficheCode;
+        operation.nonCumulExcluded = globalCeeActive && operation.line.included !== false && !ceeIsGlobalFiche(fiche) && !['', 'HORS-CEE', 'OPTIONNEL'].includes(fiche);
+    });
+    return { state, common, operations, globalCeeActive };
 }
 
 function devisCeeSummaryData(data) {
@@ -15946,6 +16419,7 @@ function devisCeeSummaryData(data) {
     let verify = 0;
     let missingVolumes = 0;
     let fallbackVolumes = 0;
+    let nonCumulExcluded = 0;
     const count = (condition, override, quote) => {
         if (condition.included === false) return;
         const status = devisCeeResolvedStatus(condition, override);
@@ -15959,7 +16433,8 @@ function devisCeeSummaryData(data) {
     data.common.forEach(condition => count(condition, data.state.conditionOverrides[condition.id], condition.quote));
     data.operations.forEach(operation => {
         if (operation.line.included === false) return;
-        if (operation.result) {
+        if (operation.nonCumulExcluded) nonCumulExcluded++;
+        if (operation.result && !operation.nonCumulExcluded) {
             total += operation.result.euro || 0;
             totalMin += operation.result.euroMin !== undefined ? operation.result.euroMin : (operation.result.euro || 0);
             totalMax += operation.result.euroMax !== undefined ? operation.result.euroMax : (operation.result.euro || 0);
@@ -15969,7 +16444,7 @@ function devisCeeSummaryData(data) {
         }
         operation.conditions.forEach(condition => count(condition, operation.line.conditionOverrides[condition.id], condition.quote));
     });
-    return { total, totalMin, totalMax, cumac, missing, verify, missingVolumes, fallbackVolumes };
+    return { total, totalMin, totalMax, cumac, missing, verify, missingVolumes, fallbackVolumes, nonCumulExcluded };
 }
 
 function devisCeeFicheOptions(selected) {
@@ -15987,7 +16462,7 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
         const lineValue = line[key];
         return lineValue !== undefined && lineValue !== null && lineValue !== '' ? lineValue : (fallback !== undefined ? fallback : '');
     };
-    const display = (key, label, val, unit) => rows.push({ id: key, label, html: `<strong>${escapeHtml(val === '' || val === null || val === undefined ? 'Non renseigné' : String(val) + (unit || ''))}</strong>` });
+    const display = (key, label, val, unit) => rows.push({ id: key, label, html: `<strong>${escapeHtml(val === '' || val === null || val === undefined ? 'Non renseigné' : String(val) + (unit || (['surface', 'surfaceBefore', 'surfaceAfter'].includes(key) ? ' m²' : (['etas', 'globalEnergyGain'].includes(key) ? ' %' : (key === 'globalCepAfter' ? ' kWh/m².an' : '')))))}</strong>` });
     const input = (key, label, fallback, step) => {
         const val = value(key, fallback);
         if (editable) rows.push({ id: key, label, html: `<input type="number" min="0" step="${step || 'any'}" value="${escapeHtml(val)}" onchange="updateDevisCeeLine(${index}, '${key}', this.value)">` });
@@ -16017,6 +16492,33 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
     if (['vmcDoubleFlux', 'vmcSingleFlux', 'network'].includes(kind)) select('installationType', 'Type d’installation', [['individuel', 'Individuelle — un logement'], ['collectif', 'Collective — plusieurs logements']], fin.installationType || 'individuel');
     if (kind === 'vmcDoubleFlux') select('vmcMode', 'Type de double flux', [['autoreglable', 'Autoréglable'], ['module', 'Modulée']], fin.vmcMode || 'autoreglable');
     if (['vmcSingleFlux', 'vmcHybrid'].includes(kind)) input('vmcR', 'Facteur R du caisson / extracteur', fin.vmcR, '0.01');
+    if (kind === 'globalIndividual') {
+        input('surfaceBefore', 'Surface habitable avant travaux (m²)', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '', '0.01');
+        select('dpeInitial', 'DPE initial', [['INCONNU', 'Inconnu'], ['G', 'G'], ['F', 'F'], ['E', 'E'], ['D', 'D'], ['C', 'C ou mieux']], fin.dpeInitial || 'F');
+        input('globalEnvelopePostes', 'Postes d’enveloppe traités (2 minimum)', Math.max(2, ceeGlobalEnvelopePostCount(fin)), '1');
+        booleanSelect('globalSecondStep', 'Seconde étape de travaux');
+        if (ceeBoolParam(line, fin, 'globalSecondStep', false)) {
+            input('globalFirstStepJumps', 'Sauts de la première étape', 2, '1');
+            input('globalTotalJumps', 'Total des sauts des deux étapes', 3, '1');
+            select('globalFinalDpe', 'DPE final (B ou mieux si initial E ; C ou mieux si F/G)', [['INCONNU', 'Inconnu'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F'], ['G', 'G']], 'INCONNU');
+        } else {
+            input('globalDpeJumps', 'Sauts de classe DPE (4 = 4 ou +)', fin.sautDpe || 2, '1');
+        }
+        if (fiche.id === 'BAR-TH-174') {
+            select('residencePrincipale', 'Résidence principale', [['unknown', 'Inconnue / non déclarée'], ['oui', 'Oui'], ['non', 'Non']], fin.residencePrincipale || 'unknown');
+            booleanSelect('socialHousing', 'Maison du parc social — condition du Coup de pouce ×2');
+            select('decarbonationComplete', 'Décarbonation complète chauffage/ECS', [['unknown', 'Inconnue / non déclarée'], ['oui', 'Oui'], ['non', 'Non']], fin.decarbonationComplete || 'unknown');
+            booleanSelect('coupDePouceRenovation', 'Appliquer le Coup de pouce ×2 si toutes les conditions sont réunies');
+        }
+    }
+    if (kind === 'globalCollective') {
+        input('surfaceAfter', 'Surface habitable après travaux, par bâtiment (m²)', fin.surfaceChauffee || (currentReport.info && currentReport.info.surface) || '', '0.01');
+        input('globalCepAfter', 'Cep après travaux (< 331 kWh/m².an)', '', '0.1');
+        input('globalEnergyGain', 'Gain énergétique (% , 35 minimum)', '', '0.1');
+        input('globalTaxHouseholds', 'Foyers fiscaux distincts (3 minimum)', '', '1');
+        select('decarbonationComplete', 'Tous les équipements fossiles chauffage/ECS remplacés par du renouvelable', [['unknown', 'Inconnu / non déclaré'], ['oui', 'Oui'], ['non', 'Non']], fin.decarbonationComplete || 'unknown');
+        booleanSelect('coupDePouceRenovation', 'Appliquer l’incitation minimale de 27/41 €/m²');
+    }
     const cdpSupported = ['BAR-TH-112', 'BAR-TH-113', 'BAR-TH-137', 'BAR-TH-143', 'BAR-TH-171', 'BAR-TH-172'].includes(fiche.id);
     if (cdpSupported) {
         select('replacedEquipment', 'Équipement remplacé', [
@@ -16055,7 +16557,8 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
     });
     const actions = editable ? `<div class="devis-cee-custom-actions"><button type="button" class="btn btn-secondary" onclick="addDevisCeeCharacteristic(${index})">+ Ajouter une caractéristique</button>${hiddenIds.length ? `<button type="button" class="btn btn-secondary" onclick="restoreDevisCeeCharacteristics(${index})">Réafficher les caractéristiques masquées (${hiddenIds.length})</button>` : ''}</div>` : '';
     const note = !rows.length && !CEE_VOLUME_RULES[fiche.id] ? `<div class="devis-cee-note">Formule de volume non intégrée pour ${escapeHtml(fiche.id)} : saisissez le volume Cumac total manuel ci-dessus et contrôlez les exigences officielles ci-dessous.</div>` : '';
-    if (!visibleRows.length && !note && !actions) return '';
+    const globalNote = ceeIsGlobalFiche(fiche.id) ? `<div class="devis-cee-note">Opération globale non cumulable avec les autres fiches valorisant les mêmes catégories de travaux. Si une opération globale et des gestes sont présents, seuls les montants non cumulables sont exclus du total et signalés.</div>` : '';
+    if (!visibleRows.length && !note && !globalNote && !actions) return '';
     const grid = visibleRows.length ? `<div class="devis-cee-parameter-grid">${visibleRows.map(row => {
         const label = row.custom && editable
             ? `<input type="text" class="devis-cee-custom-label" value="${escapeHtml(row.label)}" onchange="updateDevisCeeCharacteristic(${index}, '${row.id}', 'label', this.value)" aria-label="Intitulé de la caractéristique personnalisée">`
@@ -16063,16 +16566,17 @@ function devisCeeParametersHtml(line, index, fiche, editable) {
         const remove = editable ? `<button type="button" class="devis-cee-remove" onclick="deleteDevisCeeCharacteristic(${index}, '${row.id}')" title="${row.custom ? 'Supprimer définitivement cette caractéristique personnalisée' : 'Masquer dans l’analyse et le PDF ; la valeur reste utilisée pour le calcul'}">×</button>` : '';
         return `<div class="devis-cee-parameter-row"><label><span>${label}</span>${row.html}</label>${remove}</div>`;
     }).join('')}</div>` : '';
-    const content = `${note}${actions}${grid}`;
+    const content = `${note}${globalNote}${actions}${grid}`;
     return editable ? `<details class="devis-cee-parameters" open><summary>Caractéristiques des travaux et conditions de calcul</summary>${content}</details>` : `<section class="devis-cee-parameters devis-cee-parameters-pdf"><h4>Caractéristiques des travaux</h4>${content}</section>`;
 }
 
 function devisCeeOperationHtml(operation, editable) {
-    const { line, index, fiche, result, conditions } = operation;
-    const amount = result && (result.cumac > 0 || result.euro > 0) ? formatEuroSpan(result.euroMin ?? result.euro ?? 0, result.euroMax ?? result.euro ?? 0) : 'À compléter';
+    const { line, index, fiche, result, conditions, nonCumulExcluded } = operation;
+    const globalOperation = ceeIsGlobalFiche(fiche && fiche.id);
+    const amount = nonCumulExcluded ? 'Non cumulée' : (result && (result.cumac > 0 || result.euro > 0) ? formatEuroSpan(result.euroMin ?? result.euro ?? 0, result.euroMax ?? result.euro ?? 0) : 'À compléter');
     const manualStandardMissing = line.manualCee === null || line.manualCee === undefined || line.manualCee === '';
-    const standard = result ? (result.volumeMissing && manualStandardMissing ? 'À compléter' : formatEuroSpan(result.standardCeeEstimateMin ?? result.standardCee ?? 0, result.standardCeeEstimateMax ?? result.standardCee ?? 0)) : '—';
-    const bonus = result && ((result.cdpBonusEstimateMax ?? result.cdpBonus ?? 0) > 0) ? `<small>Dont bonifications : <strong>${formatEuroSpan(result.cdpBonusEstimateMin ?? result.cdpBonus ?? 0, result.cdpBonusEstimateMax ?? result.cdpBonus ?? 0)}</strong></small>` : '';
+    const standard = nonCumulExcluded ? '—' : (result ? (result.volumeMissing && manualStandardMissing ? 'À compléter' : formatEuroSpan(result.standardCeeEstimateMin ?? result.standardCee ?? 0, result.standardCeeEstimateMax ?? result.standardCee ?? 0)) : '—');
+    const bonus = !nonCumulExcluded && result && ((result.cdpBonusEstimateMax ?? result.cdpBonus ?? 0) > 0) ? `<small>Dont bonifications : <strong>${formatEuroSpan(result.cdpBonusEstimateMin ?? result.cdpBonus ?? 0, result.cdpBonusEstimateMax ?? result.cdpBonus ?? 0)}</strong></small>` : '';
     const volumeInput = result && !result.volumeMissing ? result.cumac : '';
     const rateInput = result ? formatCeeRateInputValue(result.ceeRatePerKwh) : '';
     const standardInput = result && (!result.volumeMissing || !manualStandardMissing) ? result.standardCee : '';
@@ -16080,7 +16584,7 @@ function devisCeeOperationHtml(operation, editable) {
     const inputs = editable ? `<div class="devis-cee-inputs">
         <label style="grid-column:span 2;">Intitulé du travail<input type="text" value="${escapeHtml(line.label)}" onchange="updateDevisCeeLine(${index}, 'label', this.value)"></label>
         <label style="grid-column:span 2;">Fiche BAR ADEME<select onchange="updateDevisCeeLine(${index}, 'ficheCode', this.value)">${devisCeeFicheOptions(line.ficheCode)}</select></label>
-        <label>Quantité / surface<input type="number" min="0" step="0.01" value="${line.qty}" onchange="updateDevisCeeLine(${index}, 'qty', this.value)"></label>
+        <label>${globalOperation ? (fiche.id === 'BAR-TH-177' ? 'Nombre de bâtiments' : 'Nombre de logements') : 'Quantité / surface'}<input type="number" min="0" step="0.01" value="${line.qty}" onchange="updateDevisCeeLine(${index}, 'qty', this.value)"></label>
         <label>Volume Cumac total<input type="number" min="0" step="100" value="${volumeInput}" placeholder="${result && result.volumeMissing ? 'Manuel requis' : 'Calcul auto'}" title="Valeur automatique préremplie hors bonification. Remplacez-la pour saisir un volume manuel ; videz le champ pour rétablir le calcul automatique." onchange="updateDevisCeeLine(${index}, 'manualCumac', this.value)"></label>
         <label>Prix €/kWh cumac<input type="number" min="0" step="0.0001" value="${rateInput}" placeholder="Tarif global" title="Prix automatique arrondi à quatre décimales. Remplacez-le pour personnaliser la ligne ; videz le champ pour rétablir le tarif global." style="${result && result.ceeRateCustom ? 'background:#fff7ed; font-weight:700;' : ''}" onchange="updateDevisCeeLine(${index}, 'manualCeeRatePerKwh', this.value)"></label>
         <label>CEE standard €<input type="number" min="0" step="10" value="${standardInput}" placeholder="Calcul auto" title="Montant automatique prérempli. Remplacez-le pour saisir une prime manuelle ; videz le champ pour rétablir le calcul automatique." onchange="updateDevisCeeLine(${index}, 'manualCee', this.value)"></label>
@@ -16091,12 +16595,13 @@ function devisCeeOperationHtml(operation, editable) {
         ? `<details class="devis-cee-conditions devis-cee-collapsible" data-devis-condition-owner="${index}"><summary><span>Les conditions pour en profiter</span><span>${conditions.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(line, index)}${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div></details>`
         : (conditions.length ? `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div>` : '');
     const comment = editable ? `<input type="text" class="form-control devis-cee-comment" value="${escapeHtml(line.comment || '')}" placeholder="Observation du conseiller pour cette opération…" onchange="updateDevisCeeLine(${index}, 'comment', this.value)">` : (line.comment ? `<div class="devis-cee-method">💬 ${escapeHtml(line.comment)}</div>` : '');
-    const volumeText = result ? (result.volumeMissing ? 'Manuel requis' : Math.round(result.bonifiedCumac || result.cumac || 0).toLocaleString('fr-FR') + ' kWh cumac') : '—';
+    const volumeText = nonCumulExcluded ? 'Exclue du total' : (result ? (result.volumeMissing ? 'Manuel requis' : Math.round(result.bonifiedCumac || result.cumac || 0).toLocaleString('fr-FR') + ' kWh cumac') : '—');
     return `<article class="devis-cee-operation">
         <div class="devis-cee-op-head">${head}</div>
         <div class="devis-cee-op-body">
             ${inputs}${ficheInfo}${parametersHtml}
-            <div class="devis-cee-estimate"><div><span style="font-size:0.78rem; color:#475569;">Estimation de la prime CEE — fourchette</span><div class="devis-cee-amount">${amount}</div><small>CEE standard : ${standard}</small>${bonus}</div><div style="font-size:0.76rem; color:#475569; text-align:right;">Volume retenu<br><strong>${volumeText}</strong><br>Zone ${(currentReport.finance && currentReport.finance.climateZone) || 'H2'}</div></div>
+            ${nonCumulExcluded ? '<div class="devis-cee-note"><strong>Opération non cumulée :</strong> sa prime est exclue du total en présence d’une fiche de rénovation globale valorisant les mêmes catégories de travaux.</div>' : ''}
+            <div class="devis-cee-estimate"><div><span style="font-size:0.78rem; color:#475569;">Estimation de la prime CEE — fourchette</span><div class="devis-cee-amount">${amount}</div><small>CEE standard : ${standard}</small>${bonus}</div><div style="font-size:0.76rem; color:#475569; text-align:right;">Volume retenu<br><strong>${volumeText}</strong><br>${globalOperation ? 'Formule de rénovation globale' : 'Zone ' + ((currentReport.finance && currentReport.finance.climateZone) || 'H2')}</div></div>
             <div class="devis-cee-method">${escapeHtml(devisCeeMethodLabel(line, result))}</div>
             ${conditionsHtml}${comment}
         </div>
@@ -16119,6 +16624,7 @@ function devisCeeAnalysisHtml(editable) {
         <div style="font-size:0.75rem; color:#475569; margin-top:9px;">Profil <strong>${escapeHtml(profile)}</strong> • zone climatique <strong>${escapeHtml(fin.climateZone || 'H2')}</strong> • tarif global ${rate.rangeKey === 'precarite' ? 'précarité' : 'normal'} : <strong>${rate.med.toFixed(2).replace('.', ',')} €/MWh cumac</strong> (${escapeHtml(formatCeeRatePerKwh(rate.med / 1000))}). Les tarifs saisis sur chaque opération restent prioritaires.</div>
         ${summary.missingVolumes ? `<div class="devis-cee-note"><strong>⚠️ ${summary.missingVolumes} volume(s) Cumac à compléter :</strong> renseignez les caractéristiques demandées ou saisissez le volume total manuel. Aucune prime automatique n’est inventée pour ces opérations.</div>` : ''}
         ${summary.fallbackVolumes ? `<div class="devis-cee-note"><strong>⚠️ ${summary.fallbackVolumes} volume(s) calculé(s) avec une valeur de référence :</strong> vérifiez le palier ou les paramètres BAR avant de valider la prime. Le détail est indiqué sur chaque opération.</div>` : ''}
+        ${summary.nonCumulExcluded ? `<div class="devis-cee-note"><strong>⚠️ ${summary.nonCumulExcluded} opération(s) par geste exclue(s) du total :</strong> une fiche de rénovation globale est sélectionnée et les catégories de travaux correspondantes ne peuvent pas être valorisées une seconde fois.</div>` : ''}
     </section>`;
     const commonConditions = editable ? common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], true, null)).join('') : devisCeeReportConditionsHtml(common, state, null);
     const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible" data-devis-condition-owner="common"><summary><span>Les conditions pour en profiter</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(state, null)}${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Les conditions pour en profiter</h4>${commonConditions}</div>`}</div></section>`;
