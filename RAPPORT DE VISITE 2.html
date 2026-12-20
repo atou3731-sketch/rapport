@@ -16679,13 +16679,13 @@ function reportFooterLogosData() {
     const items = [];
     const adilLogo = trameConfig.logo || DEFAULT_ADIL_LOGO;
     if (adilLogo) items.push({ src: adilLogo, alt: "ADIL 37 — France Rénov' Touraine" });
-    if (epciObj && epciObj.logo) items.push({ src: epciObj.logo, alt: 'Logo ' + epciName });
+    if (epciObj && epciObj.logo) items.push({ src: epciObj.logo, alt: 'Logo ' + epciName, name: epciName });
     if (trameConfig.logoDept) items.push({ src: trameConfig.logoDept, alt: 'Département 37 — Indre-et-Loire' });
     return { epciName, items };
 }
 
-function reportLogosImagesHtml(items) {
-    return items.map(item => `<img src="${item.src}" alt="${escapeHtml(item.alt)}" title="${escapeHtml(item.alt)}">`).join('');
+function reportLogosImagesHtml(items, showNames = false) {
+    return items.map(item => `<span class="pdf-print-logo-item"><img src="${item.src}" alt="${escapeHtml(item.alt)}" title="${escapeHtml(item.alt)}">${showNames && item.name ? `<span class="pdf-print-logo-name">${escapeHtml(item.name)}</span>` : ''}</span>`).join('');
 }
 
 function reportFirstPageLogosHtml() {
@@ -16696,7 +16696,7 @@ function reportFirstPageLogosHtml() {
 function reportPrintFooterHtml() {
     const { items } = reportFooterLogosData();
     const adilItem = items[0];
-    return `<div class="pdf-print-top"><div class="pdf-print-logos">${reportLogosImagesHtml(items.slice(1))}</div><div style="flex:1;"></div><div class="pdf-print-institution">${adilItem ? reportLogosImagesHtml([adilItem]) : ''}<div><div class="pdf-print-identity">ADIL 37 - FRANCE RENOV' TOURAINE</div><div class="pdf-print-service">Service public gratuit &amp; neutre</div></div></div></div>`;
+    return `<div class="pdf-print-top"><div class="pdf-print-logos">${reportLogosImagesHtml(items.slice(1), true)}</div><div style="flex:1;"></div><div class="pdf-print-institution">${adilItem ? reportLogosImagesHtml([adilItem]) : ''}<div><div class="pdf-print-identity">ADIL 37 - FRANCE RENOV' TOURAINE</div><div class="pdf-print-service">Service public gratuit &amp; neutre</div></div></div></div>`;
 }
 
 function loadPdfFooterImage(item) {
@@ -16706,7 +16706,7 @@ function loadPdfFooterImage(item) {
             const mime = /^data:image\/([a-z0-9+.-]+)/i.exec(item.src || '');
             const type = mime ? mime[1].toLowerCase() : '';
             if (type === 'png' || type === 'jpg' || type === 'jpeg') {
-                resolve({ src: item.src, format: type === 'png' ? 'PNG' : 'JPEG', width: image.naturalWidth, height: image.naturalHeight });
+                resolve({ src: item.src, format: type === 'png' ? 'PNG' : 'JPEG', width: image.naturalWidth, height: image.naturalHeight, name: item.name || '', alt: item.alt || '' });
                 return;
             }
             try {
@@ -16714,7 +16714,7 @@ function loadPdfFooterImage(item) {
                 canvas.width = image.naturalWidth;
                 canvas.height = image.naturalHeight;
                 canvas.getContext('2d').drawImage(image, 0, 0);
-                resolve({ src: canvas.toDataURL('image/png'), format: 'PNG', width: image.naturalWidth, height: image.naturalHeight });
+                resolve({ src: canvas.toDataURL('image/png'), format: 'PNG', width: image.naturalWidth, height: image.naturalHeight, name: item.name || '', alt: item.alt || '' });
             } catch (error) { resolve(null); }
         };
         image.onerror = () => resolve(null);
@@ -16736,9 +16736,17 @@ function printFooterSvgDataUrl(logos) {
         let height = 52;
         let width = height * ratio;
         if (width > 150) { width = 150; height = width / ratio; }
-        if (x + width > 430) return;
+        if (x + width > 780) return;
         images.push(`<image x="${x}" y="${14 + (52 - height) / 2}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${escapeHtml(logo.src)}"/>`);
         x += width + 16;
+        const name = String(logo.name || '').trim();
+        if (name) {
+            const nameWidth = Math.min(420, Math.max(140, name.length * 9.5), 780 - x);
+            if (nameWidth >= 80) {
+                images.push(`<text x="${x}" y="50" font-family="Arial, sans-serif" font-size="18" font-weight="600" textLength="${nameWidth}" lengthAdjust="spacingAndGlyphs" fill="${escapeHtml(primary)}">${escapeHtml(name)}</text>`);
+                x += nameWidth + 16;
+            }
+        }
     });
     const identity = "ADIL 37 - FRANCE RENOV' TOURAINE";
     const service = 'Service public gratuit & neutre';
@@ -16793,6 +16801,10 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
     const primary = hexRgb(pC);
     const accent = hexRgb(aC);
     const adilLogo = logos && logos[0] && logos[0].width && logos[0].height ? logos[0] : null;
+    const measure = (text, size) => {
+        pdf.setFontSize(size);
+        return typeof pdf.getTextWidth === 'function' ? pdf.getTextWidth(text) : text.length * size * 0.12;
+    };
     pdf.setDrawColor(222, 214, 217);
     pdf.line(8, ph - 15, pw - 8, ph - 15);
     let x = 8;
@@ -16803,17 +16815,24 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
             let height = 6;
             let width = height * ratio;
             if (width > 14) { width = 14; height = width / ratio; }
-            if (x + width > 62) return;
+            if (x + width > 90) return;
             pdf.addImage(logo.src, logo.format, x, ph - 11 + (6 - height) / 2, width, height, 'footer-secondary-logo-' + index, 'FAST');
             x += width + 2;
+            const name = String(logo.name || '').trim();
+            if (name) {
+                pdf.setFontSize(5.2);
+                pdf.setTextColor(primary[0], primary[1], primary[2]);
+                const nameLines = pdf.splitTextToSize(name, 42).slice(0, 2);
+                if (nameLines.length) {
+                    pdf.text(nameLines, x, nameLines.length > 1 ? ph - 8 : ph - 6.5, { lineHeightFactor: 1.05 });
+                    const nameWidth = Math.min(42, Math.max(...nameLines.map(line => measure(line, 5.2))));
+                    x += nameWidth + 2;
+                }
+            }
         } catch (error) {}
     });
     const identity = "ADIL 37 - FRANCE RENOV' TOURAINE";
     const service = 'Service public gratuit & neutre';
-    const measure = (text, size) => {
-        pdf.setFontSize(size);
-        return typeof pdf.getTextWidth === 'function' ? pdf.getTextWidth(text) : text.length * size * 0.12;
-    };
     const identityWidth = measure(identity, 5.4);
     const serviceWidth = measure(service, 5.8);
     const separatorWidth = 4;
