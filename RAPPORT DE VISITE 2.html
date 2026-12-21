@@ -28,13 +28,9 @@
             font-family: 'Rethink Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
             padding: 0;
-            padding-bottom: 44px;
             background-color: var(--bg-color);
             color: var(--text-color);
         }
-        .app-fixed-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5000; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #ffffff; border-top: 2px solid var(--primary-color, #430425); padding: 6px 14px; font-size: 0.78rem; color: #575756; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); }
-        .app-fixed-footer-badge { background: var(--primary-color, #430425); color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; }
-        .app-fixed-footer-accent { color: #F3723C; font-weight: 600; }
 
         header {
             position: fixed;
@@ -2715,9 +2711,6 @@
         </div>
         </div><!-- /#mpaRestContentWrapper -->
     </div>
-
-    <!-- Bandeau ADIL / France Rénov' toujours visible en bas de la page (écran uniquement) -->
-    <div id="appFixedFooter" class="no-print app-fixed-footer"><span class="app-fixed-footer-badge">ADIL 37 - FRANCE RENOV' TOURAINE</span><span id="appFixedFooterText"></span><span class="app-fixed-footer-accent">Service public gratuit &amp; neutre</span></div>
 
     <!-- TAB 5: APERÇU ET EXPORT PDF -->
     <div id="tab-preview" class="tab-content">
@@ -17287,8 +17280,6 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
 function renderPDFPreview() {
     const area = document.getElementById('pdf-render-area');
     if (!area) return;
-    const ffTxt = document.getElementById('appFixedFooterText');
-    if (ffTxt) ffTxt.textContent = (typeof trameConfig !== 'undefined' && trameConfig.footerText) ? trameConfig.footerText : '';
     const printFooter = document.getElementById('pdfPrintFooter');
     if (printFooter) printFooter.innerHTML = reportPrintFooterHtml();
     updatePrintFooterMarginStyle();
@@ -18376,8 +18367,6 @@ function syncFormFields() {
     if (pColor) pColor.value = trameConfig.primaryColor || '#430425';
     if (aColor) aColor.value = trameConfig.accentColor || '#F3723C';
     if (fText) fText.value = trameConfig.footerText || '';
-    const ffT2 = document.getElementById('appFixedFooterText');
-    if (ffT2) ffT2.textContent = trameConfig.footerText || '';
     if (fDisc) fDisc.value = trameConfig.financeDisclaimer || '';
     if (!trameConfig.logo) { trameConfig.logo = DEFAULT_ADIL_LOGO; }
     syncGeneralInfoAdilLogo();
