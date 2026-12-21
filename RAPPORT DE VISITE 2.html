@@ -19987,7 +19987,6 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
     if (!st || !st.parts) return { html: '', nextNum: startNum };
     const flags = st.pdfParts || {};
     let secNum = startNum, html = '';
-    const tocEntries = [];
     const escA = v => escapeHtml(String(v == null ? '' : v));
     const imgRow = srcs => {
         const list = (srcs || []).map(x => (typeof x === 'string' ? x : (x && x.src))).filter(x => x && /^data:image/.test(String(x)));
@@ -20006,12 +20005,10 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
     if (flags.conseils !== false) {
         const p = st.parts.conseils;
         if (p && Array.isArray(p.entries) && p.entries.length) {
-            let body = '';
-            p.entries.forEach(e => {
-                if (e.inc === false) return;
-                if (e.kind === 'section') body += `<div class="pdf-avoid-break" style="margin:10px 0 5px; padding:5px 10px; background:${pCol}; color:#fff; font-weight:700; font-size:9.8pt; border-radius:4px;">${escA(e.title)}</div>`;
-                else body += `<div class="pdf-subhead" style="color:${pCol}; margin-top:8px;">${escA(e.title)}</div>`;
-                body += imgRow(e.images);
+            const N = secNum++;
+            const stripNum = t => String(t || '').replace(/^\s*[\d.]+\s*/, '');
+            const entryBody = (e) => {
+                let body = imgRow(e.images);
                 (e.blocks || []).forEach(b => {
                     if (b.cols && b.cols >= 2) {
                         const cells = (Array.isArray(b.cells) && b.cells.length ? b.cells : [b.x || '']);
@@ -20030,9 +20027,31 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                     else if (b.t === 'bullet' || b.t === 'subbullet') body += `<div style="margin:2px 0 2px 12px; font-size:${b.fs ? b.fs + 'pt' : '8.6pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}"><span style="color:${aCol}; font-weight:700;">•</span> ${escA(b.x)}</div>`;
                     else body += `<p style="margin:3px 0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}">${escA(b.x)}</p>`;
                 });
+                return body;
+            };
+            const groups = [];
+            p.entries.forEach(e => {
+                if (e.inc === false) return;
+                if (e.kind === 'section') groups.push({ section: e, subs: [] });
+                else if (groups.length) groups[groups.length - 1].subs.push(e);
+                else groups.push({ section: null, subs: [e] });
             });
-            tocEntries.push({ num: secNum, title: ANNEXE_PARTS[0].title, label: p.name || ANNEXE_PARTS[0].label });
-            html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${secNum++}. ${ANNEXE_PARTS[0].title}</span><span style="font-size:7.5pt; opacity:0.9;">${escA(p.name || ANNEXE_PARTS[0].label)}</span></div>${body}</div>`;
+            const sectionGroups = groups.filter(g => g.section);
+            const subListHtml = sectionGroups.length ? `<ol class="pdf-toc-list">${sectionGroups.map(g => `<li><span class="pdf-toc-num">${N}.${escA(String(g.section.num || ''))}.</span> ${escA(stripNum(g.section.title))}</li>`).join('')}</ol>` : '';
+            html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${N}. ${ANNEXE_PARTS[0].title}</span><span style="font-size:7.5pt; opacity:0.9;">${escA(p.name || ANNEXE_PARTS[0].label)}</span></div>${subListHtml}</div>`;
+            groups.forEach(g => {
+                if (!g.section) {
+                    html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${N}.</span></div>${g.subs.map(e => `<div class="pdf-subhead" style="color:${pCol}; margin-top:8px;">${N}.${escA(String(e.num || ''))}. ${escA(stripNum(e.title))}</div>` + entryBody(e)).join('')}</div>`;
+                    return;
+                }
+                const sec = g.section;
+                let body = entryBody(sec);
+                g.subs.forEach(e => {
+                    body += `<div class="pdf-subhead" style="color:${pCol}; margin-top:8px;">${N}.${escA(String(e.num || ''))}. ${escA(stripNum(e.title))}</div>`;
+                    body += entryBody(e);
+                });
+                html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${N}.${escA(String(sec.num || ''))}. ${escA(stripNum(sec.title))}</span></div>${body}</div>`;
+            });
         }
     }
     annexeAllParts().slice(1).forEach(def => {
@@ -20047,7 +20066,6 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                 const bodyHtml = fbImgs
                     ? fbImgs.map(u => `<div class="pdf-avoid-break" style="margin-bottom:6px;"><img src="${u}" style="width:100%; display:block; border:1px solid #DED6D9; border-radius:4px;"></div>`).join('')
                     : pdfEmbedOrImgs('data:application/pdf;base64,' + fbSrc, 160);
-                tocEntries.push({ num: secNum, title: def.title, label: fb.fileName || p.name || def.label });
                 html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${secNum++}. ${def.title}</span><span style="font-size:7.5pt; opacity:0.9;">${escA(fb.fileName || p.name || def.label)}</span></div>${bodyHtml}<p style="font-size:8.4pt; color:#444;">${(fb.fields || []).length} champ(s) de saisie${fb.filledB64 ? ' pré-remplis avec les informations générales' : ' positionnés'} sur ce document (module « PDF remplissable », onglet Annexes).</p></div>`;
             }
             return;
@@ -20066,7 +20084,6 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                     fileBoxP = `<p class="pdf-avoid-break" style="margin:0 0 8px; padding:5px 8px; background:#F9F5F0; border:1px solid #DED6D9; border-radius:4px; font-size:8.4pt;">\ud83d\udcce Fichier joint : <strong>${escA(p.file.name || 'fichier')}</strong></p>`;
                 }
             }
-            tocEntries.push({ num: secNum, title: def.title, label: p.name || def.label });
             html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${secNum++}. ${def.title}</span><span style="font-size:7.5pt; opacity:0.9;">${escA(p.name || def.label)}</span></div>${fileBoxP}<div style="position:relative; width:100%; aspect-ratio:210/297; background:#fff; border:1px solid #DED6D9; overflow:hidden;">${bgHtml}${boxesHtml}</div></div>`;
             return;
         }
@@ -20084,10 +20101,6 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
         tocEntries.push({ num: secNum, title: def.title, label: p.name || def.label });
         html += `<div class="pdf-section pdf-section-gap"><div class="pdf-section-title" style="background:${pCol};"><span>${secNum++}. ${def.title}</span><span style="font-size:7.5pt; opacity:0.9;">${escA(p.name || def.label)}</span></div><div class="pdf-ax-page">${fileBox}${pageHtmlToPdf(htmlP, pCol, aCol)}</div></div>`;
     });
-    if (tocEntries.length) {
-        const tocList = tocEntries.map(e => `<li><span class="pdf-toc-num">${e.num}.</span> ${escA(e.title)}${e.label && e.label !== e.title ? ` <span style="font-size:7.6pt; opacity:0.85;">— ${escA(e.label)}</span>` : ''}</li>`).join('');
-        html = `<div class="pdf-section pdf-section-gap pdf-avoid-break"><div class="pdf-section-title" style="background:${pCol};"><span>SOMMAIRE DES ANNEXES</span><span style="font-size:7.5pt; opacity:0.9;">${tocEntries.length} partie(s) incluse(s) dans le PDF</span></div><ol class="pdf-toc-list">${tocList}</ol></div>` + html;
-    }
     html = axResolveFields(html);
     return { html, nextNum: secNum };
 }
