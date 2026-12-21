@@ -15738,6 +15738,7 @@ function analyseDevisCeeText(text, fileName, mode, existingDevisId) {
     newLines.forEach(l => { l.devisId = devisId; l.devisLabel = state.fileName; });
     if (mode === 'replace') state.lines = (state.lines || []).filter(l => l.devisId !== devisId).concat(newLines);
     else state.lines = (state.lines || []).concat(newLines);
+    state.lastDevisId = devisId;
     const rec = devisCeeDevisRecord(state, devisId);
     rec.text = norm; rec.fileName = state.fileName; rec.analyzedAt = state.analyzedAt;
     rec.conditionOverrides = {}; rec.companyInfo = { company: null, siret: null, insurance: null }; rec.comment = '';
@@ -15888,6 +15889,7 @@ async function onDevisCeeFileChosen(event) {
         const text = await devisCeeExtractFileText(file, status);
         if (!text || !text.trim()) throw new Error('Aucun texte exploitable. Améliorez la netteté du document ou collez le texte du devis.');
         const count = analyseDevisCeeText(text, file.name);
+        saveDevisCeeFile(devisCeeState().lastDevisId, file);
         devisCeeRefresh();
         if (status) status.textContent = `✅ ${file.name} — ${count} opération(s) détectée(s). Vérifiez le texte extrait dans « Texte du devis », corrigez-le si besoin puis cliquez sur « Analyser / réanalyser ».`;
         showToast('🧾 Texte du devis extrait : ' + file.name);
@@ -15950,6 +15952,7 @@ function deleteDevisCeeDevis(gid) {
     if (!window.confirm('Supprimer le devis « ' + (rec.fileName || gid) + ' » et ses ' + lines.length + ' travaux analysés ?')) return;
     state.lines = (state.lines || []).filter(l => (l.devisId || 'devis_1') !== gid);
     delete state.devis[gid];
+    deleteDevisCeeFile(gid);
     if (devisCeeActiveDevis === gid) {
         const remaining = [];
         state.lines.forEach(l => { const id = l.devisId || 'devis_1'; if (!remaining.includes(id)) remaining.push(id); });
@@ -15965,6 +15968,7 @@ function resetDevisCee() {
     const includeInPdf = devisCeeState().includeInPdf;
     currentReport.devisCee = JSON.parse(JSON.stringify(DEFAULT_DEVIS_CEE_STATE));
     currentReport.devisCee.includeInPdf = includeInPdf;
+    clearDevisCeeFiles();
     devisCeeRefresh();
 }
 
@@ -16025,6 +16029,119 @@ function devisCeeStandaloneReturnUrl() {
     return url.toString();
 }
 
+function devisCeeFileDbPromise() {
+    return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB indisponible')); return; }
+        const req = indexedDB.open('rapport_devis_cee_files', 1);
+        req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains('files')) db.createObjectStore('files'); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('Ouverture de la base impossible'));
+    });
+}
+function saveDevisCeeFile(gid, file) {
+    if (!gid || !file) return;
+    devisCeeFileDbPromise().then(db => {
+        try {
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').put({ gid: gid, name: file.name || '', type: file.type || '', savedAt: Date.now(), blob: file }, gid);
+            tx.oncomplete = () => db.close();
+            tx.onerror = () => db.close();
+            tx.onabort = () => db.close();
+        } catch (e) { db.close(); }
+    }).catch(() => {});
+}
+function loadDevisCeeFile(gid) {
+    return devisCeeFileDbPromise().then(db => new Promise(resolve => {
+        try {
+            const tx = db.transaction('files', 'readonly');
+            const req = tx.objectStore('files').get(gid);
+            req.onsuccess = () => { db.close(); resolve(req.result || null); };
+            req.onerror = () => { db.close(); resolve(null); };
+        } catch (e) { db.close(); resolve(null); }
+    })).catch(() => null);
+}
+function deleteDevisCeeFile(gid) {
+    devisCeeFileDbPromise().then(db => {
+        try {
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').delete(gid);
+            tx.oncomplete = () => db.close();
+            tx.onerror = () => db.close();
+        } catch (e) { db.close(); }
+    }).catch(() => {});
+}
+function clearDevisCeeFiles() {
+    devisCeeFileDbPromise().then(db => {
+        try {
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').clear();
+            tx.oncomplete = () => db.close();
+            tx.onerror = () => db.close();
+        } catch (e) { db.close(); }
+    }).catch(() => {});
+}
+function devisCeeFilePageParam() {
+    try { return new URLSearchParams(window.location.search).get('devisCeeFile') || ''; } catch (e) { return ''; }
+}
+function openDevisCeeFilePage(gid) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('devisCeeFile', gid);
+    url.searchParams.delete('devisCeeLine');
+    url.hash = '';
+    window.open(url.toString(), '_blank');
+}
+async function renderDevisCeeFilePage() {
+    const gid = devisCeeFilePageParam();
+    if (!gid) return false;
+    window.__devisCeeCrossTabSync = true;
+    let container = document.getElementById('devisCeeFilePage');
+    if (!container) {
+        Array.from(document.body.children).forEach(child => { if (child.tagName !== 'SCRIPT') child.style.display = 'none'; });
+        container = document.createElement('main');
+        container.id = 'devisCeeFilePage';
+        container.style.cssText = 'max-width:1200px; margin:0 auto; padding:18px;';
+        document.body.appendChild(container);
+    }
+    const state = devisCeeState();
+    const rec = devisCeeDevisRecord(state, gid);
+    const title = rec.fileName || gid;
+    const backUrl = new URL(window.location.href);
+    backUrl.searchParams.delete('devisCeeFile');
+    container.innerHTML = `<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><div><h2 style="margin:0; color:var(--primary-color);">👁 ${escapeHtml(title)}</h2><div style="font-size:0.78rem; color:#64748b; margin-top:5px;">Devis importé, ouvert dans une page dédiée.</div></div><a class="btn btn-secondary" href="${escapeHtml(backUrl.toString())}">← Retour à l’analyse</a></div></div><div id="devisCeeFileViewer" class="card" style="margin-top:12px; min-height:300px; display:flex; align-items:center; justify-content:center; color:#64748b; font-size:0.85rem;">Chargement du document…</div>`;
+    document.title = title + ' — Devis importé';
+    const viewer = container.querySelector('#devisCeeFileViewer');
+    const record = await loadDevisCeeFile(gid);
+    if (record && record.blob) {
+        const url = URL.createObjectURL(record.blob);
+        const type = (record.type || '').toLowerCase();
+        if (type.includes('pdf') || /\.pdf$/i.test(record.name || '')) {
+            viewer.style.display = 'block';
+            viewer.innerHTML = '';
+            const embed = document.createElement('embed');
+            embed.src = url; embed.type = 'application/pdf';
+            embed.style.cssText = 'width:100%; height:82vh; border:1px solid #e2e8f0; border-radius:8px;';
+            viewer.appendChild(embed);
+        } else if (type.startsWith('image/')) {
+            viewer.style.display = 'block';
+            viewer.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = url; img.alt = record.name || 'Devis';
+            img.style.cssText = 'max-width:100%; max-height:82vh; border:1px solid #e2e8f0; border-radius:8px;';
+            viewer.appendChild(img);
+        } else {
+            const text = await record.blob.text();
+            viewer.style.display = 'block';
+            viewer.innerHTML = `<pre style="white-space:pre-wrap; font-family:monospace; font-size:0.8rem; width:100%; max-height:82vh; overflow:auto; margin:0;">${escapeHtml(text)}</pre>`;
+        }
+    } else {
+        const text = rec.text || '';
+        viewer.style.display = 'block';
+        viewer.innerHTML = text
+            ? `<pre style="white-space:pre-wrap; font-family:monospace; font-size:0.8rem; width:100%; max-height:82vh; overflow:auto; margin:0;">${escapeHtml(text)}</pre>`
+            : '<div style="padding:20px;">Aucun fichier importé pour ce devis (devis saisi manuellement). Importez d’abord le document PDF, image ou TXT depuis l’onglet principal.</div>';
+    }
+    return true;
+}
 function renderDevisCeeStandalonePage() {
     const lineId = devisCeeStandaloneLineId();
     if (!lineId) return false;
@@ -17204,7 +17321,7 @@ function devisCeeAnalysisHtml(editable) {
         });
         const activeGroup = groups.find(g => g.id === devisCeeActiveDevis) || groups[0];
         const activeIdx = Math.min(devisCeeActiveTab, operations.length - 1);
-        const devisTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${devisCeeImportBtnHtml()}${groups.map((g, gi) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn devis-cee-devis-btn${g === activeGroup ? ' active' : ''}" onclick="switchDevisCeeDevisTab('${escapeHtml(g.id)}', this)">${gi + 1}. ${escapeHtml(g.label)} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${g.ops.length} travaux</span></button><button type="button" class="btn btn-danger" style="padding:4px 9px; font-size:0.78rem; margin-left:-4px;" title="Supprimer ce devis et ses travaux" onclick="event.stopPropagation(); deleteDevisCeeDevis('${escapeHtml(g.id)}')">🗑</button>`).join('')}${devisCeeDevisActionsHtml()}</div>`;
+        const devisTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${devisCeeImportBtnHtml()}${groups.map((g, gi) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn devis-cee-devis-btn${g === activeGroup ? ' active' : ''}" onclick="switchDevisCeeDevisTab('${escapeHtml(g.id)}', this)">${gi + 1}. ${escapeHtml(g.label)} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${g.ops.length} travaux</span></button><button type="button" class="btn btn-danger" style="padding:4px 9px; font-size:0.78rem; margin-left:-4px;" title="Supprimer ce devis et ses travaux" onclick="event.stopPropagation(); deleteDevisCeeDevis('${escapeHtml(g.id)}')">🗑</button><button type="button" class="btn btn-secondary" style="padding:4px 9px; font-size:0.78rem; margin-left:4px;" title="Ouvrir le devis importé dans une autre page" onclick="event.stopPropagation(); openDevisCeeFilePage('${escapeHtml(g.id)}')">👁</button>`).join('')}${devisCeeDevisActionsHtml()}</div>`;
         const devisPanels = groups.map(g => {
             const rec = devisCeeDevisRecord(state, g.id);
             const gState = Object.assign({}, state, rec);
@@ -21034,6 +21151,7 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
     renderDevisCeeStandalonePage();
+    renderDevisCeeFilePage();
 });
 
 // --- Tous les liens externes s'ouvrent dans un nouvel onglet du navigateur ---
