@@ -1382,6 +1382,8 @@
         .devis-cee-devis-tabs { margin-bottom: 8px; }
         .devis-cee-devis-tabs .devis-cee-tab-btn { font-weight: 800; }
         .devis-cee-devis-tabs .devis-cee-tab-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+        .devis-cee-import-btn { font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,0.22); }
+        .devis-cee-devis-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
         .devis-cee-travaux-tabs { margin: 0 0 10px 6px; }
         .devis-cee-op-head { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; background:var(--pdf-navy, var(--primary-color)); color:#fff; padding:7px 10px; border-bottom:3px solid var(--pdf-blue, var(--accent-color)); }
         .devis-cee-op-body { padding:9px 10px; }
@@ -2311,14 +2313,6 @@
                 </div>
             </details>
             <div class="devis-cee-note"><strong>Lecture du résultat :</strong> une coche verte signifie qu’une mention a été trouvée dans le texte, pas que l’éligibilité est définitivement acquise. Les performances non conformes et les mentions absentes sont signalées séparément. Vérifiez la version de la fiche applicable à la date d’engagement et les conditions de l’obligé CEE.</div>
-            <div class="devis-cee-toolbar" style="align-items:center; flex-wrap:wrap;">
-                <strong style="font-size:0.85rem; color:#334155;">Devis :</strong>
-                <button type="button" class="btn btn-primary" onclick="document.getElementById('devisCeeFileInput').click()">📄 Importer un devis (PDF, image, TXT)</button>
-                <input type="file" id="devisCeeFileInput" accept="application/pdf,.pdf,image/*,.png,.jpg,.jpeg,.webp,.bmp,text/plain,.txt" style="display:none;" onchange="onDevisCeeFileChosen(event)">
-                <button type="button" class="btn btn-secondary" onclick="addDevisCeeDevis()">➕ Ajouter un devis vide</button>
-                <button type="button" class="btn btn-info" onclick="importDevisCeeFinanceWorks()">🔄 Reprendre l’étude financière</button>
-                <button type="button" class="btn btn-danger" onclick="resetDevisCee()">🗑 Tout supprimer</button>
-            </div>
             <div class="devis-cee-toolbar">
                 <label class="section-toggle-label" title="Intégrer cette analyse au compte rendu PDF">
                     <input type="checkbox" id="devisCeeIncludeInPdfLocal" onchange="updateDevisCeeIncludeInPdf(this.checked)"> Intégrer l’analyse au rapport PDF
@@ -17145,6 +17139,12 @@ function devisCeeOperationHtml(operation, editable) {
 
 let devisCeeActiveTab = 0;
 let devisCeeActiveDevis = '';
+function devisCeeImportBtnHtml() {
+    return `<button type="button" class="btn btn-primary devis-cee-import-btn" onclick="document.getElementById('devisCeeFileInput').click()">📄 Importer un devis (PDF, image, TXT)</button><input type="file" id="devisCeeFileInput" accept="application/pdf,.pdf,image/*,.png,.jpg,.jpeg,.webp,.bmp,text/plain,.txt" style="display:none;" onchange="onDevisCeeFileChosen(event)">`;
+}
+function devisCeeDevisActionsHtml() {
+    return `<span class="devis-cee-devis-actions"><button type="button" class="btn btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="addDevisCeeDevis()">➕ Ajouter un devis vide</button><button type="button" class="btn btn-info" style="padding:4px 10px; font-size:0.78rem;" onclick="importDevisCeeFinanceWorks()">🔄 Reprendre l’étude financière</button><button type="button" class="btn btn-danger" style="padding:4px 10px; font-size:0.78rem;" onclick="resetDevisCee()">🗑 Tout supprimer</button></span>`;
+}
 function switchDevisCeeTab(index, btn) {
     devisCeeActiveTab = index;
     document.querySelectorAll('#devisCeeResult .devis-cee-travaux-tabs .devis-cee-tab-btn').forEach(b => b.classList.remove('active'));
@@ -17187,7 +17187,7 @@ function devisCeeAnalysisHtml(editable) {
     const companyHtml = devisCeeCompanySummaryHtml(data, editable);
     let operationsHtml;
     if (!operations.length) {
-        operationsHtml = '<div class="devis-cee-empty">Aucun devis retenu. Ajoutez un devis ou corrigez la détection à partir du texte.</div>';
+        operationsHtml = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${devisCeeImportBtnHtml()}${devisCeeDevisActionsHtml()}</div><div class="devis-cee-empty">Aucun devis pour le moment : importez un devis (PDF, image, TXT) ou ajoutez un devis vide ci-dessus, puis remplissez ses travaux.</div>`;
     } else if (!editable) {
         operationsHtml = operations.map(operation => devisCeeOperationHtml(operation, editable)).join('');
     } else {
@@ -17204,7 +17204,7 @@ function devisCeeAnalysisHtml(editable) {
         });
         const activeGroup = groups.find(g => g.id === devisCeeActiveDevis) || groups[0];
         const activeIdx = Math.min(devisCeeActiveTab, operations.length - 1);
-        const devisTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${groups.map((g, gi) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn devis-cee-devis-btn${g === activeGroup ? ' active' : ''}" onclick="switchDevisCeeDevisTab('${escapeHtml(g.id)}', this)">${gi + 1}. ${escapeHtml(g.label)} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${g.ops.length} travaux</span></button><button type="button" class="btn btn-danger" style="padding:4px 9px; font-size:0.78rem; margin-left:4px;" title="Supprimer ce devis et ses travaux" onclick="event.stopPropagation(); deleteDevisCeeDevis('${escapeHtml(g.id)}')">🗑</button>`).join('')}</div>`;
+        const devisTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${devisCeeImportBtnHtml()}${groups.map((g, gi) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn devis-cee-devis-btn${g === activeGroup ? ' active' : ''}" onclick="switchDevisCeeDevisTab('${escapeHtml(g.id)}', this)">${gi + 1}. ${escapeHtml(g.label)} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${g.ops.length} travaux</span></button><button type="button" class="btn btn-danger" style="padding:4px 9px; font-size:0.78rem; margin-left:-4px;" title="Supprimer ce devis et ses travaux" onclick="event.stopPropagation(); deleteDevisCeeDevis('${escapeHtml(g.id)}')">🗑</button>`).join('')}${devisCeeDevisActionsHtml()}</div>`;
         const devisPanels = groups.map(g => {
             const rec = devisCeeDevisRecord(state, g.id);
             const gState = Object.assign({}, state, rec);
