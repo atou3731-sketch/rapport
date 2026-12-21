@@ -17013,12 +17013,18 @@ function devisCeeOperationHtml(operation, editable) {
     const standardInput = result && (!result.volumeMissing || !manualStandardMissing) ? result.standardCee : '';
     const openPageButton = editable && !standalone && line.id ? `<button type="button" class="btn btn-secondary" style="font-size:0.75rem; padding:3px 8px;" onclick="openDevisCeeLinePage('${escapeHtml(line.id)}')" title="Ouvrir cette fiche modifiable dans un nouvel onglet">↗ Ouvrir dans une nouvelle page</button>` : '';
     const head = editable ? `<div><strong>Travaux ${index + 1}</strong><label style="display:block; font-size:0.74rem; font-weight:400; margin-top:4px;"><input type="checkbox" ${line.included !== false ? 'checked' : ''} onchange="updateDevisCeeLine(${index}, 'included', this.checked)"> Inclure dans le total</label></div><div style="display:flex; gap:5px; flex-wrap:wrap;">${openPageButton}<button type="button" class="btn btn-danger" style="font-size:0.75rem; padding:3px 8px;" onclick="deleteDevisCeeLine(${index})">Supprimer</button></div>` : `<strong>${escapeHtml(line.label || (fiche && fiche.titre) || 'Devis')}</strong><span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(line.ficheCode || 'Fiche à choisir')}</span>`;
+    const ficheInfoHtml = fiche ? `<div class="devis-cee-fiche-info">${escapeHtml(fiche.id)} — ${escapeHtml(fiche.titre)}${fiche.version ? ' • version ' + escapeHtml(fiche.version) : ''}${fiche.date ? ' • applicable au ' + escapeHtml(fiche.date) : ''}<br><strong>${CEE_VOLUME_RULES[fiche.id] ? 'Volume calculé avec la formule officielle et les paramètres ci-dessous.' : 'Formule non intégrée : volume Cumac total manuel requis.'}</strong>${fiche.url ? ' • <a href="' + escapeHtml(fiche.url) + '" target="_blank" rel="noopener">PDF officiel de la fiche</a>' : ''}</div>` : '';
+    const ficheInfo = fiche && editable ? `<details class="devis-cee-fiche-details devis-cee-disclosure"><summary>Référence et source de la fiche BAR</summary>${ficheInfoHtml}</details>` : ficheInfoHtml;
+    const methodHtml = editable
+        ? `<details class="devis-cee-method-details devis-cee-disclosure"><summary>Détail du calcul et hypothèses</summary><div class="devis-cee-method">${escapeHtml(devisCeeMethodLabel(line, result))}</div></details>`
+        : `<div class="devis-cee-method">${escapeHtml(devisCeeMethodLabel(line, result))}</div>`;
     const inputs = editable ? `<div class="devis-cee-form-section">
         <div class="devis-cee-section-label">Identification du devis</div>
         <div class="devis-cee-identification-inputs">
             <label>Intitulé du travail<input type="text" value="${escapeHtml(line.label)}" onchange="updateDevisCeeLine(${index}, 'label', this.value)"></label>
             <label>Fiche BAR ADEME<select onchange="updateDevisCeeLine(${index}, 'ficheCode', this.value)">${devisCeeFicheOptions(line.ficheCode)}</select></label>
         </div>
+        ${ficheInfo}${methodHtml}
     </div>
     <div class="devis-cee-form-section">
         <div class="devis-cee-section-label">Calcul de l’aide CEE</div>
@@ -17029,24 +17035,19 @@ function devisCeeOperationHtml(operation, editable) {
             <label>CEE standard €<input type="number" min="0" step="10" value="${standardInput}" placeholder="Calcul auto" title="Montant automatique prérempli. Remplacez-le pour saisir une prime manuelle ; videz le champ pour rétablir le calcul automatique." onchange="updateDevisCeeLine(${index}, 'manualCee', this.value)"></label>
         </div>
     </div>` : '';
-    const ficheInfoHtml = fiche ? `<div class="devis-cee-fiche-info">${escapeHtml(fiche.id)} — ${escapeHtml(fiche.titre)}${fiche.version ? ' • version ' + escapeHtml(fiche.version) : ''}${fiche.date ? ' • applicable au ' + escapeHtml(fiche.date) : ''}<br><strong>${CEE_VOLUME_RULES[fiche.id] ? 'Volume calculé avec la formule officielle et les paramètres ci-dessous.' : 'Formule non intégrée : volume Cumac total manuel requis.'}</strong>${fiche.url ? ' • <a href="' + escapeHtml(fiche.url) + '" target="_blank" rel="noopener">PDF officiel de la fiche</a>' : ''}</div>` : '';
-    const ficheInfo = fiche && editable ? `<details class="devis-cee-fiche-details devis-cee-disclosure"><summary>Référence et source de la fiche BAR</summary>${ficheInfoHtml}</details>` : ficheInfoHtml;
     const parametersHtml = devisCeeParametersHtml(line, index, fiche, editable);
     const conditionsHtml = editable
         ? `<details class="devis-cee-conditions devis-cee-collapsible devis-cee-disclosure" data-devis-condition-owner="${index}"><summary><span>Conditions d’éligibilité à vérifier</span><span>${conditions.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(line, index)}${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div></details>`
         : (conditions.length ? `<div class="devis-cee-conditions"><h4>Conditions d’éligibilité à vérifier</h4>${devisCeeGroupedConditionsHtml(conditions, line, editable, index)}</div>` : '');
     const comment = editable ? `<input type="text" class="form-control devis-cee-comment" value="${escapeHtml(line.comment || '')}" placeholder="Observation du conseiller pour ce devis…" onchange="updateDevisCeeLine(${index}, 'comment', this.value)">` : (line.comment ? `<div class="devis-cee-method">💬 ${escapeHtml(line.comment)}</div>` : '');
-    const methodHtml = editable
-        ? `<details class="devis-cee-method-details devis-cee-disclosure"><summary>Détail du calcul et hypothèses</summary><div class="devis-cee-method">${escapeHtml(devisCeeMethodLabel(line, result))}</div></details>`
-        : `<div class="devis-cee-method">${escapeHtml(devisCeeMethodLabel(line, result))}</div>`;
     const volumeText = nonCumulExcluded ? 'Exclue du total' : (result ? (result.volumeMissing ? 'Manuel requis' : Math.round(result.bonifiedCumac || result.cumac || 0).toLocaleString('fr-FR') + ' kWh cumac') : '—');
     return `<article class="devis-cee-operation">
         <div class="devis-cee-op-head">${head}</div>
         <div class="devis-cee-op-body">
-            ${inputs}${ficheInfo}${parametersHtml}
+            ${inputs}${editable ? '' : ficheInfo}${parametersHtml}
             ${nonCumulExcluded ? '<div class="devis-cee-note"><strong>Opération non cumulée :</strong> sa prime est exclue du total en présence d’une fiche de rénovation globale valorisant les mêmes catégories de travaux.</div>' : ''}
             <div class="devis-cee-estimate"><div><span style="font-size:0.78rem; color:#475569;">Estimation de la prime CEE — fourchette</span><div class="devis-cee-amount">${amount}</div><small>CEE standard : ${standard}</small>${bonus}</div><div style="font-size:0.76rem; color:#475569; text-align:right;">Volume retenu<br><strong>${volumeText}</strong><br>${globalOperation ? 'Formule de rénovation globale' : 'Zone ' + ((currentReport.finance && currentReport.finance.climateZone) || 'H2')}</div></div>
-            ${methodHtml}
+            ${editable ? '' : methodHtml}
             ${conditionsHtml}${comment}
         </div>
     </article>`;
