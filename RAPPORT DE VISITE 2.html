@@ -17340,8 +17340,7 @@ function renderPDFPreview() {
                     <span style="font-size:7.5pt; font-weight:600; opacity:0.9;">Synthèse du dossier</span>
                 </div>
                 <table class="pdf-info-table">
-                    <tr><td class="label" style="color:${pCol};">Nom :</td><td><strong>${info.nom || '-'}</strong></td></tr>
-                    <tr><td class="label" style="color:${pCol};">Prénom :</td><td><strong>${info.prenom || '-'}</strong></td></tr>
+                    <tr><td class="label" style="color:${pCol};">Prénom et nom :</td><td><strong>${escapeHtml([info.prenom, info.nom].filter(Boolean).join(' ') || '-')}</strong></td></tr>
                     <tr><td class="label" style="color:${pCol};">Téléphone :</td><td>${info.telephone || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Email :</td><td>${info.email || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Adresse des particuliers :</td><td>${escapeHtml([info.adresse, info.codePostal, info.ville].filter(x => x && String(x).trim() !== '').join(', ') || '-')}</td></tr>
