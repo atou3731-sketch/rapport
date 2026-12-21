@@ -1744,7 +1744,7 @@
             </div>
 
             <div class="form-group">
-                <label for="infoIntro" style="font-size:0.9rem; font-weight:bold; color:var(--primary-color);">📝 Introduction &amp; contexte du dossier <span style="font-weight:normal; font-size:0.78rem; color:#666;">(texte libre, affiché après les informations générales dans le rapport PDF)</span> :</label>
+                <label for="infoIntro" style="font-size:0.9rem; font-weight:bold; color:var(--primary-color);">📝 Synthèse <span style="font-weight:normal; font-size:0.78rem; color:#666;">(texte libre d’introduction / contexte, affiché après les informations générales dans le rapport PDF)</span> :</label>
                 <textarea id="infoIntro" class="form-control" rows="6" placeholder="Introduction ou explication du contexte du rendez-vous : situation du ménage, historique du logement, attentes exprimées lors de la visite..." oninput="updateInfo('intro', this.value)"></textarea>
             </div>
 
@@ -17368,7 +17368,7 @@ function renderPDFPreview() {
                 </table>
                 ${(info.intro && String(info.intro).trim() !== '') ? `
                 <div style="margin-top:12px;">
-                    <div class="pdf-subhead" style="color:${pCol}; font-size:9.2pt;">📝 Introduction &amp; contexte du dossier :</div>
+                    <div class="pdf-subhead" style="color:${pCol}; font-size:9.2pt;">📝 Synthèse :</div>
                     <div style="white-space:pre-line; font-size:9.2pt; text-align:justify; padding:9px 12px; background:#F9F5F0; border:1px solid #DED6D9; border-left:4px solid ${aCol}; border-radius:5px;">${escapeHtml(String(info.intro))}</div>
                 </div>` : ''}
 
