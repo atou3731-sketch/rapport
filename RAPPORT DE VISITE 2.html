@@ -1379,6 +1379,10 @@
         .devis-cee-tabs .devis-cee-tab-btn { font-size: 0.95rem; padding: 11px 16px; font-weight: 700; border-left: 4px solid var(--accent-color); }
         .devis-cee-tabs .devis-cee-tab-btn.active { background: var(--accent-color); border-color: var(--accent-color); color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
         .devis-cee-tabs .devis-cee-tab-btn .devis-cee-badge { margin-left: 6px; }
+        .devis-cee-devis-tabs { margin-bottom: 8px; }
+        .devis-cee-devis-tabs .devis-cee-tab-btn { font-weight: 800; }
+        .devis-cee-devis-tabs .devis-cee-tab-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+        .devis-cee-travaux-tabs { margin: 0 0 10px 6px; }
         .devis-cee-op-head { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; background:var(--pdf-navy, var(--primary-color)); color:#fff; padding:7px 10px; border-bottom:3px solid var(--pdf-blue, var(--accent-color)); }
         .devis-cee-op-body { padding:9px 10px; }
         .devis-cee-estimate { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1px solid #a9dfbf; border-radius:6px; padding:8px 10px; }
@@ -15597,7 +15601,7 @@ function devisCeeFinanceSourceForFiche(ficheCode) {
     return works.find(work => work.included !== false && devisCeeFicheForFinanceWork(work) === ficheCode) || null;
 }
 
-function devisCeeNewLine(ficheCode, source) {
+function devisCeeNewLine(ficheCode, source, devisId, devisLabel) {
     const fiche = devisCeeFiche(ficheCode);
     const sourceRatio = source && source.posteId ? financeBaremes.workRatios[source.posteId] || {} : {};
     const posteId = source && source.posteId && sourceRatio.ficheCode === ficheCode ? source.posteId : (devisCeePosteForFiche(ficheCode) || (source && source.posteId) || '');
@@ -15621,7 +15625,9 @@ function devisCeeNewLine(ficheCode, source) {
         hiddenCharacteristicIds: [],
         customConditions: [],
         hiddenConditionIds: [],
-        comment: ''
+        comment: '',
+        devisId: devisId || '',
+        devisLabel: devisLabel || ''
     };
     if (source) {
         ['etas', 'surface', 'surfaceChauffee', 'combustible', 'logementType', 'installationType', 'vmcMode', 'vmcR', 'pacApplication', 'replacedEquipment', 'residencePrincipale', 'decarbonationComplete', 'pacAgreement', 'coupDePouceChauffage', 'bonificationTemporaire', 'surfaceBefore', 'surfaceAfter', 'dpeInitial', 'globalDpeJumps', 'globalEnvelopePostes', 'globalSecondStep', 'globalFirstStepJumps', 'globalTotalJumps', 'globalFinalDpe', 'globalCepAfter', 'globalEnergyGain', 'globalTaxHouseholds', 'coupDePouceRenovation', 'socialHousing'].forEach(key => {
@@ -15703,6 +15709,8 @@ function analyseDevisCeeText(text, fileName) {
     state.fileName = fileName || 'Texte collé';
     state.analyzedAt = new Date().toISOString();
     state.lines = devisCeeDetectOperations(state.text);
+    const devisId = 'devis_' + Date.now();
+    state.lines.forEach(l => { l.devisId = devisId; l.devisLabel = state.fileName; });
     state.conditionOverrides = {};
     state.companyInfo = { company: null, siret: null, insurance: null };
     state.comment = '';
@@ -15851,7 +15859,7 @@ function importDevisCeeFinanceWorks() {
     if (!works.length) { showToast('⚠️ Aucun travail CEE inclus dans l’étude financière.'); return; }
     const state = devisCeeState();
     if (state.lines.length && !window.confirm('Remplacer les opérations actuelles par celles de l’étude financière ?')) return;
-    state.lines = works.map(work => devisCeeNewLine(devisCeeFicheForFinanceWork(work), work));
+    state.lines = works.map(work => devisCeeNewLine(devisCeeFicheForFinanceWork(work), work, 'etude_financiere', 'Étude financière'));
     state.fileName = 'Travaux de l’étude financière';
     state.text = '';
     state.analyzedAt = new Date().toISOString();
@@ -15864,7 +15872,7 @@ function importDevisCeeFinanceWorks() {
 
 function addDevisCeeLine() {
     const state = devisCeeState();
-    state.lines.push(devisCeeNewLine(''));
+    state.lines.push(devisCeeNewLine('', null, 'devis_' + Date.now(), ''));
     devisCeeRefresh();
 }
 
@@ -17044,12 +17052,21 @@ function devisCeeOperationHtml(operation, editable) {
 }
 
 let devisCeeActiveTab = 0;
+let devisCeeActiveDevis = '';
 function switchDevisCeeTab(index, btn) {
     devisCeeActiveTab = index;
-    document.querySelectorAll('#devisCeeResult .devis-cee-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#devisCeeResult .devis-cee-travaux-tabs .devis-cee-tab-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     document.querySelectorAll('#devisCeeResult .devis-cee-tab-panel').forEach(p => {
         p.style.display = String(p.getAttribute('data-tab')) === String(index) ? '' : 'none';
+    });
+}
+function switchDevisCeeDevisTab(gid, btn) {
+    devisCeeActiveDevis = gid;
+    document.querySelectorAll('#devisCeeResult .devis-cee-devis-tabs .devis-cee-tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('#devisCeeResult .devis-cee-devis-panel').forEach(p => {
+        p.style.display = p.getAttribute('data-devis') === gid ? '' : 'none';
     });
 }
 
@@ -17079,10 +17096,26 @@ function devisCeeAnalysisHtml(editable) {
     } else if (!editable) {
         operationsHtml = operations.map(operation => devisCeeOperationHtml(operation, editable)).join('');
     } else {
+        const groups = [];
+        const groupById = {};
+        operations.forEach(operation => {
+            const gid = operation.line.devisId || 'devis_1';
+            if (!groupById[gid]) {
+                const g = { id: gid, label: operation.line.devisLabel || ('Devis ' + (groups.length + 1)), ops: [] };
+                groupById[gid] = g;
+                groups.push(g);
+            }
+            groupById[gid].ops.push(operation);
+        });
+        const activeGroup = groups.find(g => g.id === devisCeeActiveDevis) || groups[0];
         const activeIdx = Math.min(devisCeeActiveTab, operations.length - 1);
-        const tabsBar = `<div class="bdd-subnav devis-cee-tabs">${operations.map((operation, i) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn${i === activeIdx ? ' active' : ''}" onclick="switchDevisCeeTab(${i}, this)">${i + 1}. ${escapeHtml(operation.line.label || ('Travaux ' + (i + 1)))} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(operation.line.ficheCode || 'BAR ?')}</span></button>`).join('')}</div>`;
-        const panels = operations.map((operation, i) => `<div class="devis-cee-tab-panel" data-tab="${i}" style="display:${i === activeIdx ? '' : 'none'}">${devisCeeOperationHtml(operation, editable)}</div>`).join('');
-        operationsHtml = tabsBar + panels;
+        const devisTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${groups.map((g, gi) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn devis-cee-devis-btn${g === activeGroup ? ' active' : ''}" onclick="switchDevisCeeDevisTab('${escapeHtml(g.id)}', this)">${gi + 1}. ${escapeHtml(g.label)} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${g.ops.length} travaux</span></button>`).join('')}</div>`;
+        const devisPanels = groups.map(g => {
+            const subTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-travaux-tabs">${g.ops.map((operation, j) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn${operation.index === activeIdx ? ' active' : ''}" onclick="switchDevisCeeTab(${operation.index}, this)">${j + 1}. ${escapeHtml(operation.line.label || ('Travaux ' + (j + 1)))} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(operation.line.ficheCode || 'BAR ?')}</span></button>`).join('')}</div>`;
+            const panels = g.ops.map(operation => `<div class="devis-cee-tab-panel" data-tab="${operation.index}" style="display:${operation.index === activeIdx ? '' : 'none'}">${devisCeeOperationHtml(operation, editable)}</div>`).join('');
+            return `<div class="devis-cee-devis-panel" data-devis="${escapeHtml(g.id)}" style="display:${g === activeGroup ? '' : 'none'}">${subTabs}${panels}</div>`;
+        }).join('');
+        operationsHtml = devisTabs + devisPanels;
     }
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
     return summaryHtml + devisCeeCompanySummaryHtml(data, editable) + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
