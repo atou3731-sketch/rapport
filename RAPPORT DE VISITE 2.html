@@ -17709,7 +17709,7 @@ function renderPDFPreview() {
                 </div>
                 ` : `
                 <div class="pdf-poste-block">
-                    <div class="pdf-subhead reco" style="color:${aCol};">Préconisations d’adaptation (présentation « Rénovation ») :</div>
+                    <div class="pdf-subhead reco" style="color:${aCol};">Préconisations de travaux :</div>
                     <ul>
                         ${mpaSummary.computedWorks.filter(w => w.included !== false).map(w => `<li>${escapeHtml(String(w.label || ''))}${(parseFloat(w.qty) || 0) > 1 ? ' (× ' + w.qty + ')' : ''}</li>`).join('') || '<li>Aucune préconisation d’adaptation renseignée.</li>'}
                     </ul>
