@@ -17110,17 +17110,20 @@ function devisCeeAnalysisHtml(editable) {
             groupById[gid].ops.push(operation);
         });
         const activeGroup = groups.find(g => g.id === devisCeeActiveDevis) || groups[0];
+        const hostGroup = groups.find(g => g.label === state.fileName) || groups[0];
         const activeIdx = Math.min(devisCeeActiveTab, operations.length - 1);
         const devisTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-devis-tabs">${groups.map((g, gi) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn devis-cee-devis-btn${g === activeGroup ? ' active' : ''}" onclick="switchDevisCeeDevisTab('${escapeHtml(g.id)}', this)">${gi + 1}. ${escapeHtml(g.label)} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${g.ops.length} travaux</span></button>`).join('')}</div>`;
         const devisPanels = groups.map(g => {
             const subTabs = `<div class="bdd-subnav devis-cee-tabs devis-cee-travaux-tabs">${g.ops.map((operation, j) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn${operation.index === activeIdx ? ' active' : ''}" onclick="switchDevisCeeTab(${operation.index}, this)">${j + 1}. ${escapeHtml(operation.line.label || ('Travaux ' + (j + 1)))} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(operation.line.ficheCode || 'BAR ?')}</span></button>`).join('')}</div>`;
             const panels = g.ops.map(operation => `<div class="devis-cee-tab-panel" data-tab="${operation.index}" style="display:${operation.index === activeIdx ? '' : 'none'}">${devisCeeOperationHtml(operation, editable)}</div>`).join('');
-            return `<div class="devis-cee-devis-panel" data-devis="${escapeHtml(g.id)}" style="display:${g === activeGroup ? '' : 'none'}">${subTabs}${panels}</div>`;
+            const hostExtras = (g === hostGroup) ? companyHtml + commonHtml : '';
+            return `<div class="devis-cee-devis-panel" data-devis="${escapeHtml(g.id)}" style="display:${g === activeGroup ? '' : 'none'}">${hostExtras}${subTabs}${panels}</div>`;
         }).join('');
         operationsHtml = devisTabs + devisPanels;
     }
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
-    return summaryHtml + devisCeeCompanySummaryHtml(data, editable) + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
+    const companyHtml = devisCeeCompanySummaryHtml(data, editable);
+    return summaryHtml + (editable ? '' : companyHtml + commonHtml) + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
 }
 
 function devisCeePdfHtml() {
