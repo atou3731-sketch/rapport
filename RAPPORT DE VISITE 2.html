@@ -15703,14 +15703,16 @@ function devisCeeDetectOperations(text) {
     });
 }
 
-function analyseDevisCeeText(text, fileName) {
+function analyseDevisCeeText(text, fileName, mode) {
     const state = devisCeeState();
     state.text = devisCeeNormalizeText(text).slice(0, 150000);
     state.fileName = fileName || 'Texte collé';
     state.analyzedAt = new Date().toISOString();
-    state.lines = devisCeeDetectOperations(state.text);
     const devisId = 'devis_' + Date.now();
-    state.lines.forEach(l => { l.devisId = devisId; l.devisLabel = state.fileName; });
+    const newLines = devisCeeDetectOperations(state.text);
+    newLines.forEach(l => { l.devisId = devisId; l.devisLabel = state.fileName; });
+    if (mode === 'replace') state.lines = (state.lines || []).filter(l => l.devisLabel !== state.fileName).concat(newLines);
+    else state.lines = (state.lines || []).concat(newLines);
     state.conditionOverrides = {};
     state.companyInfo = { company: null, siret: null, insurance: null };
     state.comment = '';
@@ -15728,7 +15730,7 @@ function analyseDevisCeeFromInput() {
     const text = input ? input.value : '';
     if (!text.trim()) { showToast('⚠️ Collez d’abord le texte du devis.'); return; }
     const previousFileName = devisCeeState().fileName;
-    const count = analyseDevisCeeText(text, previousFileName && previousFileName !== 'Texte collé' ? previousFileName : 'Texte collé');
+    const count = analyseDevisCeeText(text, previousFileName && previousFileName !== 'Texte collé' ? previousFileName : 'Texte collé', 'replace');
     devisCeeRefresh();
     const status = document.getElementById('devisCeeStatus');
     if (status) status.textContent = count ? '✅ ' + count + ' opération(s) détectée(s). Vérifiez les fiches, les quantités et les mentions.' : '⚠️ Aucune opération détectée : ajoutez-la manuellement ou reprenez l’étude financière.';
@@ -17082,7 +17084,7 @@ function devisCeeAnalysisHtml(editable) {
     const fileName = state.fileName ? `<div style="font-size:0.78rem; color:#64748b; margin-bottom:6px;">Source : <strong>${escapeHtml(state.fileName)}</strong>${state.analyzedAt ? ' • analyse enregistrée le ' + escapeHtml(formatDateFr(state.analyzedAt.slice(0, 10))) : ''}</div>` : '';
     const summaryHtml = `<section class="devis-cee-summary">
         ${fileName}<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;"><div><div style="font-size:0.74rem; text-transform:uppercase; color:#64748b;">Votre simulation CEE</div><div style="font-size:1.15rem; font-weight:800; color:var(--primary-color);">Analyse du devis — estimation CEE</div></div><div style="text-align:right;"><span style="font-size:0.75rem; color:#64748b;">Estimation totale indicative — fourchette</span><div class="devis-cee-amount">${formatEuroSpan(summary.totalMin, summary.totalMax)}</div></div></div>
-        <div class="devis-cee-kpis"><div class="devis-cee-kpi"><span>Devis</span><strong>${operations.filter(operation => operation.line.included !== false).length}</strong></div><div class="devis-cee-kpi"><span>Volume bonifié retenu</span><strong>${Math.round(summary.cumac).toLocaleString('fr-FR')} kWhc</strong></div><div class="devis-cee-kpi"><span>Mentions à compléter</span><strong>${summary.missing}</strong></div><div class="devis-cee-kpi"><span>Points à vérifier</span><strong>${summary.verify}</strong></div></div>
+        <div class="devis-cee-kpis"><div class="devis-cee-kpi"><span>Travaux</span><strong>${operations.filter(operation => operation.line.included !== false).length}</strong></div><div class="devis-cee-kpi"><span>Volume bonifié retenu</span><strong>${Math.round(summary.cumac).toLocaleString('fr-FR')} kWhc</strong></div><div class="devis-cee-kpi"><span>Mentions à compléter</span><strong>${summary.missing}</strong></div><div class="devis-cee-kpi"><span>Points à vérifier</span><strong>${summary.verify}</strong></div></div>
         <div style="font-size:0.75rem; color:#475569; margin-top:9px;">Profil <strong>${escapeHtml(profile)}</strong> • zone climatique <strong>${escapeHtml(fin.climateZone || 'H2')}</strong> • tarif global ${rate.rangeKey === 'precarite' ? 'précarité' : 'normal'} : <strong>${rate.med.toFixed(2).replace('.', ',')} €/MWh cumac</strong> (${escapeHtml(formatCeeRatePerKwh(rate.med / 1000))}). Les tarifs saisis sur chaque opération restent prioritaires.</div>
         ${summary.missingVolumes ? `<div class="devis-cee-note"><strong>⚠️ ${summary.missingVolumes} volume(s) Cumac à compléter :</strong> renseignez les caractéristiques demandées ou saisissez le volume total manuel. Aucune prime automatique n’est inventée pour ces opérations.</div>` : ''}
         ${summary.fallbackVolumes ? `<div class="devis-cee-note"><strong>⚠️ ${summary.fallbackVolumes} volume(s) calculé(s) avec une valeur de référence :</strong> vérifiez le palier ou les paramètres BAR avant de valider la prime. Le détail est indiqué sur chaque opération.</div>` : ''}
