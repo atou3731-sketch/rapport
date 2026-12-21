@@ -17326,6 +17326,17 @@ function renderPDFPreview() {
     const allHeaderSectionsOff = HEADER_PDF_KEYS.every(k => PS[k] === false);
     const secHidden = (key) => (allHeaderSectionsOff || PS[key] === false) ? ' pdf-sec-hidden' : '';
 
+    let secNum = 2;
+    let isFirstPage2Section = true;
+    let projetKeyPrefix = '';
+    let secSub = 0;
+    let secMainProjet = 0;
+    let inProjet = false;
+    let projetHiddenNow = false;
+    const nextSecLabel = () => (inProjet ? (secSub++, secMainProjet + '.' + secSub + '.') : (secNum++) + '.');
+    // Une section masquee (case decochee) ne consomme pas de numero : la numerotation reste consecutive dans le corps et le sommaire
+    const secLabel = (key) => ((inProjet && projetHiddenNow) || secHidden(key) !== '') ? '' : nextSecLabel();
+
     let html = `
         <div class="pdf-page-block pdf-page-break-after pdf-first-page${secHidden('infos')}" data-sec="infos">${secToggleHtml('infos', 'Afficher la page d\u2019informations générales dans le PDF')}
             <div class="pdf-charte-ribbon">
@@ -17377,17 +17388,6 @@ function renderPDFPreview() {
             ${firstPageLogosHtml}
         </div>
     `;
-
-    let secNum = 2;
-    let isFirstPage2Section = true;
-    let projetKeyPrefix = '';
-    let secSub = 0;
-    let secMainProjet = 0;
-    let inProjet = false;
-    let projetHiddenNow = false;
-    const nextSecLabel = () => (inProjet ? (secSub++, secMainProjet + '.' + secSub + '.') : (secNum++) + '.');
-    // Une section masquee (case decochee) ne consomme pas de numero : la numerotation reste consecutive dans le corps et le sommaire
-    const secLabel = (key) => ((inProjet && projetHiddenNow) || secHidden(key) !== '') ? '' : nextSecLabel();
 
     const buildProjectBody = () => {
         let bodyHtml = '';
