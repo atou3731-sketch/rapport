@@ -1375,6 +1375,7 @@
         .devis-cee-company-status-na { background:#e2e8f0; color:#475569; }
         .devis-cee-company-note { color:#64748b; font-size:0.70rem; line-height:1.4; margin-top:9px; }
         .devis-cee-operation { border:1px solid #d8e9de; border-radius:8px; background:#fff; margin:8px 0; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+        .devis-cee-tabs { flex-wrap: wrap; margin: 2px 0 12px; }
         .devis-cee-op-head { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; background:var(--pdf-navy, var(--primary-color)); color:#fff; padding:7px 10px; border-bottom:3px solid var(--pdf-blue, var(--accent-color)); }
         .devis-cee-op-body { padding:9px 10px; }
         .devis-cee-estimate { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1px solid #a9dfbf; border-radius:6px; padding:8px 10px; }
@@ -17039,6 +17040,16 @@ function devisCeeOperationHtml(operation, editable) {
     </article>`;
 }
 
+let devisCeeActiveTab = 0;
+function switchDevisCeeTab(index, btn) {
+    devisCeeActiveTab = index;
+    document.querySelectorAll('#devisCeeResult .devis-cee-tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('#devisCeeResult .devis-cee-tab-panel').forEach(p => {
+        p.style.display = String(p.getAttribute('data-tab')) === String(index) ? '' : 'none';
+    });
+}
+
 function devisCeeAnalysisHtml(editable) {
     const data = devisCeeAnalysisData(editable);
     const { state, common, operations } = data;
@@ -17059,7 +17070,17 @@ function devisCeeAnalysisHtml(editable) {
     </section>`;
     const commonConditions = editable ? common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], true, null)).join('') : devisCeeReportConditionsHtml(common, state, null);
     const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible devis-cee-disclosure" data-devis-condition-owner="common"><summary><span>Conditions d’éligibilité à vérifier</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(state, null)}${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Conditions d’éligibilité à vérifier</h4>${commonConditions}</div>`}</div></section>`;
-    const operationsHtml = operations.length ? operations.map(operation => devisCeeOperationHtml(operation, editable)).join('') : '<div class="devis-cee-empty">Aucun devis retenu. Ajoutez un devis ou corrigez la détection à partir du texte.</div>';
+    let operationsHtml;
+    if (!operations.length) {
+        operationsHtml = '<div class="devis-cee-empty">Aucun devis retenu. Ajoutez un devis ou corrigez la détection à partir du texte.</div>';
+    } else if (!editable) {
+        operationsHtml = operations.map(operation => devisCeeOperationHtml(operation, editable)).join('');
+    } else {
+        const activeIdx = Math.min(devisCeeActiveTab, operations.length - 1);
+        const tabsBar = `<div class="bdd-subnav devis-cee-tabs">${operations.map((operation, i) => `<button type="button" class="bdd-subtab-btn devis-cee-tab-btn${i === activeIdx ? ' active' : ''}" onclick="switchDevisCeeTab(${i}, this)">${i + 1}. ${escapeHtml(operation.line.label || ('Devis ' + (i + 1)))} <span class="devis-cee-badge" style="background:rgba(255,255,255,0.18); color:#fff;">${escapeHtml(operation.line.ficheCode || 'BAR ?')}</span></button>`).join('')}</div>`;
+        const panels = operations.map((operation, i) => `<div class="devis-cee-tab-panel" data-tab="${i}" style="display:${i === activeIdx ? '' : 'none'}">${devisCeeOperationHtml(operation, editable)}</div>`).join('');
+        operationsHtml = tabsBar + panels;
+    }
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
     return summaryHtml + devisCeeCompanySummaryHtml(data, editable) + commonHtml + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
 }
