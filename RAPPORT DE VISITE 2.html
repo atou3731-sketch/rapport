@@ -536,6 +536,17 @@
             color: #ffffff;
             border-color: var(--accent-color);
         }
+        .bdd-epci-tabs-label { margin:0 0 6px; color:#475569; font-size:0.82rem; font-weight:700; }
+        .bdd-epci-tabs { display:flex; flex-wrap:wrap; gap:4px; overflow-x:auto; padding:6px; background:#f1f5f9; border:1px solid #cbd5e1; border-bottom:0; border-radius:8px 8px 0 0; scrollbar-width:thin; }
+        .bdd-epci-tab { display:inline-flex; flex:0 0 auto; align-items:center; gap:7px; max-width:280px; padding:9px 12px; border:1px solid transparent; border-bottom:3px solid transparent; border-radius:6px 6px 0 0; background:transparent; color:var(--primary-color); font-size:0.82rem; font-weight:600; cursor:pointer; }
+        .bdd-epci-tab:hover { background:#e2e8f0; }
+        .bdd-epci-tab.active { background:#fff; border-color:#cbd5e1; border-bottom-color:var(--accent-color); box-shadow:0 -2px 5px rgba(44,62,80,0.08); }
+        .bdd-epci-tab:focus-visible { outline:3px solid var(--accent-color); outline-offset:2px; }
+        .bdd-epci-tab-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .bdd-epci-tab-count { flex:0 0 auto; padding:1px 6px; border-radius:10px; background:#e2e8f0; color:#475569; font-size:0.70rem; font-weight:700; }
+        .bdd-epci-tab.active .bdd-epci-tab-count { background:#fff1e8; color:var(--primary-color); }
+        .bdd-epci-panel { margin-bottom:15px; padding:12px; border:1px solid #cbd5e1; border-radius:0 0 8px 8px; background:#fff; }
+        .bdd-epci-panel .puzzle-section { margin-bottom:0; }
 
         /* --- STYLES ÉTUDE FINANCIÈRE --- */
         .finance-field-group {
@@ -2803,7 +2814,7 @@
                 </p>
                 <div id="bdd-local-aids-container"></div>
                 <div class="bdd-help-banner" style="margin-top:10px;">
-                    🏛️ <strong>Aides locales par territoire.</strong> Sélectionnez un EPCI d’Indre-et-Loire pour visualiser et moduler ses dispositifs (montants, plafonds, conditions). Ces aides alimentent la carte « 3. Aides Locales » de l’Étude Financière.
+                    🏛️ <strong>Aides locales par territoire.</strong> Choisissez l’onglet d’un EPCI d’Indre-et-Loire pour visualiser et moduler ses dispositifs (montants, plafonds, conditions). Ces aides alimentent la carte « 3. Aides Locales » de l’Étude Financière.
                 </div>
             </div>
         </div>
@@ -11310,7 +11321,7 @@ function renderFinanceTab() {
 
 let activeBddSubTab = 'constats';
 let selectedBddPosteFilter = 'all';
-let selectedBddEpciFilter = 'all';
+let selectedBddEpciFilter = '';
 
 /* --- UI Bibliothèque 3CL --- */
 function biblio3clState() {
@@ -12439,8 +12450,24 @@ function setBddPosteFilter(posteId) {
 }
 
 function setBddEpciFilter(epciKey) {
+    if (!localAidsDb[epciKey]) return;
     selectedBddEpciFilter = epciKey;
     renderLocalAidsBDDManager();
+}
+
+function handleBddEpciTabKeydown(event) {
+    const keys = Object.keys(localAidsDb);
+    if (!keys.length || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const currentIndex = Math.max(0, keys.indexOf(selectedBddEpciFilter));
+    let nextIndex = currentIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = keys.length - 1;
+    else if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % keys.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + keys.length) % keys.length;
+    setBddEpciFilter(keys[nextIndex]);
+    const tab = document.getElementById(`bdd-epci-tab-${keys[nextIndex]}`);
+    if (tab) tab.focus();
 }
 
 function renderBDDManager() {
@@ -12988,32 +13015,26 @@ function renderLocalAidsBDDManager() {
     if (!container) return;
 
     const epciKeys = Object.keys(localAidsDb);
-    if (selectedBddEpciFilter !== 'all' && !localAidsDb[selectedBddEpciFilter]) {
-        selectedBddEpciFilter = 'all';
+    if (selectedBddEpciFilter === 'all' || !localAidsDb[selectedBddEpciFilter]) {
+        selectedBddEpciFilter = epciKeys[0] || '';
     }
 
     let html = `
-        <div class="bdd-poste-pills">
-            <span style="font-size:0.8rem; font-weight:700; color:#475569; margin-right:4px;">Filtrer par territoire :</span>
-            <button type="button" class="bdd-poste-pill ${selectedBddEpciFilter === 'all' ? 'active' : ''}" onclick="setBddEpciFilter('all')">
-                Tous les territoires (${epciKeys.length})
-            </button>
+        <div class="bdd-epci-tabs-label" id="bdd-epci-tabs-label">Sélectionnez un territoire EPCI :</div>
+        <div class="bdd-epci-tabs" role="tablist" aria-labelledby="bdd-epci-tabs-label" onkeydown="handleBddEpciTabKeydown(event)">
             ${epciKeys.map(k => {
                 const countAids = (localAidsDb[k].aids || []).length;
-                return `<button type="button" class="bdd-poste-pill ${selectedBddEpciFilter === k ? 'active' : ''}" onclick="setBddEpciFilter('${k}')">
-                    ${localAidsDb[k].name} <span style="opacity:0.8; font-weight:normal;">(${countAids})</span>
+                const active = selectedBddEpciFilter === k;
+                const name = localAidsDb[k].name;
+                return `<button type="button" class="bdd-epci-tab ${active ? 'active' : ''}" id="bdd-epci-tab-${k}" role="tab" aria-selected="${active}" aria-controls="bdd-epci-panel" tabindex="${active ? 0 : -1}" onclick="setBddEpciFilter('${k}')" title="${escapeHtml(name)}">
+                    <span class="bdd-epci-tab-name">${escapeHtml(name)}</span><span class="bdd-epci-tab-count">${countAids}</span>
                 </button>`;
             }).join('')}
         </div>
-
-        <div style="background:#eafaf1; border:1px solid #a9dfbf; border-radius:6px; padding:12px; margin-bottom:18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <strong style="color:#1e8449;">➕ Ajouter un nouveau territoire :</strong>
-            <input type="text" id="new_epci_title" class="form-control" style="max-width:340px;" placeholder="Nom du territoire...">
-            <button class="btn btn-success" onclick="addNewEpciToBDD()">+ Ajouter</button>
-        </div>
+        <div class="bdd-epci-panel" id="bdd-epci-panel" role="tabpanel" aria-label="Aides locales du territoire sélectionné">
     `;
 
-    const epciKeysToDisplay = selectedBddEpciFilter === 'all' ? epciKeys : [selectedBddEpciFilter];
+    const epciKeysToDisplay = selectedBddEpciFilter ? [selectedBddEpciFilter] : [];
     epciKeysToDisplay.forEach(epciKey => {
         const epciObj = localAidsDb[epciKey];
         html += `
@@ -13067,6 +13088,14 @@ function renderLocalAidsBDDManager() {
             </div>
         `;
     });
+    html += `
+        </div>
+        <div style="background:#eafaf1; border:1px solid #a9dfbf; border-radius:6px; padding:12px; margin-bottom:18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <strong style="color:#1e8449;">➕ Ajouter un nouveau territoire :</strong>
+            <input type="text" id="new_epci_title" class="form-control" style="max-width:340px;" placeholder="Nom du territoire...">
+            <button class="btn btn-success" onclick="addNewEpciToBDD()">+ Ajouter</button>
+        </div>
+    `;
     container.innerHTML = html;
 }
 
@@ -13076,6 +13105,7 @@ function addNewEpciToBDD() {
     const name = inp.value.trim();
     const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4);
     localAidsDb[slug] = { name: name, aids: [] };
+    selectedBddEpciFilter = slug;
     saveLocalState();
     renderLocalAidsBDDManager();
     renderFinanceTab();
