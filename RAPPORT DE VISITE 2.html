@@ -17366,13 +17366,13 @@ function renderPDFPreview() {
                     <tr><td class="label" style="color:${pCol};">Conseiller France Rénov' :</td><td><strong>${info.conseiller || '-'}</strong></td></tr>
                     <tr><td class="label" style="color:${pCol};">Caractéristiques Bâti :</td><td>Année : <strong>${info.annee || '-'}</strong> &nbsp;|&nbsp; Surface habitable : <strong>${info.surface ? info.surface + ' m²' : '-'}</strong></td></tr>
                 </table>
-                ${(info.intro && String(info.intro).trim() !== '') ? `
-                <div style="margin-top:12px;">
-                    <div class="pdf-subhead" style="color:${pCol}; font-size:9.2pt;">📝 Synthèse de nos échanges :</div>
-                    <div style="white-space:pre-line; font-size:9.2pt; text-align:justify; padding:9px 12px; background:#F9F5F0; border:1px solid #DED6D9; border-left:4px solid ${aCol}; border-radius:5px;">${escapeHtml(String(info.intro))}</div>
-                </div>` : ''}
 
             </div>
+            ${(info.intro && String(info.intro).trim() !== '') ? `
+            <div class="pdf-section" data-sec="synthese" style="margin-top:12px;">
+                <div class="pdf-section-title" style="background:${pCol};"><span>${secLabel('synthese')} SYNTHÈSE DE NOS ÉCHANGES</span><span style="font-size:7.5pt; opacity:0.9;">Introduction &amp; contexte</span></div>
+                <div style="white-space:pre-line; font-size:9.2pt; text-align:justify; padding:9px 12px; background:#F9F5F0; border:1px solid #DED6D9; border-left:4px solid ${aCol}; border-radius:5px;">${escapeHtml(String(info.intro))}</div>
+            </div>` : ''}
             </div>
             ${firstPageLogosHtml}
         </div>
@@ -17786,7 +17786,7 @@ function renderPDFPreview() {
 
 
     // Sommaire hiérarchique : chaque projet en paragraphe principal, les sections du projet en sous-paragraphes
-    const PERSON_SECS = ['infos', 'photos', 'conclusion', 'annexes', 'mpa', 'aides'];
+    const PERSON_SECS = ['infos', 'synthese', 'photos', 'conclusion', 'annexes', 'mpa', 'aides'];
     const tocEvents = [];
     const evRe = /<div class="pdf-projet-wrap([^"]*)" data-projet="([^"]+)"|<span class="pdf-project-num">(PROJET \d+ \/ \d+)<\/span><span class="pdf-project-name">([^<]+)<\/span>|<div class="pdf-section([^"]*)(?:[^>]* data-sec="([^"]+)")?[^>]*>(?:(?!<div class="pdf-section[ "])[\s\S])*?<span>(\d+(?:\.\d+)?)\. ([^<]+)<\/span>/g;
     let mEv, curProjet = null, curProjetHidden = false;
