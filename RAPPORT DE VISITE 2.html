@@ -16500,13 +16500,12 @@ function devisCeeLineConditions(line, fiche, state) {
     if (!(fiche.criteres || []).some(criterion => criterion.id === 'marque')) {
         add({ id: 'marque', label: 'Marque et référence des produits / équipements', requis: 'Références permettant d’identifier précisément les produits installés', quote: true, partie: 'reglementaire', auto: { status: !text ? 'verify' : (/marque|référence|reference|modèle|modele/i.test(text) ? 'present' : 'missing'), detail: 'Les références doivent correspondre aux produits réellement installés.', autoValue: devisCeeLineValue(text, /marque|référence|reference|modèle|modele/i) } });
     }
-    if (fiche.perfKind) {
+    if (fiche.perfKind && !(fiche.criteres || []).some(criterion => criterion.kind === fiche.perfKind)) {
         add({ id: 'perf', label: fiche.perfLabel || 'Performance technique exigée par la fiche', requis: fiche.desc || '', quote: true, kind: fiche.perfKind, sens: fiche.perfKind === 'Uw' ? 'max' : 'min', seuil: fiche.perfKind === 'Uw' ? fiche.max : fiche.min, unite: fiche.unit || '', partie: 'technique' });
     }
     (fiche.criteres || []).forEach(criterion => {
         if (ceeIsGlobalFiche(fiche.id)) return;
         if (['rge', 'logement2ans'].includes(criterion.id)) return;
-        if (fiche.perfKind && criterion.kind === fiche.perfKind) return;
         const dependentValue = criterion.dependsOn === 'combustible' ? combustible : (criterion.dependsOn && line.criterionValues ? line.criterionValues[criterion.dependsOn] : '');
         const threshold = criterion.seuilVar ? criterion.seuilVar[dependentValue] : criterion.seuil;
         add({
