@@ -17092,6 +17092,7 @@ function devisCeeAnalysisHtml(editable) {
     </section>`;
     const commonConditions = editable ? common.map(condition => devisCeeConditionHtml(condition, state.conditionOverrides[condition.id], true, null)).join('') : devisCeeReportConditionsHtml(common, state, null);
     const commonHtml = `<section class="devis-cee-operation"><div class="devis-cee-op-head"><strong>Mentions communes et conditions générales</strong></div><div class="devis-cee-op-body">${editable ? `<details class="devis-cee-conditions devis-cee-collapsible devis-cee-disclosure" data-devis-condition-owner="common"><summary><span>Conditions d’éligibilité à vérifier</span><span>${common.length} vérifications</span></summary><div class="devis-cee-collapsible-body">${devisCeeConditionActionsHtml(state, null)}${commonConditions}</div></details>` : `<div class="devis-cee-conditions"><h4>Conditions d’éligibilité à vérifier</h4>${commonConditions}</div>`}</div></section>`;
+    const companyHtml = devisCeeCompanySummaryHtml(data, editable);
     let operationsHtml;
     if (!operations.length) {
         operationsHtml = '<div class="devis-cee-empty">Aucun devis retenu. Ajoutez un devis ou corrigez la détection à partir du texte.</div>';
@@ -17122,7 +17123,6 @@ function devisCeeAnalysisHtml(editable) {
         operationsHtml = devisTabs + devisPanels;
     }
     const comment = editable ? `<div class="card"><h3 class="card-title">Conclusion du conseiller pour le particulier</h3><textarea class="form-control" rows="4" placeholder="Expliquez les corrections à apporter au devis et les prochaines étapes…" onchange="updateDevisCeeComment(this.value)">${escapeHtml(state.comment)}</textarea></div>` : (state.comment ? `<div class="pdf-avoid-break" style="background:#F9F5F0; border-left:4px solid #F3723C; padding:9px 12px; margin:10px 0; white-space:pre-line;"><strong>Conclusion du conseiller :</strong><br>${escapeHtml(state.comment)}</div>` : '');
-    const companyHtml = devisCeeCompanySummaryHtml(data, editable);
     return summaryHtml + (editable ? '' : companyHtml + commonHtml) + operationsHtml + comment + '<p style="font-size:0.74rem; color:#64748b; line-height:1.45;">Estimation indicative réalisée à partir du texte disponible et des barèmes enregistrés. Elle ne constitue ni une offre ferme de l’obligé CEE ni une décision d’éligibilité. Le montant définitif dépend de l’offre acceptée, des justificatifs, de la fiche applicable à la date d’engagement et de l’instruction du dossier.</p>';
 }
 
