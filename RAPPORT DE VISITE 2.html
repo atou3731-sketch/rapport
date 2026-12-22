@@ -2727,7 +2727,6 @@
         <div class="no-print" style="margin-bottom: 15px; display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;">
             <input type="text" id="pdfFileNameInput" class="form-control" style="width: 280px; font-size: 0.85rem;" placeholder="Nom du fichier PDF (sans .pdf)" title="Nom de fichier personnalisé utilisé à l’impression / l’export PDF ; par défaut basé sur le nom du particulier" oninput="updatePdfFileName(this.value)">
             <button class="btn btn-info" onclick="exportReportDOC()" title="Exporter le rapport (aperçu ci-dessous) au format Word (.doc)">📘 Exporter en Word (.doc)</button>
-            <button class="btn btn-primary" onclick="downloadPDF()" title="Exporter le rapport en PDF A4 (nom de fichier personnalisé avec le nom du particulier)">📄 Exporter le PDF</button>
             <button class="btn btn-secondary" onclick="printOfflinePDF()">🖨️ Imprimer / Enregistrer en PDF (100% Hors-ligne)</button>
         </div>
         <div id="pdf-render-area"></div>
