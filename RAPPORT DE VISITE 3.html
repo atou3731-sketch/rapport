@@ -7294,16 +7294,17 @@ function buildReportingText() {
         if (mpa.includeInPdf) {
             L.push('');
             L.push('ADAPTATION DU LOGEMENT — MaPrimeAdapt\' (onglet 7) :');
-            L.push('Âge du bénéficiaire : ' + (mpa.ageBeneficiaire || '-') + ' | Statut : ' + (mpa.statutProprio || '-') + ' | Coût AMO : ' + fmtEuro(mpa.amoCost) + ' | Aide locale : ' + fmtEuro(mpa.localAid) + ' | Travaux prévus : ' + ((mpa.works || []).length));
+            L.push('Âge du bénéficiaire : ' + (mpa.ageBeneficiaire || '-') + ' | Statut : ' + (mpa.statutProprio || '-') + ' | Coût AMO : ' + fmtEuro(mpa.amoCost) + ' | Aide locale : ' + fmtEuro(mpa.localAid));
+            const works = mpa.works || [];
+            if (works.length) {
+                L.push('Préconisations (' + works.length + ') :');
+                works.forEach((w, i) => {
+                    const isInc = w.included !== false;
+                    const lineTTC = isInc ? ((parseFloat(w.qty) || 0) * (parseFloat(w.unitCost) || 0)) : 0;
+                    L.push('  ' + (i + 1) + '. ' + htmlToPlain(w.label || 'Aménagement') + ' — ' + (parseFloat(w.qty) || 0) + ' × ' + fmtEuro(w.unitCost) + ' = ' + fmtEuro(lineTTC) + (isInc ? '' : ' (non pris en compte)'));
+                });
+            }
             if (mpa.comment) L.push('Commentaire : ' + htmlToPlain(mpa.comment));
-        }
-    } catch (e) {}
-    try {
-        const plan = currentReport.plan || {};
-        if (plan.includeInPdf) {
-            const pf = plan.file || {};
-            L.push('');
-            L.push('PLAN DU PROJET (onglet 8) : ' + (pf.name ? 'fichier « ' + pf.name + ' » joint' : 'aucun fichier joint') + ' — zoom ' + (plan.zoom || 40) + ' %');
         }
     } catch (e) {}
     try {
@@ -7315,19 +7316,6 @@ function buildReportingText() {
             L.push('ANNEXES FOURNIES (onglet 9) :');
             parts.forEach(p => L.push('- ' + (p.title || p.label || p.key) + (pdfFlags[p.key] ? '' : ' (non incluse dans le PDF)')));
         }
-    } catch (e) {}
-    try {
-        const counts = [];
-        if (typeof constatsBdd !== 'undefined' && Array.isArray(constatsBdd)) counts.push('constats BDD : ' + constatsBdd.length);
-        if (typeof precosBdd !== 'undefined' && Array.isArray(precosBdd)) counts.push('préconisations BDD : ' + precosBdd.length);
-        if (typeof financeBaremes !== 'undefined' && financeBaremes && financeBaremes.works) counts.push('barèmes financiers : ' + Object.keys(financeBaremes.works).length);
-        if (typeof localAidsDb !== 'undefined' && localAidsDb) counts.push('aides locales : ' + Object.keys(localAidsDb).length);
-        if (counts.length) { L.push(''); L.push('RÉFÉRENTIELS BDD (onglet 11) : ' + counts.join(' | ')); }
-    } catch (e) {}
-    try {
-        const tr = trameConfig || {};
-        L.push('');
-        L.push('PERSONNALISATION PDF (onglet 12) : nom de fichier « ' + (currentReport.pdfFileName || '(défaut)') + '.pdf » | couleurs ' + (tr.primaryColor || '-') + ' / ' + (tr.accentColor || '-') + (tr.footerText ? ' | pied de page : ' + htmlToPlain(tr.footerText) : ''));
     } catch (e) {}
     if (info.conclusion) { L.push(''); L.push('CONCLUSION :'); L.push(htmlToPlain(info.conclusion)); }
     return L.join('\n');
