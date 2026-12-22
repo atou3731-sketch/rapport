@@ -3275,6 +3275,28 @@ async function idbMetaPut(key, value) {
         });
     } catch (e) {}
 }
+async function idbMetaDelete(key) {
+    try {
+        const db = await idbOpen();
+        return new Promise((res) => {
+            const tx = db.transaction('meta', 'readwrite');
+            tx.objectStore('meta').delete(key);
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+        });
+    } catch (e) {}
+}
+async function idbMetaAll() {
+    try {
+        const db = await idbOpen();
+        return await new Promise((res, rej) => {
+            const tx = db.transaction('meta', 'readonly');
+            const rq = tx.objectStore('meta').getAll();
+            rq.onsuccess = () => res(rq.result || []);
+            rq.onerror = () => rej(rq.error);
+        });
+    } catch (e) { return []; }
+}
 function sanitizeFolderName(name) {
     return String(name || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '') || 'Sans_EPCI';
 }
@@ -3305,7 +3327,8 @@ function initialesConseiller(nomConseiller) {
 function sanitizeSegment(s) {
     return String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '');
 }
-// Construit le motif de dossier par défaut : "EPCI NOM VILLE CONSEILLER"
+// Construit le motif de chemin par défaut, à deux niveaux : "EPCI / NOM VILLE CONSEILLER"
+// ex. "TVV/BATTAGLINI Antony-le-Tillac DME" (la racine EPCI est le 1er niveau, personnalisable)
 function dossierPathPattern(reportData, indexEntry) {
     const fin = (reportData && reportData.finance) || {};
     const info = (reportData && reportData.info) || {};
@@ -3318,7 +3341,8 @@ function dossierPathPattern(reportData, indexEntry) {
     const nom = sanitizeSegment(nomBase || 'Dossier');
     const ville = sanitizeSegment(info.ville || '');
     const cons = initialesConseiller(info.conseiller || '');
-    return [epciInit, nom, ville, cons].filter(Boolean).join(' ');
+    const dossierPart = [nom, ville, cons].filter(Boolean).join(' ');
+    return epciInit ? epciInit + '/' + dossierPart : dossierPart;
 }
 async function ensureHandlePermission(handle, mode) {
     try {
@@ -3388,12 +3412,26 @@ async function resolveDossierDir(reportData, indexEntry) {
     if (baseRes.cancelled) return { cancelled: true };
     const base = baseRes;
     const defPattern = dossierPathPattern(reportData, indexEntry);
-    const stored = (indexEntry && indexEntry.pathPerso) || defPattern;
+    const parts0 = defPattern.split('/');
+    const epciCode = parts0.length > 1 ? parts0[0] : '';
+    const restDef = parts0.slice(1).join('/');
+    let defRel = defPattern;
+    if (epciCode) {
+        const rootRec = await idbMetaGet('epci_root_' + epciCode);
+        if (rootRec && rootRec.value) defRel = String(rootRec.value).replace(/\/+$/, '') + '/' + restDef;
+    }
+    const stored = (indexEntry && indexEntry.pathPerso) || defRel;
     let rel = stored;
     if (typeof window.prompt === 'function') {
-        const answer = window.prompt('Dossier de sauvegarde (sous la racine choisie) — modifiez le chemin si besoin :', stored);
+        const answer = window.prompt('Chemin de sauvegarde sous la racine globale (1er niveau = racine de l’EPCI, modifiable) :', stored);
         if (answer === null) return { cancelled: true };
         if (String(answer).trim() !== '') rel = String(answer).trim();
+    }
+    // mémorise la racine EPCI personnalisée (1er segment différent du code EPCI)
+    if (epciCode) {
+        const firstSeg = rel.split('/').map(sanitizeSegment).filter(Boolean)[0] || '';
+        if (firstSeg && firstSeg !== epciCode) await idbMetaPut('epci_root_' + epciCode, firstSeg);
+        else await idbMetaDelete('epci_root_' + epciCode);
     }
     if (indexEntry && rel && rel !== indexEntry.pathPerso) {
         indexEntry.pathPerso = rel;
@@ -3416,6 +3454,33 @@ async function resolveDossierDir(reportData, indexEntry) {
         const cleanup = leafCreated ? async () => { try { await parent.removeEntry(leaf); } catch (e) {} } : null;
         return { dir: dir, cleanup: cleanup };
     } catch (e) { return { dir: base, cleanup: null }; }
+}
+// --- Gestion des racines personnalisées par EPCI (modifiables après coup) ---
+async function openEpciRootsModal() {
+    const rows = (await idbMetaAll()).filter(r => typeof r.id === 'string' && r.id.indexOf('epci_root_') === 0);
+    const html = rows.length ? rows.map(r => `<div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid #eee; flex-wrap:wrap;">
+        <strong style="color:var(--primary-color);">${escapeHtml(r.id.replace('epci_root_', ''))}</strong>
+        <span style="font-size:0.85rem;">→ ${escapeHtml(String(r.value))}</span>
+        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('${escapeHtml(r.id)}')" title="Modifier la racine de cet EPCI">✏️</button>
+        <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteEpciRoot('${escapeHtml(r.id)}')" title="Supprimer : retour au code EPCI par défaut">🗑️</button>
+    </div>`).join('')
+    : '<p style="font-size:0.85rem; color:#666;">Aucune racine EPCI personnalisée — par défaut, la racine de chaque EPCI est son code (ex. TVV).</p>';
+    openModal('📁 Racines par EPCI', html, '<button class="btn btn-secondary" onclick="openDossiersManagerModal()">Retour</button>');
+}
+async function editEpciRoot(id) {
+    const code = id.replace('epci_root_', '');
+    const rec = await idbMetaGet(id);
+    const cur = rec && rec.value ? String(rec.value) : code;
+    const answer = window.prompt('Racine personnalisée pour l’EPCI ' + code + ' (sous la racine globale) :', cur);
+    if (answer === null) return;
+    const v = String(answer).trim();
+    if (v === '') await idbMetaDelete(id); else await idbMetaPut(id, v);
+    openEpciRootsModal();
+}
+async function deleteEpciRoot(id) {
+    await idbMetaDelete(id);
+    openEpciRootsModal();
+    showToast('Racine EPCI supprimée — retour au code par défaut');
 }
 
 let __dossierPersistTimer = null;
@@ -9224,6 +9289,7 @@ function openDossiersManagerModal() {
          <button class="btn btn-info" onclick="exportAllDossiersJSON()">📥 Tout exporter (.json)</button>
          <button class="btn btn-primary" onclick="document.getElementById('dossiersJsonInput').click()">📂 Importer (.json)</button>
          <button class="btn btn-secondary" onclick="changeBaseDir()" title="Changer le dossier racine mémorisé pour tous les projets">📁 Changer la racine</button>
+         <button class="btn btn-secondary" onclick="openEpciRootsModal()" title="Personnaliser la racine de chaque EPCI (par défaut : le code EPCI, ex. TVV)">📁 Racines EPCI</button>
          ${nbArchives > 0 ? '<button class="btn btn-secondary" onclick="openArchiveModal()">📦 Archive (' + nbArchives + ')</button>' : ''}
          <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>`);
     renderDossiersManagerList();
