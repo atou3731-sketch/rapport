@@ -7208,12 +7208,13 @@ function buildReportingText() {
     L.push('');
     if (info.intro) { L.push('SYNTHÈSE DES ÉCHANGES :'); L.push(htmlToPlain(info.intro)); L.push(''); }
     const projets = Array.isArray(currentReport.projets) ? currentReport.projets.filter(p => p.includeInPdf !== false) : [];
-    L.push('PROJETS' + (projets.length ? ' (' + projets.length + ')' : '') + ' :');
-    if (!projets.length) L.push('- Aucun projet défini');
-    projets.forEach((p, i) => {
-        L.push('- Projet ' + (i + 1) + ' : ' + (p.nom || ('Projet ' + (i + 1))) + (p.surface ? ' — ' + p.surface + ' m²' : ''));
-        if (p.description) L.push('  ' + htmlToPlain(p.description).replace(/\n/g, '\n  '));
-    });
+    if (projets.length) {
+        L.push('PROJETS (' + projets.length + ', cochés pour le PDF) :');
+        projets.forEach((p, i) => {
+            L.push('- Projet ' + (i + 1) + ' : ' + (p.nom || ('Projet ' + (i + 1))) + (p.surface ? ' — ' + p.surface + ' m²' : ''));
+            if (p.description) L.push('  ' + htmlToPlain(p.description).replace(/\n/g, '\n  '));
+        });
+    }
     const postes = (currentReport.postes) || {};
     const hasPostes = Object.keys(postes).some(pid => {
         const st = postes[pid] || {};
