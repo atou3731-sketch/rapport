@@ -1544,6 +1544,7 @@
         <button class="tab-btn tab-btn-preview" onclick="switchTab('preview', this)">10. Aperçu & Export PDF</button>
         <button class="tab-btn" onclick="switchTab('bdd', this)">11. Gérer la BDD</button>
         <button class="tab-btn" onclick="switchTab('trame', this)">12. Personnaliser PDF</button>
+        <button class="tab-btn" onclick="switchTab('reporting', this)">13. Reporting</button>
     </div>
     
     </div>
@@ -2968,6 +2969,20 @@
             <div class="form-group">
                 <label for="pdfFinanceDisclaimer">Mention légale de l’étude financière (PDF) :</label>
                 <textarea id="pdfFinanceDisclaimer" class="form-control" rows="2" oninput="updateTrameConfig('financeDisclaimer', this.value)">Estimation financière indicative réalisée sur la base des éléments déclarés lors de la visite. L’attribution définitive des aides reste soumise à l’instruction des organismes financeurs (ANAH, obligés CEE) et à la présentation de devis conformes d’entreprises certifiées RGE.</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 13: REPORTING -->
+    <div id="tab-reporting" class="tab-content">
+        <div class="card">
+            <h3 class="card-title">📊 Reporting — synthèse du dossier en cours
+                <button type="button" class="btn btn-primary" onclick="renderReporting()" title="Régénérer la synthèse à partir des données actuelles du dossier">🔄 Actualiser la synthèse</button>
+            </h3>
+            <div style="font-size:0.85rem; color:#64748b; margin-bottom:10px;">Champ unique, en texte brut, rempli automatiquement (et sur clic sur « Actualiser ») à partir du dossier en cours : bénéficiaire, mission, synthèse des échanges, projets, constats &amp; préconisations, priorisation, étude financière et conclusion.</div>
+            <textarea id="reportingSynthesis" class="form-control" rows="28" readonly style="font-family:inherit; white-space:pre; font-size:0.85rem;" placeholder="Cliquez sur « 🔄 Actualiser la synthèse » pour générer le texte…"></textarea>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <button type="button" class="btn btn-secondary" onclick="copyReporting()">📋 Copier la synthèse</button>
             </div>
         </div>
     </div>
@@ -7160,6 +7175,100 @@ function updatePlanSys(i, field, val) {
 }
 function removePlanSys(i) { planState().systemes.splice(i, 1); saveLocalState(); renderPlanTab(); renderPDFPreview(); }
 
+/* --- Onglet Reporting : synthèse texte du dossier en cours, en un seul champ --- */
+function htmlToPlain(h) {
+    if (!h) return '';
+    const s = String(h)
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|li|div|h[1-6])>/gi, '\n')
+        .replace(/<li[^>]*>/gi, '• ');
+    const d = document.createElement('div');
+    d.innerHTML = rteSanitize(s.replace(/<[^>]+>/g, ''));
+    return d.textContent.replace(/\n{3,}/g, '\n\n').trim();
+}
+function fmtEuro(v) {
+    const n = parseFloat(v);
+    if (!isFinite(n)) return '-';
+    return n.toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' €';
+}
+function buildReportingText() {
+    const info = (currentReport && currentReport.info) || {};
+    const L = [];
+    const now = new Date();
+    L.push('RAPPORT DE SYNTHÈSE — DOSSIER EN COURS');
+    L.push('Généré le ' + now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR'));
+    L.push('');
+    L.push('BÉNÉFICIAIRE : ' + [info.prenom, info.nom].filter(Boolean).join(' ') + ([info.prenom2, info.nom2].filter(Boolean).length ? ' / ' + [info.prenom2, info.nom2].filter(Boolean).join(' ') : ''));
+    L.push('Adresse : ' + [info.adresse, info.codePostal, info.ville].filter(Boolean).join(', '));
+    L.push('Adresse des travaux : ' + [info.adresseTravaux, info.codePostalTravaux, info.villeTravaux].filter(Boolean).join(', '));
+    L.push('Date du rendez-vous : ' + (info.date || '-') + ' | Type de mission : ' + ((info.typeMission || []).join(', ') || '-'));
+    L.push('Conseiller : ' + (info.conseiller || '-'));
+    if (info.motifMission) L.push('Motif de mission : ' + htmlToPlain(info.motifMission));
+    L.push('');
+    if (info.intro) { L.push('SYNTHÈSE DES ÉCHANGES :'); L.push(htmlToPlain(info.intro)); L.push(''); }
+    const projets = Array.isArray(currentReport.projets) ? currentReport.projets.filter(p => p.includeInPdf !== false) : [];
+    L.push('PROJETS' + (projets.length ? ' (' + projets.length + ')' : '') + ' :');
+    if (!projets.length) L.push('- Aucun projet défini');
+    projets.forEach((p, i) => {
+        L.push('- Projet ' + (i + 1) + ' : ' + (p.nom || ('Projet ' + (i + 1))) + (p.surface ? ' — ' + p.surface + ' m²' : ''));
+        if (p.description) L.push('  ' + htmlToPlain(p.description).replace(/\n/g, '\n  '));
+    });
+    const postes = (currentReport.postes) || {};
+    const hasPostes = Object.keys(postes).some(pid => {
+        const st = postes[pid] || {};
+        return (st.selectedDescs || []).length || Object.keys(st.selectedPrecos || {}).length || (st.customDesc || '').trim() || (st.customPreco || '').trim();
+    });
+    if (hasPostes) {
+        L.push('');
+        L.push('CONSTATS & PRÉCONISATIONS :');
+        Object.keys(postes).forEach(pid => {
+            const st = postes[pid] || {};
+            const descs = st.selectedDescs || [];
+            const precos = Object.keys(st.selectedPrecos || {});
+            if (!descs.length && !precos.length && !(st.customDesc || '').trim() && !(st.customPreco || '').trim()) return;
+            L.push('• Poste ' + (posteTypeFor(pid) || pid) + ' :');
+            descs.forEach(d => L.push('  - Constat : ' + htmlToPlain(d)));
+            if ((st.customDesc || '').trim()) L.push('  - Constat : ' + htmlToPlain(st.customDesc));
+            precos.forEach(p => L.push('  - Préconisation : ' + htmlToPlain(p)));
+            if ((st.customPreco || '').trim()) L.push('  - Préconisation : ' + htmlToPlain(st.customPreco));
+        });
+    }
+    if (Array.isArray(currentReport.priorities) && currentReport.priorities.length) {
+        L.push('');
+        L.push('PRIORISATION DES TRAVAUX :');
+        currentReport.priorities.forEach((it, i) => {
+            L.push((i + 1) + '. ' + htmlToPlain(it.preco) + (it.comment ? ' — ' + htmlToPlain(it.comment) : ''));
+        });
+    }
+    try {
+        const fin = currentReport.finance;
+        if (fin && fin.includeInPdf !== false) {
+            const s = computeFinanceSummary();
+            L.push('');
+            L.push('ÉTUDE FINANCIÈRE :');
+            L.push('Profil Anah : ' + ((s.profile && s.profile.label) || '-'));
+            L.push('Travaux TTC : ' + fmtEuro(s.totalTTC) + ' | Aides totales : ' + fmtEuro(s.totalAides) + ' (MaPrimeRénov\' : ' + fmtEuro(s.totalMpr) + ', CEE : ' + fmtEuro(s.totalCee) + ', locales : ' + fmtEuro(s.aidesLocales) + ')');
+            L.push('Reste à charge : ' + fmtEuro(s.resteACharge) + ' (' + (s.tauxPriseEnCharge || 0) + ' % pris en charge)');
+            if (s.totalEmprunte > 0) L.push('Prêts : ' + fmtEuro(s.totalEmprunte) + ' — mensualités : ' + fmtEuro(s.totalMensualites) + '/mois');
+        }
+    } catch (e) {}
+    if (info.conclusion) { L.push(''); L.push('CONCLUSION :'); L.push(htmlToPlain(info.conclusion)); }
+    return L.join('\n');
+}
+function renderReporting() {
+    const el = document.getElementById('reportingSynthesis');
+    if (!el) return;
+    el.value = buildReportingText();
+}
+function copyReporting() {
+    const el = document.getElementById('reportingSynthesis');
+    if (!el || !el.value) { renderReporting(); }
+    const v = el.value;
+    const ok = () => showToast('📋 Synthèse copiée dans le presse-papiers');
+    const fb = () => { el.removeAttribute('readonly'); el.select(); try { document.execCommand('copy'); ok(); } catch (e) { showToast('❌ Copie impossible'); } el.setAttribute('readonly', ''); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, fb); else fb();
+}
+
 function switchTab(tabId, btnEl) {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
@@ -7196,6 +7305,8 @@ function switchTab(tabId, btnEl) {
     } else if (tabId === 'preview') {
         syncWorksWithSelectedPrecos();
         renderPDFPreview();
+    } else if (tabId === 'reporting') {
+        renderReporting();
     } else if (tabId === 'bdd') {
         renderConstatsBDDManager();
         renderPrecosBDDManager();
@@ -17834,6 +17945,8 @@ function drawPdfFooter(pdf, pageNumber, totalPages, logos) {
 function renderPDFPreview() {
     const area = document.getElementById('pdf-render-area');
     if (!area) return;
+    const rptTab = document.getElementById('tab-reporting');
+    if (rptTab && rptTab.classList.contains('active')) renderReporting();
     const printFooter = document.getElementById('pdfPrintFooter');
     if (printFooter) printFooter.innerHTML = reportPrintFooterHtml();
     updatePrintFooterMarginStyle();
@@ -21445,6 +21558,7 @@ window.addEventListener('DOMContentLoaded', () => {
     updateDocumentTitle();
     ['motifMission', 'finComment', 'locComment', 'mpaComment', 'pdfFinanceDisclaimer'].forEach(rteUpgradeTextarea);
     document.querySelectorAll('.rte-editor').forEach(initRteEditor);
+    renderReporting();
     initFloatingPanels();
     initFillableTool();
     populateVilleSelect(currentReport.info.ville);
