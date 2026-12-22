@@ -1,0 +1,42 @@
+name: Sanity — Rapport de visite HTML
+
+on:
+  push:
+    branches: [vibe/*]
+  pull_request:
+    branches: [main]
+
+jobs:
+  html-sanity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Vérifier la présence du fichier HTML
+        run: |
+          test -f "RAPPORT DE VISITE 2.html" || { echo "::error::Fichier 'RAPPORT DE VISITE 2.html' introuvable"; exit 1; }
+          SIZE=$(stat -c%s "RAPPORT DE VISITE 2.html")
+          echo "Taille du fichier : $SIZE octets"
+          test "$SIZE" -gt 1000000 || { echo "::error::Fichier anormalement petit ($SIZE octets)"; exit 1; }
+
+      - name: Extraire le script inline et vérifier la syntaxe JS
+        run: |
+          python3 - <<'PYEOF'
+          import re
+          src = open("RAPPORT DE VISITE 2.html", encoding="utf-8").read()
+          out = []
+          for m in re.finditer(r'<script([^>]*)>(.*?)</script>', src, re.S | re.I):
+              attrs, body = m.group(1), m.group(2)
+              if re.search(r'src\s*=', attrs, re.I):
+                  continue
+              if re.search(r'type\s*=\s*["\'](?!text/javascript|application/javascript|module)', attrs, re.I):
+                  continue
+              out.append(body)
+          assert out, "Aucun script inline trouvé"
+          open("/tmp/inline.js", "w", encoding="utf-8").write("\n;\n".join(out))
+          print(f"{len(out)} bloc(s) de script inline extrait(s)")
+          PYEOF
+
+      - name: node --check sur le script inline
+        run: node --check /tmp/inline.js
