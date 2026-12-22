@@ -8071,6 +8071,8 @@ function rteCreateLink(editor) {
         }
     }
     if (a) {
+        const txt = prompt('Texte affiché du lien :', a.textContent || url);
+        if (txt !== null && txt !== '') a.textContent = txt;
         a.style.textDecoration = 'underline';
         a.style.color = col || '';
         a.setAttribute('target', '_blank');
