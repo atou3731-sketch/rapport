@@ -7315,10 +7315,13 @@ function buildReportingText() {
     } catch (e) {}
     try {
         const parts = (typeof annexeAllParts === 'function') ? annexeAllParts() : [];
-        if (parts.length) {
+        const stAx = (typeof annexesState === 'function') ? annexesState() : null;
+        const pdfFlags = (stAx && stAx.pdfParts) || {};
+        const annexesCochees = parts.filter(p => !!pdfFlags[p.key]);
+        if (annexesCochees.length) {
             L.push('');
-            L.push('ANNEXES FOURNIES (onglet 9) :');
-            parts.forEach(p => L.push('- ' + (p.title || p.label || p.key)));
+            L.push('ANNEXES FOURNIES (onglet 9, cochées pour le PDF) :');
+            annexesCochees.forEach(p => L.push('- ' + (p.title || p.label || p.key)));
         }
     } catch (e) {}
     if (info.conclusion) { L.push(''); L.push('CONCLUSION :'); L.push(htmlToPlain(info.conclusion)); }
