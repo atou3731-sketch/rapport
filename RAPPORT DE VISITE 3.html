@@ -200,12 +200,12 @@
         .side-pdf-sections .section-toggle-label { display: flex; align-items: baseline; }
         .side-pdf-sections .side-sec-num { font-weight: 700; margin-right: 7px; color: var(--accent-color); flex-shrink: 0; }
         .top-projets-group { background: var(--accent-color); border-radius: 6px; padding: 4px 9px; }
-        .top-dossiers-group { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.28); border-radius: 6px; padding: 4px 9px; }
-        .dossier-tab { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.32); border-radius: 14px; padding: 2px 9px; font-size: 0.78rem; cursor: pointer; font-weight: 600; font-family: inherit; }
-        .dossier-tab:hover { background: rgba(255,255,255,0.24); }
-        .dossier-tab.active { background: var(--accent-color); border-color: #fff; }
-        .dossier-tab.cloture { opacity: 0.6; }
-        .dossier-tab .dossier-statut { font-size: 0.72rem; }
+        .top-dossiers-group { background: var(--accent-color); border: 2px solid #fff; border-radius: 6px; padding: 4px 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+        .dossier-tab { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.20); color: #fff; border: 1px solid rgba(255,255,255,0.45); border-radius: 16px; padding: 4px 12px; font-size: 0.88rem; cursor: pointer; font-weight: 700; font-family: inherit; }
+        .dossier-tab:hover { background: rgba(255,255,255,0.34); }
+        .dossier-tab.active { background: #ffffff; color: var(--primary-color); border-color: #fff; }
+        .dossier-tab .dossier-statut { font-size: 0.75rem; }
+        .dossiers-archive-badge { background: rgba(0,0,0,0.28); color: #fff; border-radius: 10px; padding: 0 6px; font-size: 0.72rem; font-weight: 700; margin-left: 2px; }
         .header-pdf-options-bar .section-toggle-label {
             background: rgba(255, 255, 255, 0.12);
             border-color: rgba(255, 255, 255, 0.3);
@@ -1600,7 +1600,8 @@
             <span style="font-size: 0.85rem; color: #ffffff; font-weight: 700;">📁 Dossiers :</span>
             <div id="header-dossiers-tabs" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;"></div>
             <button type="button" class="btn btn-primary" style="padding:3px 8px; font-size:0.78rem;" onclick="newDossier()" title="Créer un nouveau dossier (le dossier en cours est sauvegardé automatiquement)">➕</button>
-            <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.78rem;" onclick="openDossiersManagerModal()" title="Gérer les dossiers : ouvrir, renommer, clôturer, rouvrir, supprimer, exporter / importer (.json)">⚙️</button>
+            <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.78rem;" onclick="openDossiersManagerModal()" title="Gérer les dossiers en cours : ouvrir, renommer, clôturer, exporter / importer (.json)">⚙️</button>
+            <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.78rem;" onclick="openArchiveModal()" title="Archive des dossiers clôturés : rouvrir, sauvegarder l'archive (.json), supprimer définitivement">📦 Archive<span id="dossiers-archive-count" class="dossiers-archive-badge"></span></button>
         </div>
         <div class="top-projets-group" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
             <span style="font-size: 0.85rem; color: #ffffff; font-weight: 700;">📁 Projets :</span>
@@ -8793,11 +8794,15 @@ function renderDossiersBar() {
     if (!c) return;
     const list = loadDossiersIndex();
     const actif = getDossierActifId();
-    if (!list.length) { c.innerHTML = '<span style="font-size:0.78rem; color:#cbd5e1; font-style:italic;">dossier unique</span>'; return; }
-    c.innerHTML = list.map(d => {
+    const ouverts = list.filter(d => d.statut !== 'cloture');
+    const nbArchives = list.length - ouverts.length;
+    const badge = document.getElementById('dossiers-archive-count');
+    if (badge) badge.textContent = nbArchives > 0 ? String(nbArchives) : '';
+    if (!ouverts.length) { c.innerHTML = '<span style="font-size:0.82rem; color:#ffe3d3; font-style:italic;">aucun dossier en cours — cliquez sur ➕ pour en créer un</span>'; return; }
+    c.innerHTML = ouverts.map(d => {
         const nom = d.nom || 'Dossier';
         const mod = String(d.updatedAt || '').slice(0, 10);
-        return `<button type="button" class="dossier-tab${d.id === actif ? ' active' : ''}${d.statut === 'cloture' ? ' cloture' : ''}" onclick="switchDossier('${d.id}')" title="${escapeHtml(nom)}${d.statut === 'cloture' ? ' (clôturé)' : ''}${mod ? ' — modifié le ' + mod : ''}">${escapeHtml(nom)} <span class="dossier-statut">${d.statut === 'cloture' ? '🏁' : '🟢'}</span></button>`;
+        return `<button type="button" class="dossier-tab${d.id === actif ? ' active' : ''}" onclick="switchDossier('${d.id}')" title="${escapeHtml(nom)}${mod ? ' — modifié le ' + mod : ''}">${escapeHtml(nom)} <span class="dossier-statut">🟢</span></button>`;
     }).join('');
 }
 function refreshAfterDossierSwitch() {
@@ -8880,16 +8885,21 @@ function renameDossier(id, val) {
     renderDossiersBar();
     renderDossiersManagerList();
 }
-function setDossierStatut(id, statut) {
+async function setDossierStatut(id, statut) {
     const list = loadDossiersIndex();
     const e = list.find(d => d.id === id);
     if (!e) return;
     e.statut = statut === 'cloture' ? 'cloture' : 'en_cours';
     e.updatedAt = new Date().toISOString();
     saveDossiersIndex(list);
+    if (e.statut === 'cloture' && getDossierActifId() === id) {
+        const rest = list.filter(d => d.id !== id && d.statut !== 'cloture');
+        if (rest.length) await switchDossier(rest[0].id);
+    }
     renderDossiersBar();
     renderDossiersManagerList();
-    showToast(e.statut === 'cloture' ? '🏁 Dossier « ' + e.nom + ' » clôturé' : '🔓 Dossier « ' + e.nom + ' » rouvert');
+    renderArchiveList();
+    showToast(e.statut === 'cloture' ? '🏁 Dossier « ' + e.nom + ' » clôturé — retrouvé dans 📦 Archive' : '🔓 Dossier « ' + e.nom + ' » rouvert');
 }
 async function deleteDossier(id) {
     const list = loadDossiersIndex();
@@ -8900,12 +8910,13 @@ async function deleteDossier(id) {
     const rest = list.filter(d => d.id !== id);
     saveDossiersIndex(rest);
     if (getDossierActifId() === id) {
-        if (rest.length) { await switchDossier(rest[0].id); renderDossiersManagerList(); return; }
+        if (rest.length) { await switchDossier(rest[0].id); renderDossiersManagerList(); renderArchiveList(); return; }
         setDossierActifId(null);
     }
     renderDossiersBar();
     renderDossiersManagerList();
-    showToast('🗑️ Dossier « ' + e.nom + ' » supprimé');
+    renderArchiveList();
+    showToast('🗑️ Dossier « ' + e.nom + ' » supprimé définitivement');
 }
 function downloadJSONFile(obj, filename) {
     const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
@@ -8989,35 +9000,71 @@ async function registerImportedDossier() {
     } catch (e) {}
 }
 function openDossiersManagerModal() {
-    openModal('📁 Mes dossiers (' + loadDossiersIndex().length + ')',
-        '<div id="dossiers-manager-list"></div>',
+    const list = loadDossiersIndex();
+    const ouverts = list.filter(d => d.statut !== 'cloture');
+    const nbArchives = list.length - ouverts.length;
+    openModal('📁 Dossiers en cours (' + ouverts.length + ')',
+        '<div id="dossiers-manager-list"></div>' + (nbArchives > 0 ? '<p style="font-size:0.82rem; color:#888; margin-top:8px;">📦 ' + nbArchives + ' dossier(s) clôturé(s) dans l’archive.</p>' : ''),
         `<button class="btn btn-primary" onclick="newDossier(); closeModal();">➕ Nouveau dossier</button>
          <button class="btn btn-info" onclick="exportAllDossiersJSON()">📥 Tout exporter (.json)</button>
          <button class="btn btn-primary" onclick="document.getElementById('dossiersJsonInput').click()">📂 Importer (.json)</button>
+         ${nbArchives > 0 ? '<button class="btn btn-secondary" onclick="openArchiveModal()">📦 Archive (' + nbArchives + ')</button>' : ''}
          <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>`);
     renderDossiersManagerList();
 }
 function renderDossiersManagerList() {
     const c = document.getElementById('dossiers-manager-list');
     if (!c) return;
-    const list = loadDossiersIndex();
+    const list = loadDossiersIndex().filter(d => d.statut !== 'cloture');
     const actif = getDossierActifId();
-    if (!list.length) { c.innerHTML = '<p style="font-size:0.85rem; color:#666;">Aucun dossier enregistré (mode dossier unique).</p>'; return; }
+    if (!list.length) { c.innerHTML = '<p style="font-size:0.85rem; color:#666;">Aucun dossier en cours. Créez-en un avec ➕.</p>'; return; }
     c.innerHTML = list.map(d => {
         const mod = String(d.updatedAt || '').slice(0, 16).replace('T', ' ');
         const nom = escapeHtml(d.nom || 'Dossier');
         return `<div style="display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #eee; flex-wrap:wrap;">
-            <span style="font-size:0.9rem;">${d.statut === 'cloture' ? '🏁' : '🟢'}</span>
+            <span style="font-size:0.9rem;">🟢</span>
             <input type="text" class="form-control" style="width:210px; padding:4px 8px; font-size:0.85rem;" value="${nom}" onchange="renameDossier('${d.id}', this.value)">
             <small style="color:#888;">${mod}</small>
             ${d.id === actif ? '<strong style="color:var(--accent-color); font-size:0.78rem;">ACTIF</strong>' : `<button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="switchDossier('${d.id}'); closeModal();">Ouvrir</button>`}
-            ${d.statut === 'cloture'
-                ? `<button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','en_cours')">Rouvrir</button>`
-                : `<button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','cloture')">Clôturer</button>`}
+            <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','cloture')">🏁 Clôturer</button>
             <button type="button" class="btn btn-info" style="padding:3px 8px; font-size:0.75rem;" onclick="exportDossierJSON('${d.id}')">📥 .json</button>
-            <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')">🗑️</button>
         </div>`;
     }).join('');
+}
+function openArchiveModal() {
+    const nb = loadDossiersIndex().filter(d => d.statut === 'cloture').length;
+    openModal('📦 Archive — dossiers clôturés (' + nb + ')',
+        '<div id="archive-manager-list"></div>',
+        `<button class="btn btn-info" onclick="exportArchiveJSON()">📥 Sauvegarder l’archive (.json)</button>
+         <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>`);
+    renderArchiveList();
+}
+function renderArchiveList() {
+    const c = document.getElementById('archive-manager-list');
+    if (!c) return;
+    const list = loadDossiersIndex().filter(d => d.statut === 'cloture');
+    if (!list.length) { c.innerHTML = '<p style="font-size:0.85rem; color:#666;">Aucun dossier clôturé pour le moment.</p>'; return; }
+    c.innerHTML = list.map(d => {
+        const mod = String(d.updatedAt || '').slice(0, 16).replace('T', ' ');
+        const nom = escapeHtml(d.nom || 'Dossier');
+        return `<div style="display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #eee; flex-wrap:wrap;">
+            <span style="font-size:0.9rem;">🏁</span>
+            <strong style="font-size:0.88rem;">${nom}</strong>
+            <small style="color:#888;">clôturé le ${mod}</small>
+            <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','en_cours')">🔓 Rouvrir</button>
+            <button type="button" class="btn btn-info" style="padding:3px 8px; font-size:0.75rem;" onclick="exportDossierJSON('${d.id}')">📥 .json</button>
+            <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')">🗑️ Supprimer définitivement</button>
+        </div>`;
+    }).join('');
+}
+async function exportArchiveJSON() {
+    const list = loadDossiersIndex().filter(d => d.statut === 'cloture');
+    const recs = await idbAllDossiers();
+    const byId = {};
+    recs.forEach(r => { byId[r.id] = r.data; });
+    const dossiers = list.map(d => ({ id: d.id, nom: d.nom, statut: d.statut, createdAt: d.createdAt, updatedAt: d.updatedAt, data: byId[d.id] || null }));
+    downloadJSONFile({ formatVersion: 3, type: 'archive', exportedAt: new Date().toISOString(), dossiers: dossiers }, 'Archive_dossiers_' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast('✅ Archive sauvegardée (' + dossiers.length + ' dossier(s) clôturé(s))');
 }
 function renderProjetsManager() {
     renderHeaderProjets();

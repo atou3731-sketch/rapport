@@ -10,7 +10,8 @@ Ce dépôt recevra les évolutions de l'outil, notamment la BDD « Descriptifs d
 
 - **Plusieurs dossiers en parallèle** : onglets cliquables pour basculer instantanément d'un dossier à l'autre ; chaque saisie est sauvegardée automatiquement (index en `localStorage`, données complètes avec photos en IndexedDB).
 - **➕ Nouveau dossier** : le dossier en cours est sauvegardé, un dossier vierge est créé.
-- **⚙️ Gérer** : ouvrir, renommer, **clôturer / rouvrir** (statut 🏁), supprimer, exporter un dossier en `.json`.
+- **⚙️ Gérer** : ouvrir, renommer, **clôturer**, exporter un dossier en `.json` (dossiers en cours uniquement).
+- **📦 Archive** : les dossiers clôturés disparaissent immédiatement des onglets et sont retrouvés dans l'archive (badge avec le nombre de dossiers archivés) : rouvrir, exporter un dossier, **sauvegarder toute l'archive (.json)** ou **supprimer définitivement** un dossier.
 - **📥 Tout exporter (.json)** / **📂 Importer (.json)** : sauvegarde globale de tous les dossiers (et import, y compris des exports existants au format v2).
 - Au premier lancement, le rapport existant est automatiquement migré comme premier dossier.
 
