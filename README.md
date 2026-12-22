@@ -6,7 +6,7 @@ Ce dépôt recevra les évolutions de l'outil, notamment la BDD « Descriptifs d
 
 ## Gestion multi-dossiers 100% locale
 
-`RAPPORT DE VISITE 3.html` intègre désormais un gestionnaire de dossiers directement dans la barre du haut (groupe « 📁 Dossiers ») :
+`Compte Rendu Multi Dossiers.html` intègre un gestionnaire de dossiers directement dans la barre du haut (groupe « 📁 Dossiers ») :
 
 - **Plusieurs dossiers en parallèle** : onglets cliquables pour basculer instantanément d'un dossier à l'autre ; chaque saisie est sauvegardée automatiquement (index en `localStorage`, données complètes avec photos en IndexedDB).
 - **➕ Nouveau dossier** : le dossier en cours est sauvegardé, un dossier vierge est créé.
