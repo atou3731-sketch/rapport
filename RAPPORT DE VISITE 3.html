@@ -3112,7 +3112,7 @@
     <div id="conclBanner" class="side-banner bottom">
         <div class="banner-resize" title="Glisser pour redimensionner"></div>
         <div class="banner-head"><span>🏁 Conclusion générale (fil rouge — reprise dans le PDF)</span><button type="button" onclick="toggleBanner('concl')" title="Masquer le bandeau">✕</button></div>
-        <textarea id="conclArea" class="banner-area" placeholder="Conclusion / synthèse du rendez-vous… (enregistrée automatiquement)"></textarea>
+        <div class="rte-wrap" style="margin:6px;"><div id="conclArea" class="banner-area rte-editor" contenteditable="true" data-field="conclusion" data-placeholder="Conclusion / synthèse du rendez-vous… (enregistrée automatiquement)" oninput="rteOnInput(this)"></div></div>
     </div>
     <button type="button" id="conclTab" class="banner-tab bottom" style="display:none;" onclick="toggleBanner('concl')" title="Afficher le bandeau Conclusion">🏁 Conclusion</button>
 
@@ -6229,7 +6229,10 @@ function renderLocAvTab() {
     if (p3 && document.activeElement !== p3) p3.value = plafonds.loc3;
 
     const commentEl = document.getElementById('locComment');
-    if (commentEl && document.activeElement !== commentEl) commentEl.value = st.commentaire || "";
+    if (commentEl && document.activeElement !== commentEl) {
+        if (commentEl.isContentEditable) commentEl.innerHTML = rteFromStored(st.commentaire || '');
+        else commentEl.value = st.commentaire || "";
+    }
 
     const { surfHab, surfaceFiscale, coef } = computeLocavParams();
     const fmtE = n => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €" : "-";
@@ -8041,6 +8044,31 @@ function initRteEditor(editor) {
     );
     wrap.insertBefore(bar, editor);
 }
+/* Convertit un <textarea> existant en éditeur enrichi (même id, mêmes handlers) */
+function rteUpgradeTextarea(id) {
+    const ta = document.getElementById(id);
+    if (!ta || ta.tagName !== 'TEXTAREA' || ta.__rteDone) return;
+    ta.__rteDone = true;
+    const div = document.createElement('div');
+    div.id = ta.id;
+    div.className = ta.className.includes('rte-editor') ? ta.className : ta.className + ' rte-editor';
+    div.contentEditable = 'true';
+    if (ta.placeholder) div.setAttribute('data-placeholder', ta.placeholder);
+    const rows = parseInt(ta.getAttribute('rows') || '0', 10);
+    if (ta.style && ta.style.cssText) div.style.cssText = ta.style.cssText;
+    if (rows > 0) div.style.minHeight = Math.max(60, rows * 22) + 'px';
+    const oi = ta.getAttribute('oninput');
+    const oc = ta.getAttribute('onchange');
+    if (oi) div.setAttribute('oninput', oi.replace(/this\.value/g, 'this.innerHTML'));
+    if (oc) div.setAttribute('onchange', oc.replace(/this\.value/g, 'this.innerHTML'));
+    div.innerHTML = rteFromStored(ta.value || ta.textContent || '');
+    const wrap = document.createElement('div');
+    wrap.className = 'rte-wrap';
+    ta.parentNode.insertBefore(wrap, ta);
+    wrap.appendChild(div);
+    ta.remove();
+    initRteEditor(div);
+}
 function syncBannerBodyClasses() {
     const nb = document.getElementById('notesBanner');
     const cb = document.getElementById('conclBanner');
@@ -8123,8 +8151,9 @@ function initFloatingPanels() {
     }
     const concl = document.getElementById('conclArea');
     if (concl) {
-        concl.value = (currentReport.info && currentReport.info.conclusion) || '';
-        concl.addEventListener('input', () => { updateInfo('conclusion', concl.value); });
+        if (concl.isContentEditable) concl.innerHTML = rteFromStored((currentReport.info && currentReport.info.conclusion) || '');
+        else concl.value = (currentReport.info && currentReport.info.conclusion) || '';
+        initRteEditor(concl);
     }
 }
 function importVCardFile(ev) {
@@ -8295,7 +8324,7 @@ function projectDescHtml(p, aCol) {
     const bits = [];
     const surfP = (p.surface && String(p.surface).trim() !== '') ? String(p.surface).trim() : String(currentReport.info.surface || '').trim();
     if (surfP !== '') bits.push('Surface habitable du projet : <strong>' + escapeHtml(surfP) + ' m²</strong>');
-    if (p.description && String(p.description).trim() !== '') bits.push(escapeHtml(String(p.description).trim()));
+    if (p.description && String(p.description).trim() !== '') bits.push(rtePdfHtml(String(p.description).trim()));
     if (!bits.length) return '';
     return `<div class="pdf-project-desc" style="border-left:4px solid ${aCol};">${bits.join('<br>')}</div>`;
 }
@@ -8392,13 +8421,14 @@ function renderProjetsManager() {
                 </div>
                 <div>
                     <label style="font-size:0.85rem; font-weight:600;">Descriptif du projet (\u00e9volution, agrandissement, construction\u2026) :</label>
-                    <textarea class="form-control" rows="2" style="margin-top:3px;" placeholder="ex : Agrandissement de 30 m² c\u00f4t\u00e9 jardin — nouvelle surface habitable 120 m²..." oninput="updateProjetField('${p.id}', 'description', this.value)">${escapeHtml(p.description || '')}</textarea>
+                    <div class="rte-wrap" style="margin-top:3px;"><div class="form-control rte-editor" style="min-height:48px;" contenteditable="true" data-placeholder="ex : Agrandissement de 30 m² côté jardin — nouvelle surface habitable 120 m²..." oninput="updateProjetField('${p.id}', 'description', this.innerHTML)">${rteFromStored(p.description || '')}</div></div>
                 </div>
             </div>
             <button type="button" class="btn btn-danger" style="padding:4px 9px; font-size:0.8rem; align-self:center;" onclick="deleteProjet('${p.id}')" title="Retirer ce projet du rapport">🗑️ Supprimer</button>
         </div>`;
     }
     c.innerHTML = html;
+    c.querySelectorAll('.rte-editor').forEach(initRteEditor);
 }
 
 function updatePrecoDisplayMode(mode) {
@@ -14494,8 +14524,8 @@ function financePdfContentHtml(pCol, aCol, secHidden, miniToggleHtml) {
         parts.push(section('fin_comparison', '5. Comparatif rénovation globale / par geste', content));
     }
 
-    if (fin.comment) parts.push(`<div class="pdf-avoid-break" style="margin-top:8px; font-size:8.4pt; font-style:italic; color:#575756; background:#F9F5F0; border-left:3.5px solid #DED6D9; padding:6px 10px;">💬 ${escapeHtml(fin.comment)}</div>`);
-    if (trameConfig.financeDisclaimer) parts.push(`<div class="pdf-avoid-break" style="margin-top:8px; font-size:7.6pt; color:#575756; font-style:italic;">${escapeHtml(trameConfig.financeDisclaimer)}</div>`);
+    if (fin.comment) parts.push(`<div class="pdf-avoid-break" style="margin-top:8px; font-size:8.4pt; font-style:italic; color:#575756; background:#F9F5F0; border-left:3.5px solid #DED6D9; padding:6px 10px;">💬 ${rtePdfHtml(fin.comment)}</div>`);
+    if (trameConfig.financeDisclaimer) parts.push(`<div class="pdf-avoid-break" style="margin-top:8px; font-size:7.6pt; color:#575756; font-style:italic;">${rtePdfHtml(trameConfig.financeDisclaimer)}</div>`);
     return parts.join('');
 }
 
@@ -17765,7 +17795,7 @@ function renderPDFPreview() {
                     ${(info.refNom || info.refPrenom) ? `<tr><td class="label" style="color:${pCol};">Personne référente :</td><td><strong>${escapeHtml([info.refPrenom, info.refNom].filter(Boolean).join(' '))}</strong>${(info.refLien ? ' (' + escapeHtml(info.refLien) + ')' : '')}${(info.refTelephone && String(info.refTelephone).trim() !== '') ? ' - ' + escapeHtml(info.refTelephone) : ''}${(info.refEmail && String(info.refEmail).trim() !== '') ? ' - ' + escapeHtml(info.refEmail) : ''}</td></tr>` : ''}
                     <tr><td class="label" style="color:${pCol};">Date du rendez-vous :</td><td>${formattedDate || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Type de mission :</td><td>${missionStr || '-'}</td></tr>
-                    <tr><td class="label" style="color:${pCol};">Motif de mission :</td><td style="white-space:pre-line;">${info.motifMission || '-'}</td></tr>
+                    <tr><td class="label" style="color:${pCol};">Motif de mission :</td><td>${rtePdfHtml(info.motifMission) || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Conseiller France Rénov' :</td><td><strong>${info.conseiller || '-'}</strong></td></tr>
                     <tr><td class="label" style="color:${pCol};">Caractéristiques Bâti :</td><td>Année : <strong>${info.annee || '-'}</strong> &nbsp;|&nbsp; Surface habitable : <strong>${info.surface ? info.surface + ' m²' : '-'}</strong></td></tr>
                 </table>
@@ -17980,7 +18010,7 @@ function renderPDFPreview() {
                     <div style="margin-top:6px; font-size:8.2pt; background:#F9F5F0; padding:6px 10px; border-left:4px solid #DED6D9; border-radius:4px;">
                         ${lk.loyerActuel > 0 ? `Loyer mensuel actuel : <strong>${fmtPdfE2(lk.loyerActuel)}</strong> — loyer max mensuel (Loc1 / Loc2 / Loc3) : <strong>${loyersMaxPdf}</strong>. ` : ''}
                         Plafonds indicatifs de la zone de référence : ajuster aux valeurs de l’annexe de l’arrêté annuel pour la commune. La convention signée avec l’ANAH fait foi.
-                        ${lk.commentaire ? `<div style="margin-top:4px; font-style:italic; color:#575756;">💬 ${lk.commentaire}</div>` : ''}
+                        ${lk.commentaire ? `<div style="margin-top:4px; font-style:italic; color:#575756;">💬 ${rtePdfHtml(lk.commentaire)}</div>` : ''}
                     </div>
                     ${lk.conventionnement === 'avec_travaux' ? `
                     <div class="pdf-subhead reco" style="color:${aCol}; margin-top:10px;">AIDES MOBILISABLES DANS LE CADRE D’UN CONVENTIONNEMENT ANAH AVEC TRAVAUX (propriétaire bailleur) :</div>
@@ -18107,7 +18137,7 @@ function renderPDFPreview() {
                     </ul>
                 </div>
                 `}
-                ${mpa.comment ? `<div class="pdf-avoid-break" style="margin-top:6px; font-size:8.4pt; font-style:italic; color:#575756;">💬 ${mpa.comment}</div>` : ''}
+                ${mpa.comment ? `<div class="pdf-avoid-break" style="margin-top:6px; font-size:8.4pt; font-style:italic; color:#575756;">💬 ${rtePdfHtml(mpa.comment)}</div>` : ''}
             </div>
         `;
     }
@@ -18806,7 +18836,7 @@ function syncFormFields() {
     if (pColor) pColor.value = trameConfig.primaryColor || '#430425';
     if (aColor) aColor.value = trameConfig.accentColor || '#F3723C';
     if (fText) fText.value = trameConfig.footerText || '';
-    if (fDisc) fDisc.value = trameConfig.financeDisclaimer || '';
+    if (fDisc) { if (fDisc.isContentEditable) { if (document.activeElement !== fDisc) fDisc.innerHTML = rteFromStored(trameConfig.financeDisclaimer || ''); } else fDisc.value = trameConfig.financeDisclaimer || ''; }
     if (!trameConfig.logo) { trameConfig.logo = DEFAULT_ADIL_LOGO; }
     syncGeneralInfoAdilLogo();
     if (trameConfig.logo) {
@@ -19239,7 +19269,7 @@ function toggleAnnexeInPdf(part) {
 
 function conseilsEditorHtml(part) {
     const escA = v => escapeHtml(String(v == null ? '' : v));
-    const bSt = b => { let st = ''; if (b.fs) st += 'font-size:' + b.fs + 'px;'; if (b.bold) st += 'font-weight:700;'; if (b.italic) st += 'font-style:italic;'; if (b.underline) st += 'text-decoration:underline;'; if (b.strike) st += 'text-decoration:line-through;'; return st; };
+    const bSt = b => { let st = ''; if (b.fs) st += 'font-size:' + b.fs + 'px;'; if (b.font) st += 'font-family:\'' + b.font + '\';'; if (b.hl) st += 'background-color:' + b.hl + ';'; if (b.color2) st += 'color:' + b.color2 + ';'; if (b.bold) st += 'font-weight:700;'; if (b.italic) st += 'font-style:italic;'; if (b.underline) st += 'text-decoration:underline;'; if (b.strike) st += 'text-decoration:line-through;'; return st; };
     const bAlign = b => b.align ? 'text-align:' + b.align + ';' : '';
     const all = part.entries.every(e => e.inc !== false);
     let som = `<div class="ax-sommaire"><h3 style="margin:0 0 8px; font-size:0.95rem;">Sommaire</h3>
@@ -19438,10 +19468,13 @@ function axToolbarHtml(hint, withRich) {
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="center" title="Centrer">↔</button>` +
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="right" title="Aligner à droite">➡</button>` +
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="justify" title="Justifier">≣</button></span>`;
+    const fontSel = `<select data-cmd="ax-font" title="Police du texte" style="height:28px; font-size:0.75rem; padding:0 2px; max-width:130px;"><option value="">Police…</option>${['Rethink Sans', 'Arial', 'Verdana', 'Tahoma', 'Georgia', 'Times New Roman', 'Courier New'].map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`;
     const rich = withRich
-        ? [['insertUnorderedList', '• Liste'], ['insertOrderedList', '1. Liste']].map(x => `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="${x[0]}">${x[1]}</button>`).join('') +
+        ? fontSel +
+          [['insertUnorderedList', '• Liste'], ['insertOrderedList', '1. Liste']].map(x => `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="${x[0]}">${x[1]}</button>`).join('') +
           `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="link">🔗 Lien</button>` +
-          `<input type="color" id="ax-col" value="#1f2937" title="Couleur du texte" style="height:28px; width:36px; padding:2px;">`
+          `<input type="color" id="ax-col" data-cmd="ax-col" value="#1f2937" title="Couleur du texte" style="height:28px; width:36px; padding:2px;">` +
+          `<input type="color" id="ax-hl" data-cmd="ax-hl" value="#ffff00" title="Surlignage" style="height:28px; width:36px; padding:2px;">`
         : '';
     const fieldSel = `<select data-cmd="ax-field" title="Insérer un champ des Informations générales (publipostage — résolu dans le PDF)" style="height:28px; font-size:0.75rem; max-width:230px;"><option value="">🏷️ Champ…</option>${annexeFieldsList().map(f => `<option value="${f[0]}">${f[1]} ({{${f[0]}}})</option>`).join('')}</select>`;
     return `<div class="ax-toolbar" style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px; align-items:center;">${fmtBtns}${fsSel}${alignBtns}${rich}${fieldSel}<span class="annexe-help-zone" style="display:none; font-size:0.78rem; color:#64748b; margin-left:auto;">${hint}</span></div>`;
@@ -19513,6 +19546,57 @@ function axApplyAlign(val) {
         const e = loc && part.entries[loc.i];
         const b = e && e.blocks && e.blocks[loc.b];
         if (b && b.t !== 'img') { b.align = val; saveAnnexes(); renderAnnexesTab(); renderPDFPreview(); }
+    }
+}
+function axApplyFont(val) {
+    const st = annexesState();
+    const part = st && st.parts[currentAnnexePart];
+    if (!part) return;
+    if (part.kind === 'page') {
+        const body = axCurPageLine();
+        if (!body) return;
+        body.focus();
+        try { document.execCommand('fontName', false, val); } catch (e) {}
+        axPersistPageDom(); renderPDFPreview();
+    } else {
+        const loc = axCurDocBlock();
+        const e = loc && part.entries[loc.i];
+        const b = e && e.blocks && e.blocks[loc.b];
+        if (b && b.t !== 'img') { b.font = val || ''; saveAnnexes(); renderAnnexesTab(); renderPDFPreview(); }
+    }
+}
+function axApplyHl(val) {
+    const st = annexesState();
+    const part = st && st.parts[currentAnnexePart];
+    if (!part) return;
+    if (part.kind === 'page') {
+        const body = axCurPageLine();
+        if (!body) return;
+        body.focus();
+        try { document.execCommand('hiliteColor', false, val); } catch (e) {}
+        axPersistPageDom(); renderPDFPreview();
+    } else {
+        const loc = axCurDocBlock();
+        const e = loc && part.entries[loc.i];
+        const b = e && e.blocks && e.blocks[loc.b];
+        if (b && b.t !== 'img') { b.hl = val || ''; saveAnnexes(); renderAnnexesTab(); renderPDFPreview(); }
+    }
+}
+function axApplyColor(val) {
+    const st = annexesState();
+    const part = st && st.parts[currentAnnexePart];
+    if (!part) return;
+    if (part.kind === 'page') {
+        const body = axCurPageLine();
+        if (!body) return;
+        body.focus();
+        try { document.execCommand('foreColor', false, val); } catch (e) {}
+        axPersistPageDom(); renderPDFPreview();
+    } else {
+        const loc = axCurDocBlock();
+        const e = loc && part.entries[loc.i];
+        const b = e && e.blocks && e.blocks[loc.b];
+        if (b && b.t !== 'img') { b.color2 = val || ''; saveAnnexes(); renderAnnexesTab(); renderPDFPreview(); }
     }
 }
 function axInsertField(key) {
@@ -19828,6 +19912,9 @@ function onAnnexeEditorChange(ev) {
     if (partC && partC.kind === 'poster' && t.dataset && t.dataset.sty) { applyPosterStyle(t, partC); return; }
     if (t.dataset && t.dataset.cmd === 'ax-field' && t.value) { const k = t.value; t.value = ''; axInsertField(k); return; }
     if (t.dataset && t.dataset.cmd === 'ax-fs' && t.value) { const v = t.value; t.value = ''; axApplyFs(v); return; }
+    if (t.dataset && t.dataset.cmd === 'ax-font' && t.value) { const v = t.value; t.value = ''; axApplyFont(v); return; }
+    if (t.dataset && t.dataset.cmd === 'ax-hl' && t.value) { axApplyHl(t.value); return; }
+    if (t.dataset && t.dataset.cmd === 'ax-col' && t.value) { axApplyColor(t.value); return; }
     const st = annexesState();
     if (!st) return;
     const part = st.parts[currentAnnexePart];
@@ -20393,7 +20480,7 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                     if (b.cols && b.cols >= 2) {
                         const cells = (Array.isArray(b.cells) && b.cells.length ? b.cells : [b.x || '']);
                         body += `<div class="pdf-avoid-break" style="display:flex; gap:6px; margin:3px 0;${b.align ? 'text-align:' + b.align + ';' : ''}${b.h ? 'height:' + b.h + 'px; min-height:' + b.h + 'px;' : ''}">` +
-                            cells.slice(0, b.cols).map(cx => `<div style="flex:1; min-width:0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}">${linkifyUrlText(escA(cx))}</div>`).join('') + '</div>';
+                            cells.slice(0, b.cols).map(cx => `<div style="flex:1; min-width:0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'};${b.font ? 'font-family:\'' + b.font + '\';' : ''}${b.hl ? 'background-color:' + b.hl + ';' : ''}${b.color2 ? 'color:' + b.color2 + ';' : ''}${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}">${linkifyUrlText(escA(cx))}</div>`).join('') + '</div>';
                         return;
                     }
                     if (b.t === 'img') {
@@ -20404,8 +20491,8 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                         return;
                     }
                     if (b.t === 'chip') body += `<div style="margin:3px 0;${b.align ? 'text-align:' + b.align + ';' : ''}"><span style="display:inline-block; padding:2px 9px; border-radius:10px; font-size:${b.fs ? b.fs + 'pt' : '7.6pt'}; font-weight:700; color:#fff; background:${b.color || '#4B5563'};">${linkifyUrlText(escA(b.x))}</span></div>`;
-                    else if (b.t === 'bullet' || b.t === 'subbullet') body += `<div style="margin:2px 0 2px 12px; font-size:${b.fs ? b.fs + 'pt' : '8.6pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}"><span style="color:${aCol}; font-weight:700;">•</span> ${linkifyUrlText(escA(b.x))}</div>`;
-                    else body += `<p style="margin:3px 0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}">${linkifyUrlText(escA(b.x))}</p>`;
+                    else if (b.t === 'bullet' || b.t === 'subbullet') body += `<div style="margin:2px 0 2px 12px; font-size:${b.fs ? b.fs + 'pt' : '8.6pt'}; text-align:${b.align || 'justify'};${b.font ? 'font-family:\'' + b.font + '\';' : ''}${b.hl ? 'background-color:' + b.hl + ';' : ''}${b.color2 ? 'color:' + b.color2 + ';' : ''}${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}"><span style="color:${aCol}; font-weight:700;">•</span> ${linkifyUrlText(escA(b.x))}</div>`;
+                    else body += `<p style="margin:3px 0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'}; text-align:${b.align || 'justify'};${b.font ? 'font-family:\'' + b.font + '\';' : ''}${b.hl ? 'background-color:' + b.hl + ';' : ''}${b.color2 ? 'color:' + b.color2 + ';' : ''}${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}">${linkifyUrlText(escA(b.x))}</p>`;
                 });
                 return body;
             };
@@ -21246,6 +21333,7 @@ window.addEventListener('DOMContentLoaded', () => {
     autoSelectEpciFromAddress(getFullAddress(), true);
     syncFormFields();
     updateDocumentTitle();
+    ['motifMission', 'finComment', 'locComment', 'mpaComment', 'pdfFinanceDisclaimer'].forEach(rteUpgradeTextarea);
     document.querySelectorAll('.rte-editor').forEach(initRteEditor);
     initFloatingPanels();
     initFillableTool();
