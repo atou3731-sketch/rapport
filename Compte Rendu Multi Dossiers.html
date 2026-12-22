@@ -2836,7 +2836,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('constats')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">📝 Chaque constat est rattaché à un <strong>type de poste</strong> et peut être rédigé en <strong>texte libre</strong> ou en <strong>mode structuré</strong>. En mode structuré, décrivez une paroi couche par couche (matériau, épaisseur, R et λ facultatifs) et/ou un système avec ses caractéristiques (type, énergie, puissance, émetteurs, réseau, régulation…). Un élément 3CL peut servir de source, puis être adapté. ⠿ glisser-déposer pour réordonner. Les anciens constats restent en texte libre et les sauvegardes précédentes sont conservées.</div>
+                <div class="bdd-help-banner">📝 Cette base contient <strong>cinq modèles de constats de parois courantes</strong> : pierre et parpaing non isolés, combles avec isolant tassé, rampant non isolé et plancher béton non isolé. Chaque modèle a son descriptif et sa composition modifiables avec des menus de matériaux. Vous pouvez aussi conserver du texte libre ou créer d’autres structures. Lors du remplacement initial, une copie de l’ancienne base est conservée dans le stockage local ; les sauvegardes JSON précédentes restent importables.</div>
                 <div id="bdd-constats-container"></div>
             </div>
         </div>
@@ -2853,7 +2853,7 @@
                         <button class="btn btn-danger" onclick="openResetBddSplitModal('precos')">🗑️ Réinitialiser</button>
                     </div>
                 </div>
-                <div class="bdd-help-banner">🛠️ Chaque préconisation accepte les mêmes <strong>texte libre</strong> et <strong>mode structuré</strong> que les constats : composition de paroi pour un geste d’isolation, caractéristiques détaillées pour un système, ou reprise d’un élément 3CL. La désignation, le complément libre, la <strong>quantité</strong> et le <strong>coût unitaire (€ TTC)</strong> restent indépendants de la structure. ⠿ glisser-déposer. Le texte structuré généré alimente le rapport et le chiffrage de l’onglet Rénovation.</div>
+                <div class="bdd-help-banner">🛠️ Cette base contient <strong>cinq modèles de préconisations de parois</strong> : isolation d’un mur en pierre par l’intérieur, d’un mur en parpaing par l’extérieur, isolation des combles, des rampants et d’un plancher bas. Le descriptif, la composition, la <strong>quantité</strong> et le <strong>coût unitaire</strong> sont indépendants et modifiables. Ces modèles peuvent être ajoutés directement dans le constructeur de parois de l’onglet Rénovation, puis adaptés au dossier.</div>
                 <div id="bdd-precos-container"></div>
             </div>
         </div>
@@ -5088,24 +5088,44 @@ function posteTypeFor(posteId) {
        Dans l’onglet Rénovation, les menus du poste en cours classent d’abord les constats /
        préconisations dont le type correspond au poste (ex. poste « Murs & Parois verticales » -> « Murs extérieurs »). */
 
+const ENABLE_LEGACY_BDD_SEED = false;
+const BDD_PAROI_STARTERS_MIGRATION_KEY = 'renov_bdd_paroi_starters_v1';
+
 function seedConstatsPrecosFromDb(src) {
-    src = src || db;
-    const constats = [], precos = [];
-    Object.keys(src).forEach(posteId => {
-        const poste = src[posteId];
-        if (!poste) return;
-        (poste.descriptions || []).forEach((d, i) => {
-            const pid = matchParoiIdForText(d);
-            const paroi = (DEFAULT_BIBLIO_3CL.parois || []).find(p => p.id === pid);
-            constats.push({ id: 'cst_' + posteId + '_' + i, posteId: posteId, paroiId: pid, designation: d, descriptif: '', typeParoi: posteTypeFor(posteId) || (paroi ? (paroi.typeParoi || '') : ''), usage: i + 1 });
-        });
-        (poste.precosHiver || []).forEach((p, i) => {
-            const pid = matchParoiIdForText(p);
-            const paroi = (DEFAULT_BIBLIO_3CL.parois || []).find(x => x.id === pid);
-            const c = (poste.precosCosts && poste.precosCosts[p]) || { unitCost: 0, defaultQty: 1 };
-            precos.push({ id: 'pre_' + posteId + '_' + i, posteId: posteId, paroiId: pid, designation: p, descriptif: '', typeParoi: posteTypeFor(posteId) || (paroi ? (paroi.typeParoi || '') : ''), quantite: c.defaultQty || 1, coutUnitaire: c.unitCost || 0, usage: i + 1 });
-        });
-    });
+    const build = (kind, id, posteId, typeParoi, designation, descriptif, couches, usage) => {
+        const item = {
+            id: kind + '_star_' + id,
+            posteId: posteId,
+            paroiId: '',
+            designation: designation,
+            descriptif: descriptif,
+            typeParoi: typeParoi,
+            mode: 'structure',
+            structureCat: 'parois',
+            couches: couches.map(c => ({ materiau: c[0], epaisseurCm: c[1], resistanceR: '', lambda: '' })),
+            caracteristiques: [],
+            usage: usage
+        };
+        if (kind === 'pre') {
+            item.quantite = 1;
+            item.coutUnitaire = 0;
+        }
+        return item;
+    };
+    const constats = [
+        build('cst', 1, 'murs', 'Murs extérieurs', 'Mur en pierre ancien non isolé', 'Mur porteur ancien sans isolation thermique.', [['Enduit chaux', 2], ['Pierre / Tuffeau', 60], ['BA13 / Plâtre', 1.3]], 1),
+        build('cst', 2, 'murs', 'Murs extérieurs', 'Mur en parpaing non isolé', 'Mur en parpaing creux avec finition intérieure en plâtre.', [['Enduit ciment', 2], ['Parpaing creux', 20], ['BA13 / Plâtre', 1.3]], 2),
+        build('cst', 3, 'toiture', 'Combles perdus', 'Combles avec isolant ancien tassé', 'Laine minérale ancienne en épaisseur réduite sur le plancher des combles.', [['Bois (résineux)', 2.5], ['Laine de verre', 10], ['BA13 / Plâtre', 1.3]], 3),
+        build('cst', 4, 'toiture', 'Rampants de toiture', 'Rampant de toiture non isolé', 'Sous-face de rampant sans isolant entre les chevrons.', [['Tuile', 2], ['Bois (résineux)', 6], ['BA13 / Plâtre', 1.3]], 4),
+        build('cst', 5, 'sol', 'Plancher bas', 'Plancher bas béton non isolé', 'Dalle béton sur terre-plein, sans isolation sous la chape.', [['Carrelage grès cérame', 1], ['Chape ciment', 5], ['Béton plein', 20]], 5)
+    ];
+    const precos = [
+        build('pre', 1, 'murs', 'Murs extérieurs', 'Mur en pierre isolé par l’intérieur', 'Doublage isolant biosourcé avec frein-vapeur et finition plâtre.', [['Enduit chaux', 2], ['Pierre / Tuffeau', 60], ['Laine de bois', 20], ['Pare-vapeur / frein-vapeur', 0], ['BA13 / Plâtre', 1.3]], 1),
+        build('pre', 2, 'murs', 'Murs extérieurs', 'Mur en parpaing isolé par l’extérieur', 'Isolation thermique par l’extérieur sous enduit.', [['Parpaing creux', 20], ['PSE (polystyrène expansé)', 14], ['Enduit ciment', 2], ['BA13 / Plâtre', 1.3]], 2),
+        build('pre', 3, 'toiture', 'Combles perdus', 'Combles isolés en ouate de cellulose', 'Isolation soufflée sur plancher de combles avec frein-vapeur côté chauffé.', [['BA13 / Plâtre', 1.3], ['Pare-vapeur / frein-vapeur', 0], ['Ouate de cellulose', 30], ['Bois (résineux)', 2.5]], 3),
+        build('pre', 4, 'toiture', 'Rampants de toiture', 'Rampants isolés en laine de bois', 'Isolation entre chevrons avec frein-vapeur continu et finition plâtre.', [['Tuile', 2], ['Bois (résineux)', 6], ['Laine de bois', 20], ['Pare-vapeur / frein-vapeur', 0], ['BA13 / Plâtre', 1.3]], 4),
+        build('pre', 5, 'sol', 'Plancher bas', 'Plancher bas isolé sous chape', 'Isolation en XPS sous chape flottante sur dalle béton.', [['Béton plein', 20], ['XPS (polystyrène extrudé)', 10], ['Chape ciment', 5], ['Carrelage grès cérame', 1]], 5)
+    ];
     return { constats: constats, precos: precos };
 }
 
@@ -5329,6 +5349,202 @@ function bddItemKey(item) {
     return base + (summary ? (base ? ' — ' : '') + summary : '');
 }
 
+function customParoisState(posteId) {
+    const state = currentReport.postes[posteId];
+    if (!state) return [];
+    if (!Array.isArray(state.parois)) state.parois = [];
+    state.parois.forEach((paroi, i) => {
+        if (!paroi || typeof paroi !== 'object') {
+            state.parois[i] = {};
+            paroi = state.parois[i];
+        }
+        if (!paroi.id) paroi.id = 'paroi_' + Date.now() + '_' + i;
+        if (typeof paroi.designation !== 'string') paroi.designation = '';
+        if (typeof paroi.descriptif !== 'string') paroi.descriptif = '';
+        if (typeof paroi.typeParoi !== 'string') paroi.typeParoi = '';
+        if (!Array.isArray(paroi.couches)) paroi.couches = [];
+        paroi.couches = paroi.couches.map(c => Object.assign({}, c, {
+            materiau: c && c.materiau ? String(c.materiau) : '',
+            epaisseurCm: bddOptionalNumber(c && c.epaisseurCm),
+            resistanceR: bddOptionalNumber(c && c.resistanceR),
+            lambda: bddOptionalNumber(c && c.lambda)
+        }));
+    });
+    return state.parois;
+}
+
+function customParoiSummary(paroi) {
+    return ((paroi && paroi.couches) || []).filter(c => c && (c.materiau || bddHasValue(c.epaisseurCm) || bddHasValue(c.resistanceR) || bddHasValue(c.lambda))).map(bddLayerSummary).join(' + ');
+}
+
+function customParoiHasContent(paroi) {
+    return !!(paroi && ((paroi.designation || '').trim() || (paroi.descriptif || '').trim() || customParoiSummary(paroi)));
+}
+
+function materiauSelectOptions(selected) {
+    const materials = (materiauxBdd || []).slice().sort((a, b) => (parseInt(a.usage, 10) || 9999) - (parseInt(b.usage, 10) || 9999));
+    let html = '<option value="">— Sélectionner un matériau —</option>';
+    if (selected && !materials.some(m => m.designation === selected)) html += `<option value="${escapeHtml(selected)}" selected>${escapeHtml(selected)}</option>`;
+    html += materials.map(m => `<option value="${escapeHtml(m.designation || '')}" ${m.designation === selected ? 'selected' : ''}>${escapeHtml(m.designation || '')}</option>`).join('');
+    return html;
+}
+
+function createCustomParoi(typeParoi, template) {
+    const source = template || {};
+    const sourceLayers = Array.isArray(source.couches) && source.couches.length ? source.couches : [{ materiau: '', epaisseurCm: '', resistanceR: '', lambda: '' }];
+    return {
+        id: 'paroi_' + Date.now() + '_' + Math.floor(Math.random() * 1e6),
+        designation: source.designation || '',
+        descriptif: source.descriptif || '',
+        typeParoi: source.typeParoi || typeParoi || '',
+        couches: sourceLayers.map(c => ({
+            materiau: c.materiau || '',
+            epaisseurCm: bddOptionalNumber(c.epaisseurCm),
+            resistanceR: bddOptionalNumber(c.resistanceR),
+            lambda: bddOptionalNumber(c.lambda)
+        }))
+    };
+}
+
+function customParoiCommit(posteId) {
+    saveLocalState();
+    renderPostesEditor();
+    renderPDFPreview();
+}
+
+function addCustomParoi(posteId) {
+    customParoisState(posteId).push(createCustomParoi(activeRenoType || posteTypeFor(posteId), null));
+    customParoiCommit(posteId);
+}
+
+function addCustomParoiFromTemplate(posteId) {
+    const select = document.getElementById(`custom_paroi_template_${posteId}`);
+    const value = select ? select.value : '';
+    if (!value) {
+        showToast('⚠️ Sélectionnez un modèle de paroi.');
+        return;
+    }
+    const separator = value.indexOf('|');
+    const kind = value.slice(0, separator);
+    const index = parseInt(value.slice(separator + 1), 10);
+    const template = (kind === 'constats' ? constatsBdd : precosBdd)[index];
+    if (!template || template.structureCat !== 'parois') return;
+    customParoisState(posteId).push(createCustomParoi(activeRenoType || template.typeParoi, template));
+    customParoiCommit(posteId);
+}
+
+function removeCustomParoi(posteId, index) {
+    const parois = customParoisState(posteId);
+    if (!parois[index]) return;
+    parois.splice(index, 1);
+    customParoiCommit(posteId);
+}
+
+function updateCustomParoiField(posteId, index, field, value) {
+    const paroi = customParoisState(posteId)[index];
+    if (!paroi || !['designation', 'descriptif'].includes(field)) return;
+    paroi[field] = value;
+    saveLocalState();
+    renderPDFPreview();
+}
+
+function addCustomParoiCouche(posteId, index) {
+    const paroi = customParoisState(posteId)[index];
+    if (!paroi) return;
+    paroi.couches.push({ materiau: '', epaisseurCm: '', resistanceR: '', lambda: '' });
+    customParoiCommit(posteId);
+}
+
+function updateCustomParoiCouche(posteId, index, layerIndex, field, value) {
+    const paroi = customParoisState(posteId)[index];
+    if (!paroi || !paroi.couches[layerIndex]) return;
+    paroi.couches[layerIndex][field] = ['epaisseurCm', 'resistanceR', 'lambda'].includes(field) ? bddOptionalNumber(value) : value;
+    customParoiCommit(posteId);
+}
+
+function removeCustomParoiCouche(posteId, index, layerIndex) {
+    const paroi = customParoisState(posteId)[index];
+    if (!paroi || !paroi.couches[layerIndex]) return;
+    paroi.couches.splice(layerIndex, 1);
+    customParoiCommit(posteId);
+}
+
+function moveCustomParoiCouche(posteId, index, layerIndex, direction) {
+    const paroi = customParoisState(posteId)[index];
+    if (!paroi) return;
+    const target = layerIndex + direction;
+    if (target < 0 || target >= paroi.couches.length) return;
+    const layer = paroi.couches.splice(layerIndex, 1)[0];
+    paroi.couches.splice(target, 0, layer);
+    customParoiCommit(posteId);
+}
+
+function renderCustomParoisEditor(posteId, typeParoi) {
+    if (structureCategoryForType(typeParoi) !== 'parois') return '';
+    const parois = customParoisState(posteId).map((paroi, index) => ({ paroi: paroi, index: index })).filter(x => !typeParoi || !x.paroi.typeParoi || x.paroi.typeParoi === typeParoi);
+    const templateGroup = (kind, arr, label) => {
+        const options = (arr || []).map((item, index) => ({ item: item, index: index })).filter(x => x.item.mode === 'structure' && x.item.structureCat === 'parois' && (!typeParoi || x.item.typeParoi === typeParoi)).map(x => `<option value="${kind}|${x.index}">${escapeHtml(x.item.designation || 'Paroi')}${customParoiSummary(x.item) ? ' — ' + escapeHtml(customParoiSummary(x.item)) : ''}</option>`);
+        return options.length ? `<optgroup label="${label}">${options.join('')}</optgroup>` : '';
+    };
+    const cards = parois.map(x => {
+        const paroi = x.paroi;
+        const index = x.index;
+        const summary = customParoiSummary(paroi);
+        const layers = paroi.couches.map((c, layerIndex) => `
+            <tr>
+                <td><select class="form-control bdd-material-input" onchange="updateCustomParoiCouche('${posteId}', ${index}, ${layerIndex}, 'materiau', this.value)">${materiauSelectOptions(c.materiau)}</select></td>
+                <td><input type="number" class="form-control" min="0" step="any" value="${escapeHtml(bddHasValue(c.epaisseurCm) ? String(c.epaisseurCm) : '')}" placeholder="Optionnel" onchange="updateCustomParoiCouche('${posteId}', ${index}, ${layerIndex}, 'epaisseurCm', this.value)"></td>
+                <td><input type="number" class="form-control" min="0" step="any" value="${escapeHtml(bddHasValue(c.resistanceR) ? String(c.resistanceR) : '')}" placeholder="Optionnel" onchange="updateCustomParoiCouche('${posteId}', ${index}, ${layerIndex}, 'resistanceR', this.value)"></td>
+                <td><input type="number" class="form-control" min="0" step="any" value="${escapeHtml(bddHasValue(c.lambda) ? String(c.lambda) : '')}" placeholder="Optionnel" onchange="updateCustomParoiCouche('${posteId}', ${index}, ${layerIndex}, 'lambda', this.value)"></td>
+                <td style="white-space:nowrap;"><button type="button" class="btn btn-secondary" style="padding:3px 6px;" onclick="moveCustomParoiCouche('${posteId}', ${index}, ${layerIndex}, -1)" title="Monter la couche">▲</button><button type="button" class="btn btn-secondary" style="padding:3px 6px;" onclick="moveCustomParoiCouche('${posteId}', ${index}, ${layerIndex}, 1)" title="Descendre la couche">▼</button><button type="button" class="btn btn-danger" style="padding:3px 7px;" onclick="removeCustomParoiCouche('${posteId}', ${index}, ${layerIndex})" title="Supprimer la couche">×</button></td>
+            </tr>`).join('');
+        return `
+            <div class="reno-selected-card" style="border-left-color:#16a085;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong style="color:var(--primary-color);">${escapeHtml(paroi.designation || 'Paroi ' + (index + 1))}</strong>
+                    <button type="button" class="btn btn-danger" style="padding:4px 8px;" onclick="removeCustomParoi('${posteId}', ${index})" title="Supprimer cette paroi">🗑️</button>
+                </div>
+                <div class="form-group" style="margin-top:8px;"><label>Repère de la paroi (facultatif)</label><input type="text" class="form-control" value="${escapeHtml(paroi.designation)}" placeholder="Ex. Mur nord, rampant séjour…" oninput="updateCustomParoiField('${posteId}', ${index}, 'designation', this.value)"></div>
+                <div class="form-group"><label>Descriptif (facultatif, indépendant de la composition)</label><textarea class="form-control" rows="2" placeholder="État observé, mise en œuvre prévue, remarques…" oninput="updateCustomParoiField('${posteId}', ${index}, 'descriptif', this.value)">${escapeHtml(paroi.descriptif)}</textarea></div>
+                <label style="display:block; margin-bottom:5px; font-weight:600; font-size:0.86rem; color:#444;">Composition de la paroi (facultative)</label>
+                <div style="overflow-x:auto;"><table class="bdd-structure-table">
+                    <thead><tr><th>Matériau</th><th>Épaisseur (cm)</th><th>R (m².K/W)</th><th>λ (W/m.K)</th><th>Actions</th></tr></thead>
+                    <tbody>${layers || '<tr><td colspan="5" style="color:#64748b; font-style:italic;">Aucune couche — le descriptif peut être utilisé seul.</td></tr>'}</tbody>
+                </table></div>
+                <div class="bdd-structure-actions"><button type="button" class="btn btn-secondary" onclick="addCustomParoiCouche('${posteId}', ${index})">+ Ajouter une couche</button></div>
+                <div class="bdd-structure-preview"><strong>Composition :</strong> ${escapeHtml(summary || '—')}</div>
+            </div>`;
+    }).join('');
+    return `
+        <div class="reno-frame reno-frame-constats" style="margin-bottom:16px;">
+            <div class="reno-frame-head"><span>🧱 Construction des parois</span><span class="reno-frame-count">${parois.length} paroi(s)</span></div>
+            <div class="reno-frame-body">
+                <div class="reno-dropdown-picker">
+                    <select id="custom_paroi_template_${posteId}">
+                        <option value="">— Choisir un modèle de paroi —</option>
+                        ${templateGroup('constats', constatsBdd, 'Modèles de constats')}
+                        ${templateGroup('precos', precosBdd, 'Modèles de préconisations')}
+                    </select>
+                    <button type="button" class="btn btn-primary" onclick="addCustomParoiFromTemplate('${posteId}')">+ Ajouter le modèle</button>
+                    <button type="button" class="btn btn-success" onclick="addCustomParoi('${posteId}')">+ Paroi vierge</button>
+                </div>
+                <div style="font-size:0.8rem; color:#64748b; margin-bottom:8px;">Chaque paroi possède son propre descriptif et sa propre composition. L’un ou l’autre peut rester vide. Les matériaux sont choisis dans la BDD Matériaux.</div>
+                ${cards || '<p style="font-size:0.84rem; color:#64748b; font-style:italic;">Aucune paroi construite pour ce type. Ajoutez un modèle ou créez une paroi vierge.</p>'}
+            </div>
+        </div>`;
+}
+
+function customParoiPdfHtml(paroi, index) {
+    if (!customParoiHasContent(paroi)) return '';
+    const summary = customParoiSummary(paroi);
+    return `
+        <div class="pdf-avoid-break" style="margin:4px 0; padding:5px 8px; background:#F9F5F0; border:1px solid #DED6D9; border-left:3px solid #16a085; border-radius:4px;">
+            <div style="font-weight:700; color:var(--pdf-navy);">${escapeHtml(paroi.designation || 'Paroi ' + (index + 1))}</div>
+            ${paroi.descriptif && paroi.descriptif.trim() ? `<div style="margin-top:2px;">${rtePdfHtml(paroi.descriptif)}</div>` : ''}
+            ${summary ? `<div style="margin-top:2px;"><strong>Composition :</strong> ${escapeHtml(summary)}</div>` : ''}
+        </div>`;
+}
+
 
 /* --- Enrichissement BDD7 / BDD6 / BDD1 / BDD2 : âge du bâti, types de construction, matériaux --- */
 (function enrichBddsByEra() {
@@ -5399,11 +5615,13 @@ function bddItemKey(item) {
     }
 
     const addCst = (posteId, typeParoi, designation) => {
+        if (!ENABLE_LEGACY_BDD_SEED) return;
         if (!Array.isArray(constatsBdd)) return;
         if (constatsBdd.some(c => c.designation === designation)) return;
         constatsBdd.push({ id: 'cst_era_' + constatsBdd.length + '_' + posteId, posteId: posteId, designation: designation, descriptif: '', typeParoi: typeParoi, usage: constatsBdd.length + 1 });
     };
     const addPre = (posteId, typeParoi, designation, cout) => {
+        if (!ENABLE_LEGACY_BDD_SEED) return;
         if (!Array.isArray(precosBdd)) return;
         if (precosBdd.some(c => c.designation === designation)) return;
         precosBdd.push({ id: 'pre_era_' + precosBdd.length + '_' + posteId, posteId: posteId, designation: designation, descriptif: '', typeParoi: typeParoi, quantite: 1, coutUnitaire: cout || 0, usage: precosBdd.length + 1 });
@@ -5514,11 +5732,13 @@ function bddItemKey(item) {
     }
 
     const addCst = (posteId, typeParoi, designation) => {
+        if (!ENABLE_LEGACY_BDD_SEED) return;
         if (!Array.isArray(constatsBdd)) return;
         if (constatsBdd.some(c => c.designation === designation)) return;
         constatsBdd.push({ id: 'cst_ch_' + constatsBdd.length + '_' + posteId, posteId: posteId, designation: designation, descriptif: '', typeParoi: typeParoi, usage: constatsBdd.length + 1 });
     };
     const addPre = (posteId, typeParoi, designation, cout) => {
+        if (!ENABLE_LEGACY_BDD_SEED) return;
         if (!Array.isArray(precosBdd)) return;
         if (precosBdd.some(c => c.designation === designation)) return;
         precosBdd.push({ id: 'pre_ch_' + precosBdd.length + '_' + posteId, posteId: posteId, designation: designation, descriptif: '', typeParoi: typeParoi, quantite: 1, coutUnitaire: cout || 0, usage: precosBdd.length + 1 });
@@ -5547,6 +5767,22 @@ function bddItemKey(item) {
     addPre('murs', 'Murs extérieurs', "Rénovation écologique d’un mur ancien : chaux-chanvre banché 15 cm ou doublage liège + enduit terre.", 130);
     addPre('toiture', 'Rampants de toiture', "Sarking biosourcé multicouche : pare-pluie + fibre de bois 2 x 12 cm croisées (R ≥ 6 m².K/W).", 160);
 })();
+
+function migrateBddSplitToParoiStarters() {
+    if (__store.getItem(BDD_PAROI_STARTERS_MIGRATION_KEY)) return;
+    try {
+        __store.setItem('renov_constats_bdd_before_paroi_starters', JSON.stringify(constatsBdd || []));
+        __store.setItem('renov_precos_bdd_before_paroi_starters', JSON.stringify(precosBdd || []));
+        __store.setItem(BDD_PAROI_STARTERS_MIGRATION_KEY, '1');
+    } catch (e) {
+        return;
+    }
+    const seed = seedConstatsPrecosFromDb();
+    constatsBdd = seed.constats;
+    precosBdd = seed.precos;
+    ensureBddSplitUsage();
+}
+migrateBddSplitToParoiStarters();
 
 function rebuildDbFromBdds() {
     const nd = {};
@@ -6108,8 +6344,9 @@ function initReportStructure() {
         });
 
         if (!currentReport.postes[posteId]) {
-            currentReport.postes[posteId] = { selectedDescs: [], customDesc: "", selectedPrecos: {}, customPreco: "", photos: [], photosLegendes: [] };
+            currentReport.postes[posteId] = { selectedDescs: [], customDesc: "", selectedPrecos: {}, customPreco: "", photos: [], photosLegendes: [], parois: [] };
         } else {
+            if (!Array.isArray(currentReport.postes[posteId].parois)) currentReport.postes[posteId].parois = [];
             if (typeof currentReport.postes[posteId].customPreco === 'undefined') {
                 currentReport.postes[posteId].customPreco = "";
             }
@@ -7729,19 +7966,25 @@ function buildReportingText() {
     const postes = (currentReport.postes) || {};
     const hasPostes = Object.keys(postes).some(pid => {
         const st = postes[pid] || {};
-        return (st.selectedDescs || []).length || Object.keys(st.selectedPrecos || {}).length || (st.customDesc || '').trim() || (st.customPreco || '').trim();
+        return (st.selectedDescs || []).length || Object.keys(st.selectedPrecos || {}).length || (st.parois || []).some(customParoiHasContent) || (st.customDesc || '').trim() || (st.customPreco || '').trim();
     });
     if (hasPostes) {
         L.push('');
-        L.push('CONSTATS & PRÉCONISATIONS :');
+        L.push('CONSTATS, PAROIS & PRÉCONISATIONS :');
         Object.keys(postes).forEach(pid => {
             const st = postes[pid] || {};
             const descs = st.selectedDescs || [];
             const precos = Object.keys(st.selectedPrecos || {});
-            if (!descs.length && !precos.length && !(st.customDesc || '').trim() && !(st.customPreco || '').trim()) return;
+            const parois = (st.parois || []).filter(customParoiHasContent);
+            if (!descs.length && !precos.length && !parois.length && !(st.customDesc || '').trim() && !(st.customPreco || '').trim()) return;
             L.push('• Poste ' + (posteTypeFor(pid) || pid) + ' :');
             descs.forEach(d => L.push('  - Constat : ' + htmlToPlain(d)));
             if ((st.customDesc || '').trim()) L.push('  - Constat : ' + htmlToPlain(st.customDesc));
+            parois.forEach(p => {
+                L.push('  - Paroi : ' + (p.designation || 'Sans repère'));
+                if ((p.descriptif || '').trim()) L.push('    Descriptif : ' + htmlToPlain(p.descriptif));
+                if (customParoiSummary(p)) L.push('    Composition : ' + customParoiSummary(p));
+            });
             precos.forEach(p => L.push('  - Préconisation : ' + htmlToPlain(p)));
             if ((st.customPreco || '').trim()) L.push('  - Préconisation : ' + htmlToPlain(st.customPreco));
         });
@@ -10015,8 +10258,10 @@ function renderPostesEditor() {
         const st = currentReport.postes[pId];
         const nbDesc = (st && st.selectedDescs) ? st.selectedDescs.length : 0;
         const nbPreco = (st && st.selectedPrecos) ? Object.keys(st.selectedPrecos).length : 0;
-        const hasNote = st && ((st.customDesc && st.customDesc.trim()) || (st.customPreco && st.customPreco.trim()) || (postePhotosCount(st) > 0));
-        posteBadge[pId] = (nbDesc > 0 || nbPreco > 0 || hasNote) ? ` ✓ (${nbDesc} constat${nbDesc > 1 ? 's' : ''}, ${nbPreco} préco${nbPreco > 1 ? 's' : ''})` : '';
+        const nbParois = (st && Array.isArray(st.parois)) ? st.parois.length : 0;
+        const hasNote = st && ((st.customDesc && st.customDesc.trim()) || (st.customPreco && st.customPreco.trim()) || (postePhotosCount(st) > 0) || nbParois > 0);
+        const paroiBadge = nbParois > 0 ? `, ${nbParois} paroi${nbParois > 1 ? 's' : ''}` : '';
+        posteBadge[pId] = (nbDesc > 0 || nbPreco > 0 || hasNote) ? ` ✓ (${nbDesc} constat${nbDesc > 1 ? 's' : ''}, ${nbPreco} préco${nbPreco > 1 ? 's' : ''}${paroiBadge})` : '';
     });
     selectorBar.innerHTML = `
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -10135,6 +10380,8 @@ function renderPostesEditor() {
                 `).join('')}
             </div>
         </div>
+
+        ${renderCustomParoisEditor(posteId, activeRenoType)}
 
         <!-- BLOC 1 : CONSTATS & ÉTAT EXISTANT -->
         <div class="reno-frame reno-frame-constats">
@@ -13377,10 +13624,9 @@ function bddSplitArr(kind) {
 
 function renderBddStructureEditor(kind, item, idx) {
     const cat = item.structureCat || structureCategoryForType(item.typeParoi);
-    const materialListId = `bdd-materiaux-${kind}-${idx}`;
     const layers = (item.couches || []).map((c, ci) => `
         <tr>
-            <td><input type="text" class="form-control bdd-material-input" list="${materialListId}" value="${escapeHtml(String(c.materiau || ''))}" placeholder="Ex. mur en pierre" onchange="updateBddSplitCouche('${kind}', ${idx}, ${ci}, 'materiau', this.value)"></td>
+            <td><select class="form-control bdd-material-input" onchange="updateBddSplitCouche('${kind}', ${idx}, ${ci}, 'materiau', this.value)">${materiauSelectOptions(c.materiau)}</select></td>
             <td><input type="number" class="form-control" min="0" step="any" value="${escapeHtml(bddHasValue(c.epaisseurCm) ? String(c.epaisseurCm) : '')}" placeholder="Optionnel" onchange="updateBddSplitCouche('${kind}', ${idx}, ${ci}, 'epaisseurCm', this.value)"></td>
             <td><input type="number" class="form-control" min="0" step="any" value="${escapeHtml(bddHasValue(c.resistanceR) ? String(c.resistanceR) : '')}" placeholder="Optionnel" onchange="updateBddSplitCouche('${kind}', ${idx}, ${ci}, 'resistanceR', this.value)"></td>
             <td><input type="number" class="form-control" min="0" step="any" value="${escapeHtml(bddHasValue(c.lambda) ? String(c.lambda) : '')}" placeholder="Optionnel" onchange="updateBddSplitCouche('${kind}', ${idx}, ${ci}, 'lambda', this.value)"></td>
@@ -13411,7 +13657,6 @@ function renderBddStructureEditor(kind, item, idx) {
                     <thead><tr><th>Matériau / couche</th><th>Épaisseur (cm)</th><th>R (m².K/W)</th><th>λ (W/m.K)</th><th>Actions</th></tr></thead>
                     <tbody>${layers || '<tr><td colspan="5" style="color:#64748b; font-style:italic;">Aucune couche.</td></tr>'}</tbody>
                 </table></div>
-                <datalist id="${materialListId}">${(materiauxBdd || []).map(m => `<option value="${escapeHtml(m.designation || '')}"></option>`).join('')}</datalist>
                 <div class="bdd-structure-actions"><button type="button" class="btn btn-secondary" onclick="addBddSplitCouche('${kind}', ${idx})">+ Ajouter une couche</button></div>` : ''}
             <strong style="font-size:0.82rem; color:var(--primary-color);">Caractéristiques${cat === 'systemes' ? ' du système' : ''}</strong>
             <div style="overflow-x:auto;"><table class="bdd-structure-table">
@@ -19144,19 +19389,21 @@ function renderPDFPreview() {
             const descsAll = state.selectedDescs || [];
             // Toutes les préconisations sélectionnées figurent dans le rapport, même si elles sont exclues ("non prises en compte") de l'étude financière
             const precoKeysAll = state.selectedPrecos ? Object.keys(state.selectedPrecos) : [];
+            const paroisAll = customParoisState(posteId).filter(customParoiHasContent);
             const hasPhotos = postePhotosCount(state) > 0;
             const hasCustomDesc = !!(state.customDesc && state.customDesc.trim() !== '');
             const hasCustomPreco = !!(state.customPreco && state.customPreco.trim() !== '');
-            if (!descsAll.length && !precoKeysAll.length && !hasPhotos && !hasCustomDesc && !hasCustomPreco) return;
+            if (!descsAll.length && !precoKeysAll.length && !paroisAll.length && !hasPhotos && !hasCustomDesc && !hasCustomPreco) return;
 
             // Un bloc du rapport par type BDD8 du poste : le titre du bloc est l'intitulé du type
             // (ex. « Combles perdus », « Rampants de toiture ») — jamais une liste de types
             const posteTypes = typesPosteList().filter(t => t.posteId === posteId);
             const fallbackType = posteTypes.length ? posteTypes[0].type : '';
             const byType = new Map();
-            const grp = tp => { if (!byType.has(tp)) byType.set(tp, { descs: [], precos: [], general: false }); return byType.get(tp); };
+            const grp = tp => { if (!byType.has(tp)) byType.set(tp, { descs: [], precos: [], parois: [], general: false }); return byType.get(tp); };
             descsAll.forEach(d => grp(selDescType(posteId, d) || '').descs.push(d));
             precoKeysAll.forEach(p => grp(selPrecoType(posteId, p) || '').precos.push(p));
+            paroisAll.forEach(p => grp(p.typeParoi || fallbackType).parois.push(p));
             if (hasCustomDesc || hasCustomPreco) grp('').general = true;
             posteTypes.forEach(t => { if (postePhotosState(posteId, t.id).photos.length) grp(t.type).general = true; });
 
@@ -19187,6 +19434,7 @@ function renderPDFPreview() {
                             <div class="pdf-poste-title" style="color:${pCol}"><span class="pdf-poste-dot"></span>${escapeHtml(blockTitle)}</div>
                             ${photosRowsHtml}
                         </div>
+                        ${g.parois.length ? `<div class="pdf-subhead">Parois &amp; compositions :</div>${g.parois.map(customParoiPdfHtml).join('')}` : ''}
                         ${hasDescs ? `<div class="pdf-subhead">Constat &amp; État Existant :</div><ul>${g.descs.map(d => `<li>${rtePdfHtml(d)}</li>`).join('')}${g.general && hasCustomDesc ? `<li><em>${rtePdfHtml(state.customDesc)}</em></li>` : ''}</ul>` : ''}
                         ${hasPrecos ? `<div class="pdf-subhead reco" style="color:${aCol};">${(info.precoDisplayMode || 'fourchette') === 'none' ? 'Préconisations :' : 'Préconisations &amp; Estimation budgétaire (± 10 %)' + ((info.precoDisplayMode || 'fourchette') === 'prix_m2' ? ' — au m²' : '') + ' :'}</div>
                             ${g.precos.length > 0 ? `<div style="display:flex; flex-direction:column; gap:5px; margin-top:4px;">${g.precos.map(p => {
