@@ -14231,7 +14231,7 @@ function aidesSelectionAsText() {
     const st = getAidesFinState();
     const meta = ANAH_PROFILES_META[aidesCatKey()];
     const info = currentReport.info || {};
-    const who = [info.prenom, info.nom].filter(Boolean).join(' ');
+    const who = [info.prenom, info.nom].filter(Boolean).join('\u00A0');
     const head = 'AIDES FINANCIÈRES' + (who ? ' — ' + who : '') + ' — profil : ' + meta.label + '\n' + '='.repeat(60) + '\n\n';
     const classe = ANAH_PROFILES_META[aidesCatKey()].label;
     return head + aidesSelectedBlocks().map(b => '== ' + b.title + ' ==\n' + aidesBlockEffectiveText(b).replace(/\{\{CLASSE\}\}/g, classe) + '\n').join('\n');
@@ -17625,7 +17625,7 @@ function renderPDFPreview() {
                 <div class="pdf-header-logo"><img class="pdf-title-adil-logo" src="${escapeHtml(trameConfig.logo || DEFAULT_ADIL_LOGO)}" alt="Logo ADIL 37 — France Rénov' Touraine"></div>
                 <div class="pdf-title-block">
                     <div class="pdf-kicker-badge" style="background:${aCol};">Espace Conseil France Rénov' • ADIL 37</div>
-                    <h2 style="color:${pCol}">Compte rendu du rendez-vous du ${formattedDate || '....'}${(info.prenom || info.nom) ? ' — ' + [info.prenom, info.nom].filter(Boolean).join(' ') : ''}</h2>
+                    <h2 style="color:${pCol}">Compte rendu du rendez-vous du ${formattedDate || '....'}${(info.prenom || info.nom) ? ' — <span style="white-space:nowrap;">' + escapeHtml([info.prenom, info.nom].filter(Boolean).join('\u00A0')) + '</span>' : ''}</h2>
                 </div>
             </div>
 
@@ -17638,12 +17638,12 @@ function renderPDFPreview() {
                     <span style="font-size:7.5pt; font-weight:600; opacity:0.9;">Synthèse du dossier</span>
                 </div>
                 <table class="pdf-info-table">
-                    <tr><td class="label" style="color:${pCol};">Prénom et nom :</td><td><strong>${escapeHtml([info.prenom, info.nom].filter(Boolean).join(' ') || '-')}</strong></td></tr>
+                    <tr><td class="label" style="color:${pCol};">Prénom et nom :</td><td><strong style="white-space:nowrap;">${escapeHtml([info.prenom, info.nom].filter(Boolean).join('\u00A0') || '-')}</strong></td></tr>
                     <tr><td class="label" style="color:${pCol};">Téléphone :</td><td>${info.telephone || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Email :</td><td>${info.email || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Adresse des particuliers :</td><td>${escapeHtml([info.adresse, info.codePostal, info.ville].filter(x => x && String(x).trim() !== '').join(', ') || '-')}</td></tr>
                     ${info.adresseTravaux ? `<tr><td class="label" style="color:${pCol};">Adresse du bien / des travaux :</td><td>${escapeHtml([info.adresseTravaux, info.codePostalTravaux, info.villeTravaux].filter(x => x && String(x).trim() !== '').join(', '))}</td></tr>` : ''}
-                    ${(info.nom2 || info.prenom2) ? `<tr><td class="label" style="color:${pCol};">2e personne (même adresse) :</td><td><strong>${escapeHtml([info.prenom2, info.nom2].filter(Boolean).join(' '))}</strong>${[info.telephone2, info.email2].filter(x => x && String(x).trim() !== '').map(escapeHtml).join(' — ') || ''}</td></tr>` : ''}
+                    ${(info.nom2 || info.prenom2) ? `<tr><td class="label" style="color:${pCol};">2e personne (même adresse) :</td><td><strong style="white-space:nowrap;">${escapeHtml([info.prenom2, info.nom2].filter(Boolean).join('\u00A0'))}</strong>${[info.telephone2, info.email2].filter(x => x && String(x).trim() !== '').map(escapeHtml).join(' — ') || ''}</td></tr>` : ''}
                     ${(info.refNom || info.refPrenom) ? `<tr><td class="label" style="color:${pCol};">Personne référente :</td><td><strong>${escapeHtml([info.refPrenom, info.refNom].filter(Boolean).join(' '))}</strong>${(info.refLien ? ' (' + escapeHtml(info.refLien) + ')' : '')}${(info.refTelephone && String(info.refTelephone).trim() !== '') ? ' - ' + escapeHtml(info.refTelephone) : ''}${(info.refEmail && String(info.refEmail).trim() !== '') ? ' - ' + escapeHtml(info.refEmail) : ''}</td></tr>` : ''}
                     <tr><td class="label" style="color:${pCol};">Date du rendez-vous :</td><td>${formattedDate || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Type de mission :</td><td>${missionStr || '-'}</td></tr>
