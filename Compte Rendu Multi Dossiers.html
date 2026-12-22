@@ -206,6 +206,10 @@
         .dossier-tab.active { background: #ffffff; color: var(--primary-color); border-color: #fff; }
         .dossier-tab .dossier-statut { font-size: 0.75rem; }
         .dossiers-archive-badge { background: rgba(0,0,0,0.28); color: #fff; border-radius: 10px; padding: 0 6px; font-size: 0.72rem; font-weight: 700; margin-left: 2px; }
+        .dossier-tab-group { display: inline-flex; align-items: stretch; }
+        .dossier-tab-group .dossier-tab { border-radius: 16px 0 0 16px; }
+        .dossier-del { border: 1px solid rgba(255,255,255,0.45); border-left: none; background: rgba(255,255,255,0.20); color: #fff; border-radius: 0 16px 16px 0; padding: 0 7px; cursor: pointer; font-size: 0.72rem; line-height: 1; }
+        .dossier-del:hover { background: #D73F2F; }
         .header-pdf-options-bar .section-toggle-label {
             background: rgba(255, 255, 255, 0.12);
             border-color: rgba(255, 255, 255, 0.3);
@@ -8962,7 +8966,7 @@ function renderDossiersBar() {
     c.innerHTML = ouverts.map(d => {
         const nom = d.nom || 'Dossier';
         const mod = String(d.updatedAt || '').slice(0, 10);
-        return `<button type="button" class="dossier-tab${d.id === actif ? ' active' : ''}" onclick="switchDossier('${d.id}')" title="${escapeHtml(nom)}${mod ? ' — modifié le ' + mod : ''}">${escapeHtml(nom)} <span class="dossier-statut">🟢</span></button>`;
+        return `<span class="dossier-tab-group"><button type="button" class="dossier-tab${d.id === actif ? ' active' : ''}" onclick="switchDossier('${d.id}')" title="${escapeHtml(nom)}${mod ? ' — modifié le ' + mod : ''}">${escapeHtml(nom)} <span class="dossier-statut">🟢</span></button><button type="button" class="dossier-del" onclick="event.stopPropagation(); deleteDossier('${d.id}')" title="Supprimer définitivement le dossier « ${escapeHtml(nom)} »">🗑️</button></span>`;
     }).join('');
 }
 function refreshAfterDossierSwitch() {
@@ -9070,8 +9074,8 @@ async function deleteDossier(id) {
     const rest = list.filter(d => d.id !== id);
     saveDossiersIndex(rest);
     if (getDossierActifId() === id) {
-        if (rest.length) { await switchDossier(rest[0].id); renderDossiersManagerList(); renderArchiveList(); return; }
         setDossierActifId(null);
+        if (rest.length) { await switchDossier(rest[0].id); renderDossiersManagerList(); renderArchiveList(); return; }
     }
     renderDossiersBar();
     renderDossiersManagerList();
@@ -9217,6 +9221,7 @@ function renderDossiersManagerList() {
             ${d.id === actif ? '<strong style="color:var(--accent-color); font-size:0.78rem;">ACTIF</strong>' : `<button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="switchDossier('${d.id}'); closeModal();">Ouvrir</button>`}
             <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','cloture')">🏁 Clôturer</button>
             <button type="button" class="btn btn-info" style="padding:3px 8px; font-size:0.75rem;" onclick="exportDossierJSON('${d.id}')">📥 .json</button>
+            <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')" title="Supprimer définitivement ce dossier (en cours)">🗑️</button>
             <small style="color:#888; width:100%;">📁 chemin : ${escapeHtml(d.pathPerso || 'motif auto « EPCI NOM VILLE CONSEILLER »')}</small>
             <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editDossierPath('${d.id}')" title="Modifier le chemin mémorisé pour ce dossier">✏️ chemin</button>
         </div>`;
