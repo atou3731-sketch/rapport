@@ -293,6 +293,7 @@
         .rte-editor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
         .rte-editor ul, .rte-editor ol { margin: 4px 0; padding-left: 22px; }
         .rte-editor p { margin: 4px 0; }
+        .rte-editor a { color: var(--accent-color); text-decoration: underline; word-break: break-all; }
 
         .checkbox-group { display: flex; gap: 20px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
         .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: normal; }
@@ -1335,6 +1336,7 @@
         #pdf-render-area .aides-pdf-body .aide-subhead { color:var(--pdf-navy, #430425); font-size:8.6pt; margin:6px 0 3px 0; }
         #pdf-render-area .aides-pdf-body .aide-bullets { margin:3px 0 5px 14px; }
         #pdf-render-area .aides-pdf-body a, #pdf-render-area .aide-links a { color:var(--pdf-blue, #F3723C); }
+        #pdf-render-area a { color: var(--pdf-blue, #F3723C); text-decoration: underline; word-break: break-all; }
         #pdf-render-area .aide-links { margin-top:5px; font-size:7.8pt; }
 
         .finance-part-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
@@ -7987,13 +7989,16 @@ function rteOnInput(el) {
 /* Copier/coller : on garde la mise en forme (gras, listes, couleurs…) mais la police et la taille collées sont supprimées (style du rapport) */
 function rteStripFontAndSize(html) {
     const noFontDecl = st => st.split(';').filter(p => !/^\s*(?:mso-[a-z-]*font[a-z-]*|font-family|font-size)\s*:/i.test(p)).join(';');
-    return rteSanitize(html)
+    let out = rteSanitize(html)
         .replace(/<font[^>]*>/gi, '<span>')
         .replace(/<\/font\s*>/gi, '</span>')
         .replace(/\sface\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
         .replace(/\ssize\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
         .replace(/style\s*=\s*"([^"]*)"/gi, (m, st) => 'style="' + noFontDecl(st) + '"')
         .replace(/style\s*=\s*'([^']*)'/gi, (m, st) => "style='" + noFontDecl(st) + "'");
+    /* les liens collés adoptent le style du rapport (couleur d'accent) sauf personnalisation ultérieure */
+    out = out.replace(/<a\b[^>]*>/gi, tag => tag.replace(/style\s*=\s*"([^"]*)"/i, (m, st) => 'style="' + st.split(';').filter(p => !/^\s*color\s*:/i.test(p)).join(';') + '"'));
+    return out;
 }
 function rteOnPaste(e) {
     const t = e.target;
@@ -8047,6 +8052,32 @@ function rteCopyLinkFromSelection() {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fb);
     else fb();
 }
+/* Crée/modifie un lien : URL + couleur personnalisable (vide = orange du rapport, comme les aides financières) */
+function rteCreateLink(editor) {
+    const url = prompt('Adresse du lien :', 'https://');
+    if (!url) return;
+    rteExec(editor, 'createLink', url);
+    const col = (prompt('Couleur du lien (laisser vide = orange du rapport) :', '') || '').trim();
+    const sel = window.getSelection();
+    let a = null;
+    if (sel && sel.rangeCount) {
+        let n = sel.anchorNode;
+        n = n && (n.nodeType === 1 ? n : n.parentNode);
+        a = n && n.closest ? n.closest('a') : null;
+        if (!a) {
+            const c = sel.getRangeAt(0).commonAncestorContainer;
+            const c2 = c && (c.nodeType === 1 ? c : c.parentNode);
+            a = c2 && c2.closest ? c2.closest('a') : null;
+        }
+    }
+    if (a) {
+        a.style.textDecoration = 'underline';
+        a.style.color = col || '';
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener');
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+}
 function initRteEditor(editor) {
     if (!editor || editor.__rteInit) return;
     editor.__rteInit = true;
@@ -8085,10 +8116,7 @@ function initRteEditor(editor) {
         mkBtn('•&nbsp;', 'Liste à puces', 'insertUnorderedList'),
         mkBtn('1.&nbsp;', 'Liste numérotée', 'insertOrderedList'),
         sep(),
-        mkCustom('🔗 Lien', 'Créer / modifier un lien hypertexte', () => {
-            const url = prompt('Adresse du lien :', 'https://');
-            if (url) rteExec(editor, 'createLink', url);
-        }),
+        mkCustom('🔗 Lien', 'Créer / modifier un lien hypertexte (couleur personnalisable)', () => rteCreateLink(editor)),
         mkCustom('📋 Lien', 'Copier l’adresse du lien sélectionné', rteCopyLinkFromSelection),
         sep(),
         mkBtn('⯇', 'Aligner à gauche', 'justifyLeft'),
@@ -20030,8 +20058,7 @@ function onAnnexeEditorClick(ev) {
         const c = cmdBtn.dataset.cmd;
         if (c === 'ax-copylink') { rteCopyLinkFromSelection(); return; }
         if (c === 'link') {
-            const url = prompt('Adresse du lien :', 'https://');
-            if (url) document.execCommand('createLink', false, url);
+            rteCreateLink(document.activeElement && document.activeElement.closest('.ax-line-body') ? document.activeElement.closest('.ax-line-body') : document.activeElement);
         } else {
             document.execCommand(c, false, null);
         }
