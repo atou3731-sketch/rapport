@@ -8929,6 +8929,28 @@ function downloadJSONFile(obj, filename) {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
+// Sauvegarde via la boîte de dialogue native « Enregistrer sous » : le nom est pré-rempli
+// (suggestedName) et l'utilisateur valide le dossier/chemin. Repli sur le téléchargement
+// classique si l'API File System Access est indisponible. Retourne false si annulé.
+async function saveJSONFile(obj, suggestedName) {
+    const jsonStr = JSON.stringify(obj, null, 2);
+    if (typeof window.showSaveFilePicker === 'function') {
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: suggestedName,
+                types: [{ description: 'Fichier JSON', accept: { 'application/json': ['.json'] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(jsonStr);
+            await writable.close();
+            return true;
+        } catch (e) {
+            if (e && e.name === 'AbortError') return false;
+        }
+    }
+    downloadJSONFile(obj, suggestedName);
+    return true;
+}
 async function exportDossierJSON(id) {
     const list = loadDossiersIndex();
     const e = list.find(d => d.id === id);
@@ -8936,8 +8958,9 @@ async function exportDossierJSON(id) {
     const rec = await idbGetDossier(id);
     if (!rec || !rec.data) { showToast('❌ Données du dossier introuvables'); return; }
     const payload = { formatVersion: 2, exportedAt: new Date().toISOString(), currentReport: sanitizeFinanceSensitiveData(JSON.parse(JSON.stringify(rec.data))), ...snapshotReferentiels() };
-    downloadJSONFile(payload, 'Dossier_' + String(e.nom || 'sans_nom').replace(/\s+/g, '_') + '.json');
-    showToast('✅ Dossier « ' + e.nom + ' » exporté');
+    const filename = 'Dossier_' + String(e.nom || 'sans_nom').replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
+    const ok = await saveJSONFile(payload, filename);
+    showToast(ok ? '✅ Dossier « ' + e.nom + ' » exporté' : 'Export annulé');
 }
 async function exportAllDossiersJSON() {
     const list = loadDossiersIndex();
@@ -8946,8 +8969,8 @@ async function exportAllDossiersJSON() {
     recs.forEach(r => { byId[r.id] = r.data; });
     const dossiers = list.map(d => ({ id: d.id, nom: d.nom, statut: d.statut, createdAt: d.createdAt, updatedAt: d.updatedAt, data: byId[d.id] || null }));
     const payload = { formatVersion: 3, type: 'dossiers_multi', exportedAt: new Date().toISOString(), dossiers: dossiers, referentiels: snapshotReferentiels() };
-    downloadJSONFile(payload, 'Tous_les_dossiers_' + new Date().toISOString().slice(0, 10) + '.json');
-    showToast('✅ ' + dossiers.length + ' dossier(s) exporté(s)');
+    const ok = await saveJSONFile(payload, 'Tous_les_dossiers_' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast(ok ? '✅ ' + dossiers.length + ' dossier(s) exporté(s)' : 'Export annulé');
 }
 function importDossiersJSON(event) {
     const file = event.target.files[0];
@@ -9063,8 +9086,8 @@ async function exportArchiveJSON() {
     const byId = {};
     recs.forEach(r => { byId[r.id] = r.data; });
     const dossiers = list.map(d => ({ id: d.id, nom: d.nom, statut: d.statut, createdAt: d.createdAt, updatedAt: d.updatedAt, data: byId[d.id] || null }));
-    downloadJSONFile({ formatVersion: 3, type: 'archive', exportedAt: new Date().toISOString(), dossiers: dossiers }, 'Archive_dossiers_' + new Date().toISOString().slice(0, 10) + '.json');
-    showToast('✅ Archive sauvegardée (' + dossiers.length + ' dossier(s) clôturé(s))');
+    const ok = await saveJSONFile({ formatVersion: 3, type: 'archive', exportedAt: new Date().toISOString(), dossiers: dossiers }, 'Archive_dossiers_' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast(ok ? '✅ Archive sauvegardée (' + dossiers.length + ' dossier(s) clôturé(s))' : 'Export annulé');
 }
 function renderProjetsManager() {
     renderHeaderProjets();
@@ -9311,7 +9334,7 @@ function restoreReferentiels(data) {
     if (data.fillableTemplate) { try { __store.setItem('renov_fillable_v1', data.fillableTemplate); } catch (e) {} }
 }
 
-function exportProjectJSON() {
+async function exportProjectJSON() {
     purgeLegacyDevisData();
     const dataToExport = {
         formatVersion: 2,
@@ -9319,18 +9342,10 @@ function exportProjectJSON() {
         currentReport: sanitizeFinanceSensitiveData(JSON.parse(JSON.stringify(currentReport))),
         ...snapshotReferentiels()
     };
-    const jsonStr = JSON.stringify(dataToExport, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
     const clientName = currentReport.info.nom ? `${currentReport.info.nom}_${currentReport.info.prenom || ''}` : 'Projet';
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Sauvegarde_${clientName.replace(/\s+/g, '_')}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast("✅ Projet et référentiels exportés en JSON !");
+    const filename = `Sauvegarde_${clientName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
+    const ok = await saveJSONFile(dataToExport, filename);
+    showToast(ok ? "✅ Projet et référentiels exportés en JSON !" : "Export annulé");
 }
 
 function triggerImportJSON() {
