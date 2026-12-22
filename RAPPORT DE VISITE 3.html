@@ -8157,6 +8157,18 @@ function rteUpgradeTextarea(id) {
     ta.remove();
     initRteEditor(div);
 }
+/* Initialise automatiquement les éditeurs enrichis ajoutés dynamiquement (postes, BDD, priorités…) */
+if (!window.__rteObserverBound && window.MutationObserver) {
+    window.__rteObserverBound = true;
+    const __rteMo = new MutationObserver(muts => {
+        muts.forEach(m => Array.from(m.addedNodes).forEach(n => {
+            if (n.nodeType !== 1) return;
+            if (n.classList && n.classList.contains('rte-editor')) initRteEditor(n);
+            if (n.querySelectorAll) n.querySelectorAll('.rte-editor').forEach(initRteEditor);
+        }));
+    });
+    __rteMo.observe(document.body, { childList: true, subtree: true });
+}
 function syncBannerBodyClasses() {
     const nb = document.getElementById('notesBanner');
     const cb = document.getElementById('conclBanner');
@@ -9121,7 +9133,7 @@ function renderPostesEditor() {
                     <div class="reno-selected-card" ondragover="onRenoSelDragOver(event)" ondrop="onRenoSelDrop(event, '${posteId}', 'desc', ${x.i})">
                         <div class="reno-selected-card-header">
                             <span class="reno-drag-handle" draggable="true" ondragstart="onRenoSelDragStart(event, '${posteId}', 'desc', ${x.i})" ondragend="onRenoSelDragEnd(event)" title="⠿ Glisser pour réordonner dans le rapport">⠿</span>
-                            <textarea oninput="editReportDescText('${posteId}', ${x.i}, this.value)" title="Texte qui apparaîtra dans le rapport">${escapeHtml(x.d)}</textarea>
+                            <div class="rte-wrap" style="flex:1; min-width:0;"><div class="rte-editor" contenteditable="true" title="Texte qui apparaîtra dans le rapport" oninput="editReportDescText('${posteId}', ${x.i}, this.innerHTML)">${rteFromStored(x.d)}</div></div>
                             <div style="display:flex; flex-direction:column; gap:4px;">
                                 <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:0.8rem;" onclick="removeDescFromReport('${posteId}', ${x.i})" title="Retirer du rapport">✕</button>
                                 <button type="button" class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="saveDescTextToBdd('${posteId}', ${x.i})" title="Enregistrer ce texte modifié dans la BDD">💾 BDD</button>
@@ -9161,7 +9173,7 @@ function renderPostesEditor() {
                 </label>
                 ${perfOverride ? `<button type="button" class="btn btn-danger" style="padding:2px 8px; font-size:0.72rem;" onclick="deletePostePerfCibles('${posteId}')" title="Supprimer ce champ pour ce type — les conseils restent enregistrés sous le type (BDD6)">🗑️ Supprimer pour ce type</button>` : ''}
             </div>
-            <textarea class="form-control" rows="3" style="margin-top:5px; font-size:0.8rem; background:#fff;" placeholder="Un conseil par ligne… (vide = conseils du type BDD6)" oninput="updatePostePerfCibles('${posteId}', this.value)">${escapeHtml(objsPoste.join('\n'))}</textarea>
+            <div class="rte-wrap" style="margin-top:5px;"><div class="form-control rte-editor" style="font-size:0.8rem; background:#fff;" contenteditable="true" data-placeholder="Un conseil par ligne… (vide = conseils du type BDD6)" oninput="updatePostePerfCibles('${posteId}', this.innerHTML)">${rteFromStored(objsPoste.join('\n'))}</div></div>
             ${!perfOverride && objsPoste.length ? '<div style="font-size:0.72rem; color:#64748b; margin-top:3px;">Repris du type (BDD6) — modifiez ici pour personnaliser ce poste uniquement.</div>' : ''}
         </div>` : ''}
         <div class="reno-dropdown-picker">
@@ -9200,7 +9212,7 @@ function renderPostesEditor() {
                     <div class="reno-selected-card" style="border-left-color:#2980b9;" ondragover="onRenoSelDragOver(event)" ondrop="onRenoSelDrop(event, '${posteId}', 'preco', ${x.i})">
                         <div class="reno-selected-card-header">
                             <span class="reno-drag-handle" draggable="true" ondragstart="onRenoSelDragStart(event, '${posteId}', 'preco', ${x.i})" ondragend="onRenoSelDragEnd(event)" title="⠿ Glisser pour réordonner dans le rapport">⠿</span>
-                            <textarea onchange="editReportPrecoText('${posteId}', ${x.i}, this.value)" title="Texte qui apparaîtra dans le rapport et le chiffrage">${escapeHtml(precoKey)}</textarea>
+                            <div class="rte-wrap" style="flex:1; min-width:0;"><div class="rte-editor" contenteditable="true" title="Texte qui apparaîtra dans le rapport et le chiffrage" oninput="editReportPrecoText('${posteId}', ${x.i}, this.innerHTML)">${rteFromStored(precoKey)}</div></div>
                             <div style="display:flex; flex-direction:column; gap:4px;">
                                 <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:0.8rem;" onclick="removePrecoFromReport('${posteId}', ${x.i})" title="Retirer du rapport">✕</button>
                                 <button type="button" class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="savePrecoToBddFromReport('${posteId}', ${x.i})" title="Enregistrer texte et coût unitaire dans la BDD">💾 BDD</button>
@@ -9449,8 +9461,8 @@ function editReportPrecoText(posteId, precoIdx, newValue) {
 
     syncWorksWithSelectedPrecos();
     saveLocalState();
-    renderPostesEditor();
-    renderPriorityBuilder();
+    const ae = document.activeElement;
+    if (!(ae && ae.isContentEditable && ae.closest('#tab-editor'))) { renderPostesEditor(); renderPriorityBuilder(); }
     renderPDFPreview();
 }
 
@@ -9584,7 +9596,8 @@ function updateCustomText(posteId, field, value) {
 function updatePostePerfCibles(posteId, val) {
     const st = currentReport.postes[posteId];
     if (!st) return;
-    const arr = String(val || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const rawVal = String(val || '');
+    const arr = /<[a-z][\s\S]*>/i.test(rawVal) ? (rawVal.trim() ? [rawVal] : []) : rawVal.split('\n').map(s => s.trim()).filter(Boolean);
     const tp = activeRenoType || (typesPosteOfPoste(posteId)[0] || '');
     if (!st.perfCiblesByType) st.perfCiblesByType = {};
     if (arr.length) st.perfCiblesByType[tp] = arr; else delete st.perfCiblesByType[tp];
@@ -9711,7 +9724,7 @@ function renderPriorityBuilder() {
                     <button class="btn btn-danger" style="padding: 6px 10px;" onclick="removePriorityRow(${idx})">🗑️</button>
                 </div>
                 <div style="margin-top: 8px;">
-                    <textarea class="form-control" style="min-height:40px; font-size:0.85rem;" placeholder="Commentaire..." oninput="updatePriorityComment(${idx}, this.value)">${item.comment || ''}</textarea>
+                    <div class="rte-wrap" style="margin-top:8px;"><div class="form-control rte-editor" style="min-height:40px; font-size:0.85rem;" contenteditable="true" data-placeholder="Commentaire..." oninput="updatePriorityComment(${idx}, this.innerHTML)">${rteFromStored(item.comment || '')}</div></div>
                 </div>
                 ${objsP.length ? `<div style="margin-top:6px; font-size:0.78rem; background:#eef7fc; border:1px solid #bce0fd; border-left:3px solid #3498db; border-radius:4px; padding:5px 8px; color:#1b4f72;">🎯 <strong>Conseils des performances à atteindre (BDD6) :</strong> ${escapeHtml(objsP.join(' · '))}</div>` : ''}
             </div>
@@ -11180,8 +11193,8 @@ function financeAidByWorkTableHtml(scen, mode, pdf = false) {
     const isCee = mode === 'cee';
     const groups = financeAidGroups(scen, mode);
     const rows = groups.map(group => {
-        const operations = Array.from(new Set(group.operations)).map(label => escapeHtml(label)).join('<br>');
-        const designation = `<strong>${escapeHtml(group.label)}</strong>${isCee && group.fiche ? `<br><small>${escapeHtml(group.fiche)}</small>` : ''}<br><small style="color:#64748b;">${operations}</small>`;
+        const operations = Array.from(new Set(group.operations)).map(label => rtePdfHtml(label)).join('<br>');
+        const designation = `<strong>${rtePdfHtml(group.label)}</strong>${isCee && group.fiche ? `<br><small>${escapeHtml(group.fiche)}</small>` : ''}<br><small style="color:#64748b;">${operations}</small>`;
         if (isCee) {
             const volume = group.excluded ? '—' : `${Math.round(group.cumac).toLocaleString('fr-FR')}${group.bonifiedCumac !== group.cumac ? `<br><small>Bonifié : ${Math.round(group.bonifiedCumac).toLocaleString('fr-FR')}</small>` : ''}`;
             const total = group.excluded ? '<span style="color:#92400e; font-weight:700;">Non cumulée</span>' : formatEuroSpan(group.ceeMin, group.ceeMax);
@@ -12903,7 +12916,7 @@ function renderBriqueInputList(posteId, category) {
                 <span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne dans la hiérarchie" onmousedown="this.parentElement.draggable=true">⠿</span>
                 <input type="text" class="form-control bdd-theme-input" list="bdd-themes-list" value="${escapeHtml(meta.theme || '')}" placeholder="Thème…"
                        onchange="updateBddMeta('${posteId}', '${category}', ${index}, 'theme', this.value)">
-                <textarea class="form-control" onchange="updateBrique('${posteId}', '${category}', ${index}, this.value)">${escapeHtml(item)}</textarea>
+                <div class="rte-wrap" style="flex:1; min-width:220px;"><div class="form-control rte-editor" contenteditable="true" oninput="updateBrique('${posteId}', '${category}', ${index}, this.innerHTML)">${rteFromStored(item)}</div></div>
                 <button class="btn btn-danger" onclick="deleteBrique('${posteId}', '${category}', ${index})" title="Supprimer">🗑️</button>
             </div>
         `;
@@ -12937,7 +12950,7 @@ function renderPrecoBddInputList(posteId) {
                 <span class="bdd-drag-handle" title="Glisser-déposer pour déplacer cette ligne dans la hiérarchie" onmousedown="this.parentElement.draggable=true">⠿</span>
                 <input type="text" class="form-control bdd-theme-input" list="bdd-themes-list" value="${escapeHtml(meta.theme || '')}" placeholder="Thème…"
                        onchange="updateBddMeta('${posteId}', 'precosHiver', ${index}, 'theme', this.value)">
-                <textarea class="form-control" style="min-width:220px; flex:1;" onchange="updatePrecoBddText('${posteId}', ${index}, this.value)">${escapeHtml(item)}</textarea>
+                <div class="rte-wrap" style="flex:1; min-width:220px;"><div class="form-control rte-editor" contenteditable="true" oninput="updatePrecoBddText('${posteId}', ${index}, this.innerHTML)">${rteFromStored(item)}</div></div>
                 <div style="display:flex; flex-direction:column; gap:3px;">
                     <label style="font-size:0.75rem; margin:0; color:#555;">Qté défaut</label>
                     <input type="number" class="form-control" style="width:80px; padding:6px;" min="0" step="0.5" value="${costInfo.defaultQty}"
@@ -17956,7 +17969,7 @@ function renderPDFPreview() {
                             <div class="pdf-poste-title" style="color:${pCol}"><span class="pdf-poste-dot"></span>${escapeHtml(blockTitle)}</div>
                             ${photosRowsHtml}
                         </div>
-                        ${hasDescs ? `<div class="pdf-subhead">Constat &amp; État Existant :</div><ul>${g.descs.map(d => `<li>${d}</li>`).join('')}${g.general && hasCustomDesc ? `<li><em>${state.customDesc}</em></li>` : ''}</ul>` : ''}
+                        ${hasDescs ? `<div class="pdf-subhead">Constat &amp; État Existant :</div><ul>${g.descs.map(d => `<li>${rtePdfHtml(d)}</li>`).join('')}${g.general && hasCustomDesc ? `<li><em>${rtePdfHtml(state.customDesc)}</em></li>` : ''}</ul>` : ''}
                         ${hasPrecos ? `<div class="pdf-subhead reco" style="color:${aCol};">${(info.precoDisplayMode || 'fourchette') === 'none' ? 'Préconisations :' : 'Préconisations &amp; Estimation budgétaire (± 10 %)' + ((info.precoDisplayMode || 'fourchette') === 'prix_m2' ? ' — au m²' : '') + ' :'}</div>
                             ${g.precos.length > 0 ? `<div style="display:flex; flex-direction:column; gap:5px; margin-top:4px;">${g.precos.map(p => {
                                 const c = state.selectedPrecos[p];
@@ -17976,14 +17989,14 @@ function renderPDFPreview() {
                                 }
                                 return `<div class="pdf-avoid-break" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:4px 0; border-bottom:1px dashed #DED6D9;">
                                     <div style="flex:1; min-width:0; padding-left:11px; position:relative; text-align:justify;">
-                                        <span style="position:absolute; left:0; color:${aCol}; font-weight:bold;">▸</span>${p}${horsFinance ? ` <span style="font-size:7pt; color:#b71c1c; font-weight:600;">(non prise en compte dans l'étude financière)</span>` : ''}
+                                        <span style="position:absolute; left:0; color:${aCol}; font-weight:bold;">▸</span>${rtePdfHtml(p)}${horsFinance ? ` <span style="font-size:7pt; color:#b71c1c; font-weight:600;">(non prise en compte dans l'étude financière)</span>` : ''}
                                     </div>
                                     ${priceHtml ? `<div style="flex-shrink:0; text-align:right; padding-top:1px;">${priceHtml}</div>` : ''}
                                 </div>`;
                             }).join('')}</div>` : ''}
-                            ${g.general && hasCustomPreco ? `<div class="pdf-custom-note" style="margin-top:5px; padding:5px 9px; background:#F9F5F0; border-left:3.5px solid #DED6D9; font-style:italic; font-size:8.8pt; border-radius:0 4px 4px 0;">💬 ${state.customPreco}</div>` : ''}
+                            ${g.general && hasCustomPreco ? `<div class="pdf-custom-note" style="margin-top:5px; padding:5px 9px; background:#F9F5F0; border-left:3.5px solid #DED6D9; font-style:italic; font-size:8.8pt; border-radius:0 4px 4px 0;">💬 ${rtePdfHtml(state.customPreco)}</div>` : ''}
                         ` : ''}
-                            ${state.perfInPdf !== false && objsPdf.length ? `<div class="pdf-perf-advise${secHidden(perfKey)}${PS[projetKeyPrefix + 'perf'] === false ? ' pdf-sec-hidden' : ''}" data-sec="${perfKey}" style="margin-top:4px; font-size:7.8pt; color:#1b4f72; background:#eef7fc; border:1px solid #bce0fd; border-left:3px solid #3498db; border-radius:4px; padding:4px 8px;">${miniToggleHtml(perfKey, '🎯 conseils')}<span><strong>🎯 Conseils des performances à atteindre :</strong> ${escapeHtml(objsPdf.join(' · '))}</span></div>` : ''}
+                            ${state.perfInPdf !== false && objsPdf.length ? `<div class="pdf-perf-advise${secHidden(perfKey)}${PS[projetKeyPrefix + 'perf'] === false ? ' pdf-sec-hidden' : ''}" data-sec="${perfKey}" style="margin-top:4px; font-size:7.8pt; color:#1b4f72; background:#eef7fc; border:1px solid #bce0fd; border-left:3px solid #3498db; border-radius:4px; padding:4px 8px;">${miniToggleHtml(perfKey, '🎯 conseils')}<span><strong>🎯 Conseils des performances à atteindre :</strong> ${objsPdf.map(o => rtePdfHtml(o)).join(' · ')}</span></div>` : ''}
                     </div>
                 `;
             });
@@ -18012,8 +18025,8 @@ function renderPDFPreview() {
                             <div class="pdf-prio-step">
                                 <div class="pdf-prio-step-num" style="background:${pCol};">${idx + 1}</div>
                                 <div class="pdf-prio-step-body" style="border-left-color:${aCol};">
-                                    <div style="font-weight:700; color:${pCol}; font-size:9pt;">${escapeHtml(item.preco)}</div>
-                                    ${item.comment ? `<div style="margin-top:3px; font-style:italic; font-size:8.3pt; color:#575756;">💬 ${escapeHtml(item.comment)}</div>` : ''}
+                                    <div style="font-weight:700; color:${pCol}; font-size:9pt;">${rtePdfHtml(item.preco)}</div>
+                                    ${item.comment ? `<div style="margin-top:3px; font-style:italic; font-size:8.3pt; color:#575756;">💬 ${rtePdfHtml(item.comment)}</div>` : ''}
                                     ${objs.length ? `<div class="pdf-perf-advise${secHidden(projetKeyPrefix + 'perf_prio_' + idx)}${PS[projetKeyPrefix + 'perf'] === false ? ' pdf-sec-hidden' : ''}" data-sec="${projetKeyPrefix + 'perf_prio_' + idx}" style="margin-top:3px; font-size:7.8pt; color:#1b4f72;">${miniToggleHtml(projetKeyPrefix + 'perf_prio_' + idx, '🎯 conseils')}<span>🎯 <strong>Conseils des performances à atteindre :</strong> ${escapeHtml(objs.join(' · '))}</span></div>` : ''}
                                 </div>
                             </div>
