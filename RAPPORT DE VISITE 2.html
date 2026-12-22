@@ -4058,7 +4058,20 @@ let aidesBiblio = (function () {
 saveAidesBiblio();
 
 function saveAidesBiblio() {
-    try { __store.setItem('renov_aides_biblio_v3', JSON.stringify(aidesBiblio)); } catch (e) {}
+    try {
+        __store.setItem('renov_aides_biblio_v3', JSON.stringify(aidesBiblio));
+        return;
+    } catch (e) { /* quota peut-être plein : on tente de libérer de la place, puis on réessaie */ }
+    try { saveLocalState(); } catch (e2) {}
+    try {
+        __store.setItem('renov_aides_biblio_v3', JSON.stringify(aidesBiblio));
+    } catch (e3) {
+        console.warn('Stockage local saturé (bibliothèque d’aides) :', e3);
+        if (!window.__aidesQuotaWarned) {
+            window.__aidesQuotaWarned = true;
+            showToast('⚠️ Mémoire du navigateur pleine : la fiche modifiée n’a pas pu être enregistrée localement. Utilisez « Exporter (.json) » pour la sauvegarder, ou supprimez des photos du dossier.');
+        }
+    }
 }
 
 
@@ -14173,8 +14186,8 @@ function saveAidesEditor() {
     } else {
         aidesBiblio.push({ id: 'aide_' + Date.now() + '_' + Math.floor(Math.random() * 1e6), title: title, cats: cats, text: text });
     }
-    saveAidesBiblio();
     saveLocalState();
+    saveAidesBiblio();
     closeAidesEditor();
     renderAidesTab();
     showToast('✅ Fiche enregistrée.');
@@ -14187,8 +14200,8 @@ function deleteAidesBlock(id) {
     aidesBiblio = aidesBiblio.filter(x => x.id !== id);
     const st = getAidesFinState();
     st.selectedIds = st.selectedIds.filter(x => x !== id);
-    saveAidesBiblio();
     saveLocalState();
+    saveAidesBiblio();
     renderAidesTab();
     showToast('🗑️ Fiche supprimée.');
 }
