@@ -3329,6 +3329,7 @@ async function ensureHandlePermission(handle, mode) {
     } catch (e) { return false; }
 }
 // Dossier racine mémorisé (une seule fois demandé), réutilisé pour tous les projets.
+// Retourne un handle, null (API indisponible) ou { cancelled: true } (annulation utilisateur).
 async function resolveBaseDir() {
     try {
         const rec = await idbMetaGet(EPCI_BASE_HANDLE_KEY);
@@ -3343,7 +3344,10 @@ async function resolveBaseDir() {
         await idbMetaPut(EPCI_BASE_HANDLE_KEY, base);
         showToast('📁 Dossier racine mémorisé pour tous les projets');
         return base;
-    } catch (e) { return null; }
+    } catch (e) {
+        if (e && e.name === 'AbortError') return { cancelled: true };
+        return null;
+    }
 }
 // Modifie après coup la racine mémorisée (bouton dans le panneau de gestion).
 async function changeBaseDir() {
@@ -3376,15 +3380,20 @@ async function editDossierPath(id) {
 }
 // Résout le dossier de sauvegarde du dossier : motif pré-rempli et modifiable (prompt),
 // sous-dossiers créés si besoin, chemin mémorisé dans l'entrée du dossier (pathPerso).
+// Retourne { dir, cleanup } (cleanup supprime le dossier créé si l'enregistrement est ensuite annulé),
+// { cancelled: true } si l'utilisateur annule, ou null si pas de racine/API.
 async function resolveDossierDir(reportData, indexEntry) {
-    const base = await resolveBaseDir();
-    if (!base) return null;
+    const baseRes = await resolveBaseDir();
+    if (!baseRes) return null;
+    if (baseRes.cancelled) return { cancelled: true };
+    const base = baseRes;
     const defPattern = dossierPathPattern(reportData, indexEntry);
     const stored = (indexEntry && indexEntry.pathPerso) || defPattern;
     let rel = stored;
     if (typeof window.prompt === 'function') {
         const answer = window.prompt('Dossier de sauvegarde (sous la racine choisie) — modifiez le chemin si besoin :', stored);
-        if (answer !== null && String(answer).trim() !== '') rel = String(answer).trim();
+        if (answer === null) return { cancelled: true };
+        if (String(answer).trim() !== '') rel = String(answer).trim();
     }
     if (indexEntry && rel && rel !== indexEntry.pathPerso) {
         indexEntry.pathPerso = rel;
@@ -3393,15 +3402,20 @@ async function resolveDossierDir(reportData, indexEntry) {
         if (e2) e2.pathPerso = rel;
         saveDossiersIndex(list);
     }
-    let dir = base;
     try {
         const segments = rel.split('/').map(sanitizeSegment).filter(Boolean);
+        let dir = base, parent = null, leaf = null, leafCreated = false;
         for (const seg of segments) {
+            parent = dir; leaf = seg;
+            let existait = true;
+            try { await dir.getDirectoryHandle(seg); } catch (e) { existait = false; }
             dir = await dir.getDirectoryHandle(seg, { create: true });
+            if (!existait) leafCreated = true;
         }
         await ensureHandlePermission(dir, 'readwrite');
-        return dir;
-    } catch (e) { return base; }
+        const cleanup = leafCreated ? async () => { try { await parent.removeEntry(leaf); } catch (e) {} } : null;
+        return { dir: dir, cleanup: cleanup };
+    } catch (e) { return { dir: base, cleanup: null }; }
 }
 
 let __dossierPersistTimer = null;
@@ -9097,7 +9111,7 @@ function downloadJSONFile(obj, filename) {
 // (suggestedName) et l'utilisateur valide le dossier/chemin. Si startInDir est fourni,
 // la boîte s'ouvre dans ce dossier (créé si besoin, racine mémorisée).
 // Repli sur le téléchargement classique si l'API File System Access est indisponible. Retourne false si annulé.
-async function saveJSONFile(obj, suggestedName, startInDir) {
+async function saveJSONFile(obj, suggestedName, startInDir, cleanup) {
     const jsonStr = JSON.stringify(obj, null, 2);
     if (typeof window.showSaveFilePicker === 'function') {
         try {
@@ -9112,7 +9126,11 @@ async function saveJSONFile(obj, suggestedName, startInDir) {
             await writable.close();
             return true;
         } catch (e) {
-            if (e && e.name === 'AbortError') return false;
+            if (e && e.name === 'AbortError') {
+                // Annulé : on supprime le dossier créé pour cet export s'il est vide
+                if (typeof cleanup === 'function') { try { await cleanup(); } catch (err) {} }
+                return false;
+            }
         }
     }
     downloadJSONFile(obj, suggestedName);
@@ -9126,10 +9144,15 @@ async function exportDossierJSON(id) {
     if (!rec || !rec.data) { showToast('❌ Données du dossier introuvables'); return; }
     const payload = { formatVersion: 2, exportedAt: new Date().toISOString(), currentReport: sanitizeFinanceSensitiveData(JSON.parse(JSON.stringify(rec.data))), ...snapshotReferentiels() };
     const filename = 'Dossier_' + String(e.nom || 'sans_nom').replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
-    let startIn = null;
-    try { startIn = await resolveDossierDir(rec.data, e); } catch (err) {}
-    const ok = await saveJSONFile(payload, filename, startIn);
-    showToast(ok ? '✅ Dossier « ' + e.nom + ' » exporté' : 'Export annulé');
+    let startIn = null, cleanup = null, cancelled = false;
+    try {
+        const r = await resolveDossierDir(rec.data, e);
+        if (r && r.cancelled) cancelled = true;
+        else if (r) { startIn = r.dir; cleanup = r.cleanup; }
+    } catch (err) {}
+    if (cancelled) { showToast('Export annulé — aucun dossier créé'); return; }
+    const ok = await saveJSONFile(payload, filename, startIn, cleanup);
+    showToast(ok ? '✅ Dossier « ' + e.nom + ' » exporté' : 'Export annulé — aucun fichier écrit');
 }
 async function exportAllDossiersJSON() {
     const list = loadDossiersIndex();
@@ -9519,13 +9542,16 @@ async function exportProjectJSON() {
     };
     const clientName = currentReport.info.nom ? `${currentReport.info.nom}_${currentReport.info.prenom || ''}` : 'Projet';
     const filename = `Sauvegarde_${clientName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
-    let startIn = null;
+    let startIn = null, cleanup = null, cancelled = false;
     try {
         const entry = loadDossiersIndex().find(d => d.id === getDossierActifId()) || null;
-        startIn = await resolveDossierDir(currentReport, entry);
+        const r = await resolveDossierDir(currentReport, entry);
+        if (r && r.cancelled) cancelled = true;
+        else if (r) { startIn = r.dir; cleanup = r.cleanup; }
     } catch (err) {}
-    const ok = await saveJSONFile(dataToExport, filename, startIn);
-    showToast(ok ? "✅ Projet et référentiels exportés en JSON !" : "Export annulé");
+    if (cancelled) { showToast("Export annulé — aucun dossier créé"); return; }
+    const ok = await saveJSONFile(dataToExport, filename, startIn, cleanup);
+    showToast(ok ? "✅ Projet et référentiels exportés en JSON !" : "Export annulé — aucun fichier écrit");
 }
 
 function triggerImportJSON() {
