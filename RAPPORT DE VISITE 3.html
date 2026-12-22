@@ -7984,6 +7984,37 @@ function rteOnInput(el) {
     const field = el.getAttribute('data-field');
     if (field) updateInfo(field, el.innerHTML);
 }
+/* Copier/coller : on garde la mise en forme (gras, listes, couleurs…) mais la police et la taille collées sont supprimées (style du rapport) */
+function rteStripFontAndSize(html) {
+    const noFontDecl = st => st.split(';').filter(p => !/^\s*(?:mso-[a-z-]*font[a-z-]*|font-family|font-size)\s*:/i.test(p)).join(';');
+    return rteSanitize(html)
+        .replace(/<font[^>]*>/gi, '<span>')
+        .replace(/<\/font\s*>/gi, '</span>')
+        .replace(/\sface\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\ssize\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/style\s*=\s*"([^"]*)"/gi, (m, st) => 'style="' + noFontDecl(st) + '"')
+        .replace(/style\s*=\s*'([^']*)'/gi, (m, st) => "style='" + noFontDecl(st) + "'");
+}
+function rteOnPaste(e) {
+    const t = e.target;
+    if (!t || !t.closest || !t.closest('.rte-editor, .ax-line-body, .ax-col')) return;
+    const cd = e.clipboardData || window.clipboardData;
+    if (!cd) return;
+    e.preventDefault();
+    let html = '';
+    try { html = cd.getData('text/html') || ''; } catch (err) {}
+    if (html) {
+        document.execCommand('insertHTML', false, rteStripFontAndSize(html));
+        return;
+    }
+    let text = '';
+    try { text = cd.getData('text/plain') || ''; } catch (err) {}
+    if (text) document.execCommand('insertText', false, text);
+}
+if (!window.__rtePasteBound) {
+    window.__rtePasteBound = true;
+    document.addEventListener('paste', rteOnPaste, true);
+}
 function rteExec(editor, command, arg) {
     editor.focus();
     try { document.execCommand(command, false, arg || null); } catch (e) {}
@@ -8004,18 +8035,6 @@ function initRteEditor(editor) {
         b.onclick = () => rteExec(editor, cmd, arg);
         return b;
     };
-    const fonts = document.createElement('select');
-    fonts.title = 'Police';
-    fonts.innerHTML = '<option value="">Police…</option>' + ['Rethink Sans', 'Arial', 'Verdana', 'Tahoma', 'Georgia', 'Times New Roman', 'Courier New']
-        .map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('');
-    fonts.onmousedown = e => e.preventDefault();
-    fonts.onchange = () => rteExec(editor, 'fontName', fonts.value);
-    const sizes = document.createElement('select');
-    sizes.title = 'Taille du texte';
-    sizes.innerHTML = '<option value="">Taille…</option>' + [1, 2, 3, 4, 5, 6, 7]
-        .map(n => `<option value="${n}">${n === 3 ? 'Normal' : n}</option>`).join('');
-    sizes.onmousedown = e => e.preventDefault();
-    sizes.onchange = () => rteExec(editor, 'fontSize', sizes.value);
     const color = document.createElement('input');
     color.type = 'color'; color.value = '#575756'; color.title = 'Couleur du texte';
     color.onmousedown = e => e.preventDefault();
@@ -8025,7 +8044,6 @@ function initRteEditor(editor) {
     hl.onmousedown = e => e.preventDefault();
     hl.onchange = () => rteExec(editor, 'hiliteColor', hl.value);
     bar.append(
-        fonts, sizes, sep(),
         mkBtn('<b>G</b>', 'Gras (Ctrl+B)', 'bold'),
         mkBtn('<i>I</i>', 'Italique (Ctrl+I)', 'italic'),
         mkBtn('<u>S</u>', 'Souligné (Ctrl+U)', 'underline'),
@@ -19462,15 +19480,14 @@ function axResolveFields(html) {
 function axToolbarHtml(hint, withRich) {
     const fmtBtns = [['bold', '<b>G</b>'], ['italic', '<i>I</i>'], ['underline', '<u>S</u>'], ['strikeThrough', '<s>S</s>']]
         .map(x => `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="${x[0]}" title="${x[0]}">${x[1]}</button>`).join('');
-    const fsSel = `<select data-cmd="ax-fs" title="Taille du texte" style="height:28px; font-size:0.75rem; padding:0 2px;"><option value="">Taille…</option>${[9, 10, 11, 12, 14, 16, 18, 24].map(v => `<option value="${v}">${v} pt</option>`).join('')}</select>`;
+    const fsSel = '';
     const alignBtns = `<span style="display:inline-flex; gap:2px;">` +
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="left" title="Aligner à gauche">⬅</button>` +
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="center" title="Centrer">↔</button>` +
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="right" title="Aligner à droite">➡</button>` +
         `<button type="button" class="btn btn-secondary" style="padding:2px 6px; font-size:0.75rem;" data-cmd="ax-align" data-val="justify" title="Justifier">≣</button></span>`;
-    const fontSel = `<select data-cmd="ax-font" title="Police du texte" style="height:28px; font-size:0.75rem; padding:0 2px; max-width:130px;"><option value="">Police…</option>${['Rethink Sans', 'Arial', 'Verdana', 'Tahoma', 'Georgia', 'Times New Roman', 'Courier New'].map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('')}</select>`;
     const rich = withRich
-        ? fontSel +
+        ? '' +
           [['insertUnorderedList', '• Liste'], ['insertOrderedList', '1. Liste']].map(x => `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="${x[0]}">${x[1]}</button>`).join('') +
           `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="link">🔗 Lien</button>` +
           `<input type="color" id="ax-col" data-cmd="ax-col" value="#1f2937" title="Couleur du texte" style="height:28px; width:36px; padding:2px;">` +
