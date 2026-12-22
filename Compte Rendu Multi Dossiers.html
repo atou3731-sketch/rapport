@@ -3276,7 +3276,7 @@ function sanitizeFolderName(name) {
 }
 // --- Chemin de sauvegarde personnalisable, motif : "EPCI NOM VILLE CONSEILLER" ---
 // ex. "TVV Dupont_Jean Tours DME" (TVV = Touraine Val de Vienne, DME = David Mézières)
-const MOTS_VIDES_EPCI = ['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux'];
+const MOTS_VIDES_EPCI = ['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux', 'communaute', 'communautes', 'communes', 'cc', 'c'];
 function sansAccents(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function initialesEPCI(nomEpci) {
     return String(nomEpci || '').split(/[\s\-']+/).filter(w => {
@@ -3302,7 +3302,7 @@ function dossierPathPattern(reportData, indexEntry) {
     const epciKey = fin.epci || '';
     const epciObj = epciKey && typeof localAidsDb !== 'undefined' ? localAidsDb[epciKey] : null;
     const epciInit = initialesEPCI((epciObj && epciObj.name) || epciKey || '');
-    const nom = sanitizeSegment((indexEntry && indexEntry.nom) || [info.nom, info.prenom].filter(Boolean).join(' ') || 'Dossier');
+    const nom = sanitizeSegment(info.nom || (indexEntry && indexEntry.nom) || 'Dossier');
     const ville = sanitizeSegment(info.ville || '');
     const cons = initialesConseiller(info.conseiller || '');
     return [epciInit, nom, ville, cons].filter(Boolean).join(' ');
