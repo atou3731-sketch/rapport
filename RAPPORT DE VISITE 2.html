@@ -20294,8 +20294,10 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                 if (e.kind === 'section' || e.inc === false) return;
                 const parentNum = String(e.num || '').split('.').slice(0, -1).join('.');
                 const g = parentNum && sectionByNum[parentNum];
-                if (g) g.subs.push(e);
-                else groups.push({ section: null, subs: [e] });
+                if (g) { g.subs.push(e); return; }
+                const og = { section: e, subs: [] };
+                groups.push(og);
+                if (e.num) sectionByNum[String(e.num)] = og;
             });
             let secCounter = 0;
             groups.forEach(g => {
