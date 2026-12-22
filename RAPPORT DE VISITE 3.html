@@ -2982,7 +2982,7 @@
             <div style="font-size:0.85rem; color:#64748b; margin-bottom:10px;">Champ unique, en texte brut, rempli automatiquement (et sur clic sur « Actualiser ») à partir du dossier en cours : bénéficiaire, mission, synthèse des échanges, projets, constats &amp; préconisations, priorisation, étude financière et conclusion.</div>
             <textarea id="reportingSynthesis" class="form-control" rows="28" readonly style="font-family:inherit; white-space:pre; font-size:0.85rem;" placeholder="Cliquez sur « 🔄 Actualiser la synthèse » pour générer le texte…"></textarea>
             <div style="display:flex; gap:8px; margin-top:8px;">
-                <button type="button" class="btn btn-secondary" onclick="copyReporting()">📋 Copier la synthèse</button>
+                <button type="button" class="btn btn-secondary" onclick="copyReporting()">📋 Copier tout le texte</button>
             </div>
         </div>
     </div>
@@ -7245,12 +7245,89 @@ function buildReportingText() {
         if (fin && fin.includeInPdf !== false) {
             const s = computeFinanceSummary();
             L.push('');
-            L.push('ÉTUDE FINANCIÈRE :');
+            L.push('ÉTUDE FINANCIÈRE (onglet 3) :');
             L.push('Profil Anah : ' + ((s.profile && s.profile.label) || '-'));
             L.push('Travaux TTC : ' + fmtEuro(s.totalTTC) + ' | Aides totales : ' + fmtEuro(s.totalAides) + ' (MaPrimeRénov\' : ' + fmtEuro(s.totalMpr) + ', CEE : ' + fmtEuro(s.totalCee) + ', locales : ' + fmtEuro(s.aidesLocales) + ')');
             L.push('Reste à charge : ' + fmtEuro(s.resteACharge) + ' (' + (s.tauxPriseEnCharge || 0) + ' % pris en charge)');
             if (s.totalEmprunte > 0) L.push('Prêts : ' + fmtEuro(s.totalEmprunte) + ' — mensualités : ' + fmtEuro(s.totalMensualites) + '/mois');
         }
+    } catch (e) {}
+    try {
+        const st = (typeof devisCeeState === 'function') ? devisCeeState() : null;
+        const devisCount = st && st.devis ? Object.keys(st.devis).length : 0;
+        const linesCount = st && Array.isArray(st.lines) ? st.lines.length : 0;
+        if (devisCount || linesCount) {
+            L.push('');
+            L.push('ANALYSE DE DEVIS CEE (onglet 4) :');
+            L.push(devisCount + ' devis importé(s), ' + linesCount + ' ligne(s) analysée(s).');
+            try {
+                const data = devisCeeAnalysisData(true);
+                const sum = devisCeeSummaryData(data);
+                if (sum && isFinite(sum.totalMin)) L.push('Prime CEE estimée (fourchette) : ' + fmtEuro(sum.totalMin) + ' à ' + fmtEuro(sum.totalMax));
+            } catch (e2) {}
+            if (st && st.comment) L.push('Conclusion du conseiller : ' + htmlToPlain(st.comment));
+        }
+    } catch (e) {}
+    try {
+        const af = getAidesFinState();
+        const sel = (af.selectedIds || []).map(id => {
+            const b = (typeof aidesBiblio !== 'undefined' ? aidesBiblio : []).find(x => x.id === id);
+            return b ? b.title : id;
+        });
+        if (sel.length) {
+            L.push('');
+            L.push('AIDES FINANCIÈRES RETENUES (onglet 5) :');
+            sel.forEach(t => L.push('- ' + t));
+        }
+    } catch (e) {}
+    try {
+        const lk = currentReport.locav || {};
+        if (lk.includeInPdf) {
+            L.push('');
+            L.push('LOC\'AVANTAGES (onglet 6) :');
+            L.push('Ville : ' + (lk.ville || '-') + ' | Zone : ' + (lk.zone || '-') + ' | Loyer actuel : ' + fmtEuro(lk.loyerActuel) + ' | Gestion : ' + (lk.gestionDirecte ? 'directe' : 'intermédiée') + ' | Conventionnement : ' + (lk.conventionnement || '-'));
+            if (lk.commentaire) L.push('Notes : ' + htmlToPlain(lk.commentaire));
+        }
+    } catch (e) {}
+    try {
+        const mpa = currentReport.maprimadapt || {};
+        if (mpa.includeInPdf) {
+            L.push('');
+            L.push('ADAPTATION DU LOGEMENT — MaPrimeAdapt\' (onglet 7) :');
+            L.push('Âge du bénéficiaire : ' + (mpa.ageBeneficiaire || '-') + ' | Statut : ' + (mpa.statutProprio || '-') + ' | Coût AMO : ' + fmtEuro(mpa.amoCost) + ' | Aide locale : ' + fmtEuro(mpa.localAid) + ' | Travaux prévus : ' + ((mpa.works || []).length));
+            if (mpa.comment) L.push('Commentaire : ' + htmlToPlain(mpa.comment));
+        }
+    } catch (e) {}
+    try {
+        const plan = currentReport.plan || {};
+        if (plan.includeInPdf) {
+            const pf = plan.file || {};
+            L.push('');
+            L.push('PLAN DU PROJET (onglet 8) : ' + (pf.name ? 'fichier « ' + pf.name + ' » joint' : 'aucun fichier joint') + ' — zoom ' + (plan.zoom || 40) + ' %');
+        }
+    } catch (e) {}
+    try {
+        const parts = (typeof annexeAllParts === 'function') ? annexeAllParts() : [];
+        if (parts.length) {
+            const st = annexesState();
+            const pdfFlags = (st && st.pdfParts) || {};
+            L.push('');
+            L.push('ANNEXES FOURNIES (onglet 9) :');
+            parts.forEach(p => L.push('- ' + (p.title || p.label || p.key) + (pdfFlags[p.key] ? '' : ' (non incluse dans le PDF)')));
+        }
+    } catch (e) {}
+    try {
+        const counts = [];
+        if (typeof constatsBdd !== 'undefined' && Array.isArray(constatsBdd)) counts.push('constats BDD : ' + constatsBdd.length);
+        if (typeof precosBdd !== 'undefined' && Array.isArray(precosBdd)) counts.push('préconisations BDD : ' + precosBdd.length);
+        if (typeof financeBaremes !== 'undefined' && financeBaremes && financeBaremes.works) counts.push('barèmes financiers : ' + Object.keys(financeBaremes.works).length);
+        if (typeof localAidsDb !== 'undefined' && localAidsDb) counts.push('aides locales : ' + Object.keys(localAidsDb).length);
+        if (counts.length) { L.push(''); L.push('RÉFÉRENTIELS BDD (onglet 11) : ' + counts.join(' | ')); }
+    } catch (e) {}
+    try {
+        const tr = trameConfig || {};
+        L.push('');
+        L.push('PERSONNALISATION PDF (onglet 12) : nom de fichier « ' + (currentReport.pdfFileName || '(défaut)') + '.pdf » | couleurs ' + (tr.primaryColor || '-') + ' / ' + (tr.accentColor || '-') + (tr.footerText ? ' | pied de page : ' + htmlToPlain(tr.footerText) : ''));
     } catch (e) {}
     if (info.conclusion) { L.push(''); L.push('CONCLUSION :'); L.push(htmlToPlain(info.conclusion)); }
     return L.join('\n');
