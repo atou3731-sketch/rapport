@@ -3276,21 +3276,27 @@ function sanitizeFolderName(name) {
 }
 // --- Chemin de sauvegarde personnalisable, motif : "EPCI NOM VILLE CONSEILLER" ---
 // ex. "TVV Dupont_Jean Tours DME" (TVV = Touraine Val de Vienne, DME = David Mézières)
-const MOTS_VIDES_EPCI = ['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux', 'communaute', 'communautes', 'communes', 'cc', 'c'];
+const MOTS_VIDES_EPCI = ['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux'];
 function sansAccents(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+// Initiales de l'EPCI en retirant le préfixe administratif : CC / C / Communauté de communes...
+// "CC Touraine Val de Vienne" -> TVV ; "Communauté de communes Loches Sud Touraine" -> LST
 function initialesEPCI(nomEpci) {
-    return String(nomEpci || '').split(/[\s\-']+/).filter(w => {
-        if (!w) return false;
-        return MOTS_VIDES_EPCI.indexOf(sansAccents(w).toLowerCase()) < 0;
-    }).map(w => sansAccents(w)[0]).join('').toUpperCase();
+    let n = sansAccents(String(nomEpci || '')).toLowerCase().trim();
+    n = n.replace(/^(cc|c\.?|communaute|communautes|communes)(\s+de\s+communes)?[\s.]+/, '');
+    return n.split(/[\s\-']+/).filter(w => w && MOTS_VIDES_EPCI.indexOf(w) < 0).map(w => w[0]).join('').toUpperCase();
 }
+// Initiales du conseiller : initiale du prénom + 2 lettres du nom -> "David Mézières" ou "MEZIÈRES David" -> DME
 function initialesConseiller(nomConseiller) {
     const parts = String(nomConseiller || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '';
     if (parts.length === 1) return sansAccents(parts[0]).slice(0, 3).toUpperCase();
-    const prenom = sansAccents(parts[0]).toUpperCase();
-    const nomF = sansAccents(parts[parts.length - 1]).toUpperCase();
-    return prenom[0] + nomF.slice(0, 2);
+    let prenom, nomF;
+    if (/^[A-ZÀ-Þ]{2,}$/.test(sansAccents(parts[0]).toUpperCase()) && parts[0] === parts[0].toUpperCase()) {
+        nomF = parts[0]; prenom = parts[parts.length - 1];
+    } else {
+        prenom = parts[0]; nomF = parts[parts.length - 1];
+    }
+    return (sansAccents(prenom)[0] + sansAccents(nomF).slice(0, 2)).toUpperCase();
 }
 function sanitizeSegment(s) {
     return String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '');
@@ -3302,7 +3308,10 @@ function dossierPathPattern(reportData, indexEntry) {
     const epciKey = fin.epci || '';
     const epciObj = epciKey && typeof localAidsDb !== 'undefined' ? localAidsDb[epciKey] : null;
     const epciInit = initialesEPCI((epciObj && epciObj.name) || epciKey || '');
-    const nom = sanitizeSegment(info.nom || (indexEntry && indexEntry.nom) || 'Dossier');
+    let nomBase = String(info.nom || '').trim();
+    if (info.prenom && nomBase.indexOf(info.prenom) >= 0) nomBase = nomBase.replace(info.prenom, '').trim();
+    if (!nomBase && indexEntry && indexEntry.nom) nomBase = indexEntry.nom;
+    const nom = sanitizeSegment(nomBase || 'Dossier');
     const ville = sanitizeSegment(info.ville || '');
     const cons = initialesConseiller(info.conseiller || '');
     return [epciInit, nom, ville, cons].filter(Boolean).join(' ');
