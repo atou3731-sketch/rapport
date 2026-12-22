@@ -13932,6 +13932,16 @@ function aidesSelectedBlocks() {
     const st = getAidesFinState();
     return aidesOrderedBlocks().filter(b => st.selectedIds.indexOf(b.id) >= 0);
 }
+function linkifyUrlText(str) {
+    return String(str == null ? '' : str).replace(/(?<=^|[\s.!?;:•])((?:https?|http):\/\/[^\s<>()]+)|(?<=^|[\s.!?;:•])([^()\n]{2,120}?)\s*\(((?:https?|http):\/\/[^\s<>()]+)\)/gm, (m, bareUrl, label, labelUrl) => {
+        if (bareUrl) {
+            const url = bareUrl.replace(/[)\],.;!?]+$/, '');
+            return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + bareUrl.slice(url.length);
+        }
+        const cleanUrl = labelUrl.replace(/[\],.;!?]+$/, '');
+        return '<a href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">' + label.trim() + '</a>';
+    });
+}
 function aidesTextToHtml(text) {
     const esc = escapeHtml((text || '').replace(/\{\{CLASSE\}\}/g, ANAH_PROFILES_META[aidesCatKey()].label));
     const lines = esc.split('\n');
@@ -20270,7 +20280,7 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                     if (b.cols && b.cols >= 2) {
                         const cells = (Array.isArray(b.cells) && b.cells.length ? b.cells : [b.x || '']);
                         body += `<div class="pdf-avoid-break" style="display:flex; gap:6px; margin:3px 0;${b.align ? 'text-align:' + b.align + ';' : ''}${b.h ? 'height:' + b.h + 'px; min-height:' + b.h + 'px;' : ''}">` +
-                            cells.slice(0, b.cols).map(cx => `<div style="flex:1; min-width:0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}">${escA(cx)}</div>`).join('') + '</div>';
+                            cells.slice(0, b.cols).map(cx => `<div style="flex:1; min-width:0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}">${linkifyUrlText(escA(cx))}</div>`).join('') + '</div>';
                         return;
                     }
                     if (b.t === 'img') {
@@ -20280,9 +20290,9 @@ function buildAnnexePdfHtml(pCol, aCol, startNum) {
                         }
                         return;
                     }
-                    if (b.t === 'chip') body += `<div style="margin:3px 0;${b.align ? 'text-align:' + b.align + ';' : ''}"><span style="display:inline-block; padding:2px 9px; border-radius:10px; font-size:${b.fs ? b.fs + 'pt' : '7.6pt'}; font-weight:700; color:#fff; background:${b.color || '#4B5563'};">${escA(b.x)}</span></div>`;
-                    else if (b.t === 'bullet' || b.t === 'subbullet') body += `<div style="margin:2px 0 2px 12px; font-size:${b.fs ? b.fs + 'pt' : '8.6pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}"><span style="color:${aCol}; font-weight:700;">•</span> ${escA(b.x)}</div>`;
-                    else body += `<p style="margin:3px 0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}">${escA(b.x)}</p>`;
+                    if (b.t === 'chip') body += `<div style="margin:3px 0;${b.align ? 'text-align:' + b.align + ';' : ''}"><span style="display:inline-block; padding:2px 9px; border-radius:10px; font-size:${b.fs ? b.fs + 'pt' : '7.6pt'}; font-weight:700; color:#fff; background:${b.color || '#4B5563'};">${linkifyUrlText(escA(b.x))}</span></div>`;
+                    else if (b.t === 'bullet' || b.t === 'subbullet') body += `<div style="margin:2px 0 2px 12px; font-size:${b.fs ? b.fs + 'pt' : '8.6pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}"><span style="color:${aCol}; font-weight:700;">•</span> ${linkifyUrlText(escA(b.x))}</div>`;
+                    else body += `<p style="margin:3px 0; font-size:${b.fs ? b.fs + 'pt' : '8.8pt'}; text-align:${b.align || 'justify'};${b.bold ? 'font-weight:700;' : ''}${b.italic ? 'font-style:italic;' : ''}${b.underline ? 'text-decoration:underline;' : ''}${b.strike ? 'text-decoration:line-through;' : ''}">${linkifyUrlText(escA(b.x))}</p>`;
                 });
                 return body;
             };
