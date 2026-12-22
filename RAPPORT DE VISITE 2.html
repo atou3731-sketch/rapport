@@ -18082,6 +18082,10 @@ function renderPDFPreview() {
             const k = ev.sec.num + '|' + ev.sec.title + '|' + (ev.projet ? ev.projet.id : '');
             if (seenToc.has(k)) tocEvents.splice(i, 1); else seenToc.add(k);
         }
+        // Le sommaire principal ne détaille pas les annexes : seule la ligne « N. ANNEXES… » y figure, pas ses sous-sections (N.1, N.2…)
+        const annexeNums = new Set();
+        tocEvents.forEach(ev => { if (ev.sec && /ANNEXE/i.test(ev.sec.title)) annexeNums.add(String(ev.sec.num).split('.')[0]); });
+        tocEvents.forEach(ev => { if (ev.sec && String(ev.sec.num).indexOf('.') >= 0 && annexeNums.has(String(ev.sec.num).split('.')[0])) ev.skip = true; });
         // n° principal de chaque projet = partie entière du 1er n° de section affiché dans le corps (ex. "2.1" -> "2")
         const projetMainNum = {};
         tocEvents.forEach(ev => {
@@ -18102,15 +18106,15 @@ function renderPDFPreview() {
             if (ev.projet && ev.marker) { openProjetLi(ev.projet); return; }
             if (ev.projet) {
                 if (ev.projet !== openProjet) openProjetLi(ev.projet);
-                if (ev.sec) { itemsHtml += `<li><span class="pdf-toc-num">${ev.sec.num}.</span>${ev.sec.title}</li>`; }
+                if (ev.sec && !ev.skip) { itemsHtml += `<li><span class="pdf-toc-num">${ev.sec.num}.</span>${ev.sec.title}</li>`; }
             } else {
                 closeProjet();
-                if (ev.sec) { itemsHtml += `<li><span class="pdf-toc-num">${ev.sec.num}.</span>${ev.sec.title}</li>`; }
+                if (ev.sec && !ev.skip) { itemsHtml += `<li><span class="pdf-toc-num">${ev.sec.num}.</span>${ev.sec.title}</li>`; }
             }
         });
         closeProjet();
         const nbProjets = tocEvents.filter(e => e.projet && e.marker).length;
-        const nbSecs = tocEvents.filter(e => e.sec).length;
+        const nbSecs = tocEvents.filter(e => e.sec && !e.skip).length;
         const tocHtml = `<div class="pdf-page-block"><div class="pdf-section"><div class="pdf-section-title" style="background:${pCol};"><span>SOMMAIRE</span><span style="font-size:7.5pt; opacity:0.9;">${nbProjets > 0 ? nbProjets + ' projet(s) · ' : ''}${nbSecs} sections</span></div><ol class="pdf-toc-list">${itemsHtml}</ol></div></div>`;
         const findDivBlockEnd = (startIdx) => {
             const tagRe = /<div\b|<\/div>/g;
