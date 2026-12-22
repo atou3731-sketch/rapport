@@ -3274,11 +3274,38 @@ async function idbMetaPut(key, value) {
 function sanitizeFolderName(name) {
     return String(name || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '') || 'Sans_EPCI';
 }
-function epciFolderNameFor(reportData) {
-    const key = (reportData && reportData.finance && reportData.finance.epci) || '';
-    const obj = key && typeof localAidsDb !== 'undefined' ? localAidsDb[key] : null;
-    const name = (obj && obj.name) || key || '';
-    return sanitizeFolderName(name);
+// --- Chemin de sauvegarde personnalisable, motif : "EPCI NOM VILLE CONSEILLER" ---
+// ex. "TVV Dupont_Jean Tours DME" (TVV = Touraine Val de Vienne, DME = David Mézières)
+const MOTS_VIDES_EPCI = ['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux'];
+function sansAccents(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function initialesEPCI(nomEpci) {
+    return String(nomEpci || '').split(/[\s\-']+/).filter(w => {
+        if (!w) return false;
+        return MOTS_VIDES_EPCI.indexOf(sansAccents(w).toLowerCase()) < 0;
+    }).map(w => sansAccents(w)[0]).join('').toUpperCase();
+}
+function initialesConseiller(nomConseiller) {
+    const parts = String(nomConseiller || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return sansAccents(parts[0]).slice(0, 3).toUpperCase();
+    const prenom = sansAccents(parts[0]).toUpperCase();
+    const nomF = sansAccents(parts[parts.length - 1]).toUpperCase();
+    return prenom[0] + nomF.slice(0, 2);
+}
+function sanitizeSegment(s) {
+    return String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '');
+}
+// Construit le motif de dossier par défaut : "EPCI NOM VILLE CONSEILLER"
+function dossierPathPattern(reportData, indexEntry) {
+    const fin = (reportData && reportData.finance) || {};
+    const info = (reportData && reportData.info) || {};
+    const epciKey = fin.epci || '';
+    const epciObj = epciKey && typeof localAidsDb !== 'undefined' ? localAidsDb[epciKey] : null;
+    const epciInit = initialesEPCI((epciObj && epciObj.name) || epciKey || '');
+    const nom = sanitizeSegment((indexEntry && indexEntry.nom) || [info.nom, info.prenom].filter(Boolean).join(' ') || 'Dossier');
+    const ville = sanitizeSegment(info.ville || '');
+    const cons = initialesConseiller(info.conseiller || '');
+    return [epciInit, nom, ville, cons].filter(Boolean).join(' ');
 }
 async function ensureHandlePermission(handle, mode) {
     try {
@@ -3288,29 +3315,50 @@ async function ensureHandlePermission(handle, mode) {
         return p === 'granted';
     } catch (e) { return false; }
 }
-// Retourne le handle du sous-dossier de l'EPCI (créé si besoin), ou null.
-// Demande une seule fois le dossier racine à l'utilisateur, puis le mémorise pour les autres projets.
-async function resolveEpciDir(epciFolder) {
-    if (!epciFolder || typeof window.showDirectoryPicker !== 'function') return null;
-    let base = null;
+// Dossier racine mémorisé (une seule fois demandé), réutilisé pour tous les projets.
+async function resolveBaseDir() {
     try {
         const rec = await idbMetaGet(EPCI_BASE_HANDLE_KEY);
         if (rec && rec.value) {
             const ok = await ensureHandlePermission(rec.value, 'readwrite');
-            if (ok) base = rec.value;
+            if (ok) return rec.value;
         }
     } catch (e) {}
-    if (!base) {
-        try {
-            base = await window.showDirectoryPicker({ mode: 'readwrite' });
-            await idbMetaPut(EPCI_BASE_HANDLE_KEY, base);
-            showToast('📁 Dossier racine mémorisé pour tous les projets : les exports iront dans ses sous-dossiers par EPCI');
-        } catch (e) { return null; }
-    }
+    if (typeof window.showDirectoryPicker !== 'function') return null;
     try {
-        const epciDir = await base.getDirectoryHandle(epciFolder, { create: true });
-        await ensureHandlePermission(epciDir, 'readwrite');
-        return epciDir;
+        const base = await window.showDirectoryPicker({ mode: 'readwrite' });
+        await idbMetaPut(EPCI_BASE_HANDLE_KEY, base);
+        showToast('📁 Dossier racine mémorisé pour tous les projets');
+        return base;
+    } catch (e) { return null; }
+}
+// Résout le dossier de sauvegarde du dossier : motif pré-rempli et modifiable (prompt),
+// sous-dossiers créés si besoin, chemin mémorisé dans l'entrée du dossier (pathPerso).
+async function resolveDossierDir(reportData, indexEntry) {
+    const base = await resolveBaseDir();
+    if (!base) return null;
+    const defPattern = dossierPathPattern(reportData, indexEntry);
+    const stored = (indexEntry && indexEntry.pathPerso) || defPattern;
+    let rel = stored;
+    if (typeof window.prompt === 'function') {
+        const answer = window.prompt('Dossier de sauvegarde (sous la racine choisie) — modifiez le chemin si besoin :', stored);
+        if (answer !== null && String(answer).trim() !== '') rel = String(answer).trim();
+    }
+    if (indexEntry && rel && rel !== indexEntry.pathPerso) {
+        indexEntry.pathPerso = rel;
+        const list = loadDossiersIndex();
+        const e2 = list.find(d => d.id === indexEntry.id);
+        if (e2) e2.pathPerso = rel;
+        saveDossiersIndex(list);
+    }
+    let dir = base;
+    try {
+        const segments = rel.split('/').map(sanitizeSegment).filter(Boolean);
+        for (const seg of segments) {
+            dir = await dir.getDirectoryHandle(seg, { create: true });
+        }
+        await ensureHandlePermission(dir, 'readwrite');
+        return dir;
     } catch (e) { return base; }
 }
 
@@ -9004,23 +9052,18 @@ function downloadJSONFile(obj, filename) {
     URL.revokeObjectURL(url);
 }
 // Sauvegarde via la boîte de dialogue native « Enregistrer sous » : le nom est pré-rempli
-// (suggestedName) et l'utilisateur valide le dossier/chemin. Si epciFolder est fourni,
-// la boîte s'ouvre dans le sous-dossier de l'EPCI (créé si besoin, racine mémorisée).
+// (suggestedName) et l'utilisateur valide le dossier/chemin. Si startInDir est fourni,
+// la boîte s'ouvre dans ce dossier (créé si besoin, racine mémorisée).
 // Repli sur le téléchargement classique si l'API File System Access est indisponible. Retourne false si annulé.
-async function saveJSONFile(obj, suggestedName, epciFolder) {
+async function saveJSONFile(obj, suggestedName, startInDir) {
     const jsonStr = JSON.stringify(obj, null, 2);
     if (typeof window.showSaveFilePicker === 'function') {
         try {
-            let startIn;
-            if (epciFolder) {
-                const dir = await resolveEpciDir(epciFolder);
-                if (dir) startIn = dir;
-            }
             const opts = {
                 suggestedName: suggestedName,
                 types: [{ description: 'Fichier JSON', accept: { 'application/json': ['.json'] } }]
             };
-            if (startIn) opts.startIn = startIn;
+            if (startInDir) opts.startIn = startInDir;
             const handle = await window.showSaveFilePicker(opts);
             const writable = await handle.createWritable();
             await writable.write(jsonStr);
@@ -9041,7 +9084,9 @@ async function exportDossierJSON(id) {
     if (!rec || !rec.data) { showToast('❌ Données du dossier introuvables'); return; }
     const payload = { formatVersion: 2, exportedAt: new Date().toISOString(), currentReport: sanitizeFinanceSensitiveData(JSON.parse(JSON.stringify(rec.data))), ...snapshotReferentiels() };
     const filename = 'Dossier_' + String(e.nom || 'sans_nom').replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
-    const ok = await saveJSONFile(payload, filename, epciFolderNameFor(rec.data));
+    let startIn = null;
+    try { startIn = await resolveDossierDir(rec.data, e); } catch (err) {}
+    const ok = await saveJSONFile(payload, filename, startIn);
     showToast(ok ? '✅ Dossier « ' + e.nom + ' » exporté' : 'Export annulé');
 }
 async function exportAllDossiersJSON() {
@@ -9426,7 +9471,12 @@ async function exportProjectJSON() {
     };
     const clientName = currentReport.info.nom ? `${currentReport.info.nom}_${currentReport.info.prenom || ''}` : 'Projet';
     const filename = `Sauvegarde_${clientName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
-    const ok = await saveJSONFile(dataToExport, filename, epciFolderNameFor(currentReport));
+    let startIn = null;
+    try {
+        const entry = loadDossiersIndex().find(d => d.id === getDossierActifId()) || null;
+        startIn = await resolveDossierDir(currentReport, entry);
+    } catch (err) {}
+    const ok = await saveJSONFile(dataToExport, filename, startIn);
     showToast(ok ? "✅ Projet et référentiels exportés en JSON !" : "Export annulé");
 }
 
