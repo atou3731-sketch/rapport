@@ -8020,6 +8020,33 @@ function rteExec(editor, command, arg) {
     try { document.execCommand(command, false, arg || null); } catch (e) {}
     editor.dispatchEvent(new Event('input', { bubbles: true }));
 }
+/* Copie l’adresse du lien hypertexte actuellement sélectionné */
+function rteCopyLinkFromSelection() {
+    const sel = window.getSelection();
+    let a = null;
+    if (sel && sel.rangeCount) {
+        let n = sel.anchorNode;
+        n = n && (n.nodeType === 1 ? n : n.parentNode);
+        a = n && n.closest ? n.closest('a') : null;
+        if (!a) {
+            const c = sel.getRangeAt(0).commonAncestorContainer;
+            const c2 = c && (c.nodeType === 1 ? c : c.parentNode);
+            a = c2 && c2.closest ? c2.closest('a') : null;
+        }
+    }
+    const url = a ? (a.getAttribute('href') || '') : '';
+    if (!url) { showToast('⚠️ Sélectionnez d’abord un lien pour copier son adresse'); return; }
+    const ok = () => showToast('🔗 Lien copié : ' + url);
+    const fb = () => {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { showToast('❌ Copie impossible : ' + url); }
+        ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fb);
+    else fb();
+}
 function initRteEditor(editor) {
     if (!editor || editor.__rteInit) return;
     editor.__rteInit = true;
@@ -8033,6 +8060,13 @@ function initRteEditor(editor) {
         b.type = 'button'; b.innerHTML = label; b.title = title;
         b.onmousedown = e => e.preventDefault();
         b.onclick = () => rteExec(editor, cmd, arg);
+        return b;
+    };
+    const mkCustom = (label, title, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.innerHTML = label; b.title = title;
+        b.onmousedown = e => e.preventDefault();
+        b.onclick = fn;
         return b;
     };
     const color = document.createElement('input');
@@ -8050,6 +8084,12 @@ function initRteEditor(editor) {
         sep(),
         mkBtn('•&nbsp;', 'Liste à puces', 'insertUnorderedList'),
         mkBtn('1.&nbsp;', 'Liste numérotée', 'insertOrderedList'),
+        sep(),
+        mkCustom('🔗 Lien', 'Créer / modifier un lien hypertexte', () => {
+            const url = prompt('Adresse du lien :', 'https://');
+            if (url) rteExec(editor, 'createLink', url);
+        }),
+        mkCustom('📋 Lien', 'Copier l’adresse du lien sélectionné', rteCopyLinkFromSelection),
         sep(),
         mkBtn('⯇', 'Aligner à gauche', 'justifyLeft'),
         mkBtn('☰', 'Centrer', 'justifyCenter'),
@@ -19490,6 +19530,7 @@ function axToolbarHtml(hint, withRich) {
         ? '' +
           [['insertUnorderedList', '• Liste'], ['insertOrderedList', '1. Liste']].map(x => `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="${x[0]}">${x[1]}</button>`).join('') +
           `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="link">🔗 Lien</button>` +
+          `<button type="button" class="btn btn-secondary" style="padding:2px 8px; font-size:0.78rem;" data-cmd="ax-copylink" title="Copier l’adresse du lien sélectionné">📋 Lien</button>` +
           `<input type="color" id="ax-col" data-cmd="ax-col" value="#1f2937" title="Couleur du texte" style="height:28px; width:36px; padding:2px;">` +
           `<input type="color" id="ax-hl" data-cmd="ax-hl" value="#ffff00" title="Surlignage" style="height:28px; width:36px; padding:2px;">`
         : '';
@@ -19987,6 +20028,7 @@ function onAnnexeEditorClick(ev) {
     }
     if (cmdBtn && cmdBtn.tagName !== 'SELECT' && part.kind === 'page') {
         const c = cmdBtn.dataset.cmd;
+        if (c === 'ax-copylink') { rteCopyLinkFromSelection(); return; }
         if (c === 'link') {
             const url = prompt('Adresse du lien :', 'https://');
             if (url) document.execCommand('createLink', false, url);
