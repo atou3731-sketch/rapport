@@ -2359,6 +2359,7 @@
             <div class="aides-toolbar no-print">
                 <button type="button" class="btn btn-secondary" onclick="setAllAidesSelected(true)">☑ Tout sélectionner (visibles)</button>
                 <button type="button" class="btn btn-secondary" onclick="setAllAidesSelected(false)">☐ Tout désélectionner</button>
+                <button type="button" class="btn btn-primary" onclick="preselectAidesForProject()" title="Sélectionner automatiquement les fiches pertinentes selon le dossier (profil de revenu, EPCI, travaux, Loc'Avantages, MaPrimeAdapt')">✨ Choix automatique</button>
                 <button type="button" class="btn btn-info" onclick="exportAidesSelectionTxt()">📄 Exporter la sélection (.txt)</button>
                 <button type="button" class="btn btn-info" onclick="copyAidesSelection()">📋 Copier la sélection</button>
                 <button type="button" class="btn btn-primary" onclick="addAidesBlock()">➕ Nouvelle fiche</button>
@@ -5437,7 +5438,7 @@ if (!currentReport.locav) {
 }
 if (typeof currentReport.locav.zoneManuelle === 'undefined') currentReport.locav.zoneManuelle = false;
 if (!currentReport.locav.zone) currentReport.locav.zone = "C";
-if (!currentReport.aidesFin) currentReport.aidesFin = { includeInPdf: false, selectedIds: [] };
+if (!currentReport.aidesFin) currentReport.aidesFin = { includeInPdf: false, selectedIds: [], autoPreselected: true };
 function ensureDevisCeeState() {
     if (!currentReport.devisCee || typeof currentReport.devisCee !== 'object') currentReport.devisCee = JSON.parse(JSON.stringify(DEFAULT_DEVIS_CEE_STATE));
     const state = currentReport.devisCee;
@@ -8770,7 +8771,7 @@ function blankStudyReport() {
         devisCee: JSON.parse(JSON.stringify(DEFAULT_DEVIS_CEE_STATE)),
         maprimadapt: { includeInPdf: false, includeFinance: true, ageBeneficiaire: "70_plus", statutProprio: "proprietaire_occupant", amoCost: 800, localAid: 0, comment: "", works: [] },
         locav: { ville: "", zone: "C", zoneManuelle: false, annexe: 0, loyerActuel: 0, gestionDirecte: true, commentaire: "", conventionnement: "sans_travaux", includeInPdf: false, plafondsVille: { loc1: null, loc2: null, loc3: null } },
-        aidesFin: { includeInPdf: false, selectedIds: [] },
+        aidesFin: { includeInPdf: false, selectedIds: [], autoPreselected: true },
         projets: [],
         projetActifId: null,
         pdfSections: {}
@@ -8788,7 +8789,17 @@ function resetAllStudyData(keepReferentials = true) {
         } catch (e) {}
     }
     let keepFillable = null;
-    if (keepReferentials) { try { keepFillable = __store.getItem('renov_fillable_v1'); } catch (e) {} }
+    if (keepReferentials) {
+        try { keepFillable = __store.getItem('renov_fillable_v1'); } catch (e) {}
+        /* Nouvelle étude : annexes non sélectionnées (non incluses dans le PDF) */
+        try {
+            const rawAx = __store.getItem('renov_annexes');
+            if (rawAx) {
+                const ax = JSON.parse(rawAx);
+                if (ax && typeof ax === 'object') { ax.pdfParts = {}; __store.setItem('renov_annexes', JSON.stringify(ax)); }
+            }
+        } catch (e) {}
+    }
     keys.forEach(k => { try { __store.removeItem(k); } catch (e) {} });
     if (keepFillable) { try { __store.setItem('renov_fillable_v1', keepFillable); } catch (e) {} }
     try { __store.setItem('renov_current_report', JSON.stringify(blankStudyReport())); } catch (e) {}
