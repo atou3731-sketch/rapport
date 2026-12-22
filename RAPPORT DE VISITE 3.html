@@ -7316,11 +7316,9 @@ function buildReportingText() {
     try {
         const parts = (typeof annexeAllParts === 'function') ? annexeAllParts() : [];
         if (parts.length) {
-            const st = annexesState();
-            const pdfFlags = (st && st.pdfParts) || {};
             L.push('');
             L.push('ANNEXES FOURNIES (onglet 9) :');
-            parts.forEach(p => L.push('- ' + (p.title || p.label || p.key) + (pdfFlags[p.key] ? '' : ' (non incluse dans le PDF)')));
+            parts.forEach(p => L.push('- ' + (p.title || p.label || p.key)));
         }
     } catch (e) {}
     if (info.conclusion) { L.push(''); L.push('CONCLUSION :'); L.push(htmlToPlain(info.conclusion)); }
