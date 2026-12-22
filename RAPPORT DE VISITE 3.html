@@ -7254,8 +7254,12 @@ function buildReportingText() {
     } catch (e) {}
     try {
         const st = (typeof devisCeeState === 'function') ? devisCeeState() : null;
-        const devisCount = st && st.devis ? Object.keys(st.devis).length : 0;
-        const linesCount = st && Array.isArray(st.lines) ? st.lines.length : 0;
+        const linesArr = st && Array.isArray(st.lines) ? st.lines : [];
+        const realGids = {};
+        linesArr.forEach(l => { realGids[l.devisId || 'devis_1'] = true; });
+        Object.entries((st && st.devis) || {}).forEach(([gid, rec]) => { if (rec && (rec.fileName || rec.text)) realGids[gid] = true; });
+        const devisCount = Object.keys(realGids).length;
+        const linesCount = linesArr.length;
         if (devisCount || linesCount) {
             L.push('');
             L.push('ANALYSE DE DEVIS CEE (onglet 4) :');
@@ -7292,16 +7296,17 @@ function buildReportingText() {
     try {
         const mpa = currentReport.maprimadapt || {};
         if (mpa.includeInPdf) {
+            const finOn = !(currentReport.finance && currentReport.finance.includeInPdf === false);
             L.push('');
             L.push('ADAPTATION DU LOGEMENT — MaPrimeAdapt\' (onglet 7) :');
-            L.push('Âge du bénéficiaire : ' + (mpa.ageBeneficiaire || '-') + ' | Statut : ' + (mpa.statutProprio || '-') + ' | Coût AMO : ' + fmtEuro(mpa.amoCost) + ' | Aide locale : ' + fmtEuro(mpa.localAid));
+            L.push('Âge du bénéficiaire : ' + (mpa.ageBeneficiaire || '-') + ' | Statut : ' + (mpa.statutProprio || '-') + (finOn ? ' | Coût AMO : ' + fmtEuro(mpa.amoCost) + ' | Aide locale : ' + fmtEuro(mpa.localAid) : ''));
             const works = mpa.works || [];
             if (works.length) {
                 L.push('Préconisations (' + works.length + ') :');
                 works.forEach((w, i) => {
                     const isInc = w.included !== false;
                     const lineTTC = isInc ? ((parseFloat(w.qty) || 0) * (parseFloat(w.unitCost) || 0)) : 0;
-                    L.push('  ' + (i + 1) + '. ' + htmlToPlain(w.label || 'Aménagement') + ' — ' + (parseFloat(w.qty) || 0) + ' × ' + fmtEuro(w.unitCost) + ' = ' + fmtEuro(lineTTC) + (isInc ? '' : ' (non pris en compte)'));
+                    L.push('  ' + (i + 1) + '. ' + htmlToPlain(w.label || 'Aménagement') + (finOn ? ' — ' + (parseFloat(w.qty) || 0) + ' × ' + fmtEuro(w.unitCost) + ' = ' + fmtEuro(lineTTC) : '') + (isInc ? '' : ' (non pris en compte)'));
                 });
             }
             if (mpa.comment) L.push('Commentaire : ' + htmlToPlain(mpa.comment));
