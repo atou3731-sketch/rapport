@@ -17730,7 +17730,7 @@ function renderPDFPreview() {
     const secLabel = (key) => ((inProjet && projetHiddenNow) || secHidden(key) !== '') ? '' : nextSecLabel();
 
     let html = `
-        <div class="pdf-page-block pdf-page-break-after pdf-first-page${secHidden('infos')}" data-sec="infos">${secToggleHtml('infos', 'Afficher la page d\u2019informations générales dans le PDF')}
+        <div class="pdf-page-block pdf-first-page${secHidden('infos')}" data-sec="infos">${secToggleHtml('infos', 'Afficher la page d\u2019informations générales dans le PDF')}
             <div class="pdf-charte-ribbon">
                 <span style="background:${pCol};"></span>
                 <span style="background:${aCol};"></span>
