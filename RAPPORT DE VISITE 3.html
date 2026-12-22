@@ -8052,27 +8052,36 @@ function rteCopyLinkFromSelection() {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fb);
     else fb();
 }
-/* Crée/modifie un lien : URL + couleur personnalisable (vide = orange du rapport, comme les aides financières) */
-function rteCreateLink(editor) {
-    const url = prompt('Adresse du lien :', 'https://');
-    if (!url) return;
-    rteExec(editor, 'createLink', url);
-    const col = (prompt('Couleur du lien (laisser vide = orange du rapport) :', '') || '').trim();
+/* Crée/modifie un lien : URL + texte affiché + couleur personnalisable (vide = orange du rapport, comme les aides financières).
+   Sur un lien existant, le texte et l'URL peuvent être modifiés a posteriori. */
+function rteFindAnchor() {
     const sel = window.getSelection();
-    let a = null;
-    if (sel && sel.rangeCount) {
-        let n = sel.anchorNode;
-        n = n && (n.nodeType === 1 ? n : n.parentNode);
-        a = n && n.closest ? n.closest('a') : null;
-        if (!a) {
-            const c = sel.getRangeAt(0).commonAncestorContainer;
-            const c2 = c && (c.nodeType === 1 ? c : c.parentNode);
-            a = c2 && c2.closest ? c2.closest('a') : null;
-        }
+    if (!sel || !sel.rangeCount) return null;
+    let n = sel.anchorNode;
+    n = n && (n.nodeType === 1 ? n : n.parentNode);
+    let a = n && n.closest ? n.closest('a') : null;
+    if (!a) {
+        const c = sel.getRangeAt(0).commonAncestorContainer;
+        const c2 = c && (c.nodeType === 1 ? c : c.parentNode);
+        a = c2 && c2.closest ? c2.closest('a') : null;
     }
-    if (a) {
-        const txt = prompt('Texte affiché du lien :', a.textContent || url);
-        if (txt !== null && txt !== '') a.textContent = txt;
+    return a;
+}
+function rteCreateLink(editor) {
+    const existing = rteFindAnchor();
+    const selText = existing ? '' : (window.getSelection() ? window.getSelection().toString() : '');
+    const url = prompt('Adresse du lien (vide = supprimer le lien) :', existing ? (existing.getAttribute('href') || '') : (selText && /^https?:\/\//i.test(selText) ? selText : 'https://'));
+    if (url === null) return;
+    if (existing && !url.trim()) { rteExec(editor, 'unlink'); return; }
+    if (!existing) rteExec(editor, 'createLink', url);
+    const a = rteFindAnchor();
+    if (!a) return;
+    const curTxt = existing ? existing.textContent : (selText || url);
+    const txt = prompt('Texte affiché du lien :', curTxt);
+    if (txt !== null && txt !== '') a.textContent = txt;
+    const col = (prompt('Couleur du lien (laisser vide = orange du rapport) :', existing && existing.style.color ? existing.style.color : '') || '').trim();
+    if (existing || a.getAttribute('href')) {
+        a.setAttribute('href', url);
         a.style.textDecoration = 'underline';
         a.style.color = col || '';
         a.setAttribute('target', '_blank');
