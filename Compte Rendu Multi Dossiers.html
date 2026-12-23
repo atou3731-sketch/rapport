@@ -3327,23 +3327,48 @@ function initialesConseiller(nomConseiller) {
 function sanitizeSegment(s) {
     return String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '');
 }
-// Construit le motif de chemin par défaut, à deux niveaux :
-// "<racine EPCI>/<CODE EPCI> <NOM> <VILLE> <CONSEILLER>"
-// ex. "CVL/CVL BATTAGLINI Antony-le-Tillac DME" (racine globale ex. c:.../cc, racine EPCI = CVL)
-function dossierPathPattern(reportData, indexEntry) {
+// --- Enregistrement du JSON : C (chemin EPCI, modifiable) / R (dossier client) / fichier.json ---
+// ex. C = "cc/CVL", R = "CVL BATTAGLINI Chinon DME" -> C/R/fichier.json (R créé si inexistant)
+function epciCodeFor(reportData) {
     const fin = (reportData && reportData.finance) || {};
+    const key = fin.epci || '';
+    const obj = key && typeof localAidsDb !== 'undefined' ? localAidsDb[key] : null;
+    return initialesEPCI((obj && obj.name) || key || '') || 'EPCI';
+}
+// R = motif de l'EPCI (défaut "{CODE} {NOM} {VILLE} {DME}", personnalisable par EPCI)
+// NOM = nom seul (sans prénom) ; DME = D du prénom + 2 lettres du nom du conseiller
+function renderRTemplate(tpl, vals) {
+    const out = String(tpl || '').replace(/\{(CODE|NOM|VILLE|DME)\}/gi, m => vals[m.replace(/[{}]/g, '').toUpperCase()] || '');
+    return out.replace(/\s+/g, ' ').trim() || vals.CODE;
+}
+async function getEpciRTemplate(code) {
+    try {
+        const rec = await idbMetaGet('epci_r_' + code);
+        if (rec && rec.value) return String(rec.value);
+    } catch (e) {}
+    return '{CODE} {NOM} {VILLE} {DME}';
+}
+async function dossierFolderName(reportData, indexEntry) {
     const info = (reportData && reportData.info) || {};
-    const epciKey = fin.epci || '';
-    const epciObj = epciKey && typeof localAidsDb !== 'undefined' ? localAidsDb[epciKey] : null;
-    const epciInit = initialesEPCI((epciObj && epciObj.name) || epciKey || '');
+    const code = epciCodeFor(reportData);
+    const tpl = await getEpciRTemplate(code);
     let nomBase = String(info.nom || '').trim();
     if (info.prenom && nomBase.indexOf(info.prenom) >= 0) nomBase = nomBase.replace(info.prenom, '').trim();
     if (!nomBase && indexEntry && indexEntry.nom) nomBase = indexEntry.nom;
-    const nom = sanitizeSegment(nomBase || 'Dossier');
-    const ville = sanitizeSegment(info.ville || '');
-    const cons = initialesConseiller(info.conseiller || '');
-    const dossierPart = [epciInit, nom, ville, cons].filter(Boolean).join(' ');
-    return epciInit ? epciInit + '/' + dossierPart : dossierPart;
+    return renderRTemplate(tpl, {
+        CODE: code,
+        NOM: sanitizeSegment(nomBase || 'Dossier'),
+        VILLE: sanitizeSegment(info.ville || ''),
+        DME: initialesConseiller(info.conseiller || '')
+    });
+}
+// C = chemin de la racine EPCI, mémorisé par code EPCI (défaut = le code, ex. "CVL")
+async function getEpciPathC(code) {
+    try {
+        const rec = await idbMetaGet('epci_root_' + code);
+        if (rec && rec.value) return String(rec.value);
+    } catch (e) {}
+    return code;
 }
 async function ensureHandlePermission(handle, mode) {
     try {
@@ -3393,11 +3418,13 @@ async function editDossierPath(id) {
         const rec = await idbGetDossier(id);
         if (rec && rec.data) reportData = rec.data;
     }
-    const def = e.pathPerso || dossierPathPattern(reportData, e);
-    const answer = window.prompt('Chemin mémorisé pour « ' + e.nom + ' » (vide = motif automatique « EPCI NOM VILLE CONSEILLER ») :', def);
+    const code = epciCodeFor(reportData);
+    const cPath = await getEpciPathC(code);
+    const def = cPath + '/' + (e.pathPerso || await dossierFolderName(reportData, e));
+    const answer = window.prompt('Dossier client R pour « ' + e.nom + ' » (sous C = ' + cPath + ' — vide = motif auto « CODE NOM VILLE CONSEILLER ») :', def);
     if (answer === null) return;
-    const v = String(answer).trim();
-    if (v === '') delete e.pathPerso; else e.pathPerso = v;
+    const lastSeg = String(answer).split('/').map(sanitizeSegment).filter(Boolean).pop() || '';
+    if (!lastSeg) delete e.pathPerso; else e.pathPerso = lastSeg;
     saveDossiersIndex(list);
     renderDossiersManagerList();
     renderArchiveList();
@@ -3428,50 +3455,43 @@ async function editDossierEpciRoot(id) {
     renderArchiveList();
     showToast('✅ Racine EPCI ' + code + ' : ' + (v === '' || v === code ? code + ' (défaut)' : v));
 }
-// Résout le dossier de sauvegarde du dossier : motif pré-rempli et modifiable (prompt),
-// sous-dossiers créés si besoin, chemin mémorisé dans l'entrée du dossier (pathPerso).
-// Retourne { dir, cleanup } (cleanup supprime le dossier créé si l'enregistrement est ensuite annulé),
-// { cancelled: true } si l'utilisateur annule, ou null si pas de racine/API.
+// Résout le dossier d'enregistrement : C (chemin EPCI) / R (dossier client), tous deux pré-remplis et modifiables.
+// Retourne { dir, cleanup } ({ cancelled: true } si annulé, null si pas de racine/API).
 async function resolveDossierDir(reportData, indexEntry) {
     const baseRes = await resolveBaseDir();
     if (!baseRes) return null;
     if (baseRes.cancelled) return { cancelled: true };
     const base = baseRes;
-    const defPattern = dossierPathPattern(reportData, indexEntry);
-    const parts0 = defPattern.split('/');
-    const epciCode = parts0.length > 1 ? parts0[0] : '';
-    const restDef = parts0.slice(1).join('/');
-    let defRel = defPattern;
-    if (epciCode) {
-        const rootRec = await idbMetaGet('epci_root_' + epciCode);
-        if (rootRec && rootRec.value) defRel = String(rootRec.value).replace(/\/+$/, '') + '/' + restDef;
-    }
-    const stored = (indexEntry && indexEntry.pathPerso) || defRel;
-    let rel = stored;
+    const code = epciCodeFor(reportData);
+    const cPath = await getEpciPathC(code);                       // 1. C : chemin EPCI (modifiable, mémorisé)
+    const rDefault = await dossierFolderName(reportData, indexEntry); // 2. R : motif EPCI (défaut "CVL NOM VILLE DME")
+    const rStored = (indexEntry && indexEntry.pathPerso) || rDefault;
+    const defRel = cPath + '/' + rStored;                           // 3. JSON enregistré dans C/R
+    let rel = defRel;
     if (typeof window.prompt === 'function') {
-        const answer = window.prompt('Chemin de sauvegarde sous la racine globale (avant-dernier niveau = dossier de la racine EPCI, ex. cc/CVL — modifiable) :', stored);
+        const answer = window.prompt('Enregistrement du JSON sous la racine globale — C/R (C = chemin EPCI, R = dossier client, modifiables) :', defRel);
         if (answer === null) return { cancelled: true };
         if (String(answer).trim() !== '') rel = String(answer).trim();
     }
-    // mémorise le CHEMIN de la racine EPCI (dossier où est stockée la racine, ex. "cc/CVL") :
-    // tout le chemin saisi sauf le dernier niveau (dossier du dossier, ex. "CVL BATTAGLINI Chinon DME")
-    if (epciCode) {
-        const segs = rel.split('/').map(sanitizeSegment).filter(Boolean);
-        const root = segs.length > 1 ? segs.slice(0, -1).join('/') : '';
-        if (root && root !== epciCode) await idbMetaPut('epci_root_' + epciCode, root);
-        else await idbMetaDelete('epci_root_' + epciCode);
-    }
-    if (indexEntry && rel && rel !== indexEntry.pathPerso) {
-        indexEntry.pathPerso = rel;
+    const segs = rel.split('/').map(sanitizeSegment).filter(Boolean);
+    if (!segs.length) return { cancelled: true };
+    // mémorise C = tout le chemin sauf le dernier niveau (dernier niveau = R)
+    const cNew = segs.length > 1 ? segs.slice(0, -1).join('/') : '';
+    if (cNew && cNew !== code) await idbMetaPut('epci_root_' + code, cNew);
+    else await idbMetaDelete('epci_root_' + code);
+    // mémorise R (dernier niveau) par dossier
+    const rNew = segs[segs.length - 1];
+    if (indexEntry && rNew && rNew !== indexEntry.pathPerso) {
+        indexEntry.pathPerso = rNew;
         const list = loadDossiersIndex();
         const e2 = list.find(d => d.id === indexEntry.id);
-        if (e2) e2.pathPerso = rel;
+        if (e2) e2.pathPerso = rNew;
         saveDossiersIndex(list);
     }
+    // crée C/R si besoin (le dernier dossier R est créé s'il n'existe pas)
     try {
-        const segments = rel.split('/').map(sanitizeSegment).filter(Boolean);
         let dir = base, parent = null, leaf = null, leafCreated = false;
-        for (const seg of segments) {
+        for (const seg of segs) {
             parent = dir; leaf = seg;
             let existait = true;
             try { await dir.getDirectoryHandle(seg); } catch (e) { existait = false; }
@@ -3492,14 +3512,17 @@ async function openEpciRootsModal() {
         const code = initialesEPCI(name) || String(k).toUpperCase();
         const rec = await idbMetaGet('epci_root_' + code);
         const custom = rec && rec.value ? String(rec.value) : null;
-        rows.push({ code: code, name: name, custom: custom });
+        rows.push({ code: code, name: name, custom: custom, rtpl: await getEpciRTemplate(code) });
     }
     const html = rows.length ? rows.map(r => `<div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid #eee; flex-wrap:wrap;">
         <strong style="color:var(--primary-color);">${escapeHtml(r.code)}</strong>
         <small style="color:#666;">${escapeHtml(r.name)}</small>
-        <span style="font-size:0.85rem;">→ racine : <strong>${escapeHtml(r.custom || (r.code + ' (défaut)'))}</strong></span>
-        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Changer la racine de cet EPCI">🔄 Changer la racine</button>
+        <span style="font-size:0.85rem;">→ C : <strong>${escapeHtml(r.custom || (r.code + ' (défaut)'))}</strong></span>
+        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Changer le chemin C de cet EPCI">🔄 Changer C</button>
         ${r.custom ? `<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Retour au code EPCI par défaut">🗑️</button>` : ''}
+        <span style="font-size:0.85rem;">→ R : <strong>${escapeHtml(r.rtpl)}</strong></span>
+        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRPattern('epci_r_${escapeHtml(r.code)}')" title="Personnaliser le motif R de cet EPCI (placeholders {CODE} {NOM} {VILLE} {DME})">✏️ Changer R</button>
+        ${r.rtpl !== '{CODE} {NOM} {VILLE} {DME}' ? `<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteEpciRPattern('epci_r_${escapeHtml(r.code)}')" title="Retour au motif R par défaut">🗑️</button>` : ''}
     </div>`).join('')
     : '<p style="font-size:0.85rem; color:#666;">Aucune EPCI connue.</p>';
     openModal('📁 Racines par EPCI', html, '<button class="btn btn-secondary" onclick="openDossiersManagerModal()">Retour</button>');
@@ -3518,6 +3541,21 @@ async function deleteEpciRoot(id) {
     await idbMetaDelete(id);
     openEpciRootsModal();
     showToast('Racine EPCI supprimée — retour au code par défaut');
+}
+async function editEpciRPattern(id) {
+    const code = id.replace('epci_r_', '');
+    const cur = await getEpciRTemplate(code);
+    const answer = window.prompt('Motif du dossier client R pour l’EPCI ' + code + '\nPlaceholders : {CODE} {NOM} {VILLE} {DME}\n(vide = motif par défaut "{CODE} {NOM} {VILLE} {DME}") :', cur);
+    if (answer === null) return;
+    const v = String(answer).trim();
+    if (v === '' || v === '{CODE} {NOM} {VILLE} {DME}') await idbMetaDelete(id);
+    else await idbMetaPut(id, v);
+    openEpciRootsModal();
+}
+async function deleteEpciRPattern(id) {
+    await idbMetaDelete(id);
+    openEpciRootsModal();
+    showToast('Motif R supprimé — retour au motif par défaut');
 }
 
 let __dossierPersistTimer = null;
