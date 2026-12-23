@@ -9098,7 +9098,6 @@ async function switchDossier(id) {
     if (rec && rec.data) currentReport = rec.data;
     setDossierActifId(id);
     refreshAfterDossierSwitch();
-    showToast('📂 Dossier « ' + (target.nom || 'sans nom') + ' » ouvert');
 }
 async function newDossier() {
     const curId = getDossierActifId();
