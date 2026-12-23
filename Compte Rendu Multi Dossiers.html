@@ -3483,14 +3483,23 @@ async function resolveDossierDir(reportData, indexEntry) {
 }
 // --- Gestion des racines personnalisées par EPCI (modifiables après coup) ---
 async function openEpciRootsModal() {
-    const rows = (await idbMetaAll()).filter(r => typeof r.id === 'string' && r.id.indexOf('epci_root_') === 0);
+    const keys = (typeof localAidsDb === 'object' && localAidsDb) ? Object.keys(localAidsDb) : [];
+    const rows = [];
+    for (const k of keys) {
+        const name = (localAidsDb[k] && localAidsDb[k].name) || k;
+        const code = initialesEPCI(name) || String(k).toUpperCase();
+        const rec = await idbMetaGet('epci_root_' + code);
+        const custom = rec && rec.value ? String(rec.value) : null;
+        rows.push({ code: code, name: name, custom: custom });
+    }
     const html = rows.length ? rows.map(r => `<div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid #eee; flex-wrap:wrap;">
-        <strong style="color:var(--primary-color);">${escapeHtml(r.id.replace('epci_root_', ''))}</strong>
-        <span style="font-size:0.85rem;">→ ${escapeHtml(String(r.value))}</span>
-        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('${escapeHtml(r.id)}')" title="Modifier la racine de cet EPCI">✏️</button>
-        <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteEpciRoot('${escapeHtml(r.id)}')" title="Supprimer : retour au code EPCI par défaut">🗑️</button>
+        <strong style="color:var(--primary-color);">${escapeHtml(r.code)}</strong>
+        <small style="color:#666;">${escapeHtml(r.name)}</small>
+        <span style="font-size:0.85rem;">→ racine : <strong>${escapeHtml(r.custom || (r.code + ' (défaut)'))}</strong></span>
+        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Changer la racine de cet EPCI">🔄 Changer la racine</button>
+        ${r.custom ? `<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Retour au code EPCI par défaut">🗑️</button>` : ''}
     </div>`).join('')
-    : '<p style="font-size:0.85rem; color:#666;">Aucune racine EPCI personnalisée — par défaut, la racine de chaque EPCI est son code (ex. TVV).</p>';
+    : '<p style="font-size:0.85rem; color:#666;">Aucune EPCI connue.</p>';
     openModal('📁 Racines par EPCI', html, '<button class="btn btn-secondary" onclick="openDossiersManagerModal()">Retour</button>');
 }
 async function editEpciRoot(id) {
