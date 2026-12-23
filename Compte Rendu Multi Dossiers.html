@@ -3327,8 +3327,9 @@ function initialesConseiller(nomConseiller) {
 function sanitizeSegment(s) {
     return String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '');
 }
-// Construit le motif de chemin par défaut, à deux niveaux : "EPCI / NOM VILLE CONSEILLER"
-// ex. "TVV/BATTAGLINI Antony-le-Tillac DME" (la racine EPCI est le 1er niveau, personnalisable)
+// Construit le motif de chemin par défaut, à deux niveaux :
+// "<racine EPCI>/<CODE EPCI> <NOM> <VILLE> <CONSEILLER>"
+// ex. "CVL/CVL BATTAGLINI Antony-le-Tillac DME" (racine globale ex. c:.../cc, racine EPCI = CVL)
 function dossierPathPattern(reportData, indexEntry) {
     const fin = (reportData && reportData.finance) || {};
     const info = (reportData && reportData.info) || {};
@@ -3341,7 +3342,7 @@ function dossierPathPattern(reportData, indexEntry) {
     const nom = sanitizeSegment(nomBase || 'Dossier');
     const ville = sanitizeSegment(info.ville || '');
     const cons = initialesConseiller(info.conseiller || '');
-    const dossierPart = [nom, ville, cons].filter(Boolean).join(' ');
+    const dossierPart = [epciInit, nom, ville, cons].filter(Boolean).join(' ');
     return epciInit ? epciInit + '/' + dossierPart : dossierPart;
 }
 async function ensureHandlePermission(handle, mode) {
