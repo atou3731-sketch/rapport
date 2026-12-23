@@ -3403,6 +3403,31 @@ async function editDossierPath(id) {
     renderArchiveList();
     showToast('✅ Chemin mis à jour pour « ' + e.nom + ' »');
 }
+// Modifie la racine de l'EPCI du dossier (bouton ✏️ EPCI sur la ligne du dossier).
+async function editDossierEpciRoot(id) {
+    const list = loadDossiersIndex();
+    const e = list.find(d => d.id === id);
+    if (!e) return;
+    let reportData = currentReport;
+    if (id !== getDossierActifId()) {
+        const rec = await idbGetDossier(id);
+        if (rec && rec.data) reportData = rec.data;
+    }
+    const epciKey = (reportData && reportData.finance && reportData.finance.epci) || '';
+    const epciObj = epciKey && typeof localAidsDb !== 'undefined' ? localAidsDb[epciKey] : null;
+    const epciName = (epciObj && epciObj.name) || epciKey || '';
+    const code = initialesEPCI(epciName) || 'EPCI';
+    const rootRec = await idbMetaGet('epci_root_' + code);
+    const cur = rootRec && rootRec.value ? String(rootRec.value) : code;
+    const answer = window.prompt('Racine de l’EPCI ' + code + (epciName ? ' — ' + epciName : '') + ' (vide = code par défaut « ' + code + ' ») :', cur);
+    if (answer === null) return;
+    const v = String(answer).trim();
+    if (v === '' || v === code) await idbMetaDelete('epci_root_' + code);
+    else await idbMetaPut('epci_root_' + code, v);
+    renderDossiersManagerList();
+    renderArchiveList();
+    showToast('✅ Racine EPCI ' + code + ' : ' + (v === '' || v === code ? code + ' (défaut)' : v));
+}
 // Résout le dossier de sauvegarde du dossier : motif pré-rempli et modifiable (prompt),
 // sous-dossiers créés si besoin, chemin mémorisé dans l'entrée du dossier (pathPerso).
 // Retourne { dir, cleanup } (cleanup supprime le dossier créé si l'enregistrement est ensuite annulé),
@@ -9313,6 +9338,7 @@ function renderDossiersManagerList() {
             <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')" title="Supprimer définitivement ce dossier (en cours)">🗑️</button>
             <small style="color:#888; width:100%;">📁 chemin : ${escapeHtml(d.pathPerso || 'motif auto « EPCI NOM VILLE CONSEILLER »')}</small>
             <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editDossierPath('${d.id}')" title="Modifier le chemin mémorisé pour ce dossier">✏️ chemin</button>
+            <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editDossierEpciRoot('${d.id}')" title="Changer la racine de l'EPCI de ce dossier">✏️ EPCI</button>
         </div>`;
     }).join('');
 }
@@ -9339,6 +9365,7 @@ function renderArchiveList() {
             <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','en_cours')">🔓 Rouvrir</button>
             <button type="button" class="btn btn-info" style="padding:3px 8px; font-size:0.75rem;" onclick="exportDossierJSON('${d.id}')">📥 .json</button>
             <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editDossierPath('${d.id}')" title="Modifier le chemin mémorisé pour ce dossier">✏️ chemin</button>
+            <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editDossierEpciRoot('${d.id}')" title="Changer la racine de l'EPCI de ce dossier">✏️ EPCI</button>
             <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')">🗑️ Supprimer définitivement</button>
             <small style="color:#888; width:100%;">📁 chemin : ${escapeHtml(d.pathPerso || 'motif auto « EPCI NOM VILLE CONSEILLER »')}</small>
         </div>`;
