@@ -3419,7 +3419,7 @@ async function editDossierEpciRoot(id) {
     const code = initialesEPCI(epciName) || 'EPCI';
     const rootRec = await idbMetaGet('epci_root_' + code);
     const cur = rootRec && rootRec.value ? String(rootRec.value) : code;
-    const answer = window.prompt('Racine de l’EPCI ' + code + (epciName ? ' — ' + epciName : '') + ' (vide = code par défaut « ' + code + ' ») :', cur);
+    const answer = window.prompt('Chemin du dossier racine de l’EPCI ' + code + (epciName ? ' — ' + epciName : '') + ' (sous la racine globale, ex. cc/CVL — vide = code par défaut « ' + code + ' ») :', cur);
     if (answer === null) return;
     const v = String(answer).trim();
     if (v === '' || v === code) await idbMetaDelete('epci_root_' + code);
@@ -3449,14 +3449,16 @@ async function resolveDossierDir(reportData, indexEntry) {
     const stored = (indexEntry && indexEntry.pathPerso) || defRel;
     let rel = stored;
     if (typeof window.prompt === 'function') {
-        const answer = window.prompt('Chemin de sauvegarde sous la racine globale (1er niveau = racine de l’EPCI, modifiable) :', stored);
+        const answer = window.prompt('Chemin de sauvegarde sous la racine globale (avant-dernier niveau = dossier de la racine EPCI, ex. cc/CVL — modifiable) :', stored);
         if (answer === null) return { cancelled: true };
         if (String(answer).trim() !== '') rel = String(answer).trim();
     }
-    // mémorise la racine EPCI personnalisée (1er segment différent du code EPCI)
+    // mémorise le CHEMIN de la racine EPCI (dossier où est stockée la racine, ex. "cc/CVL") :
+    // tout le chemin saisi sauf le dernier niveau (dossier du dossier, ex. "CVL BATTAGLINI Chinon DME")
     if (epciCode) {
-        const firstSeg = rel.split('/').map(sanitizeSegment).filter(Boolean)[0] || '';
-        if (firstSeg && firstSeg !== epciCode) await idbMetaPut('epci_root_' + epciCode, firstSeg);
+        const segs = rel.split('/').map(sanitizeSegment).filter(Boolean);
+        const root = segs.length > 1 ? segs.slice(0, -1).join('/') : '';
+        if (root && root !== epciCode) await idbMetaPut('epci_root_' + epciCode, root);
         else await idbMetaDelete('epci_root_' + epciCode);
     }
     if (indexEntry && rel && rel !== indexEntry.pathPerso) {
@@ -3506,7 +3508,7 @@ async function editEpciRoot(id) {
     const code = id.replace('epci_root_', '');
     const rec = await idbMetaGet(id);
     const cur = rec && rec.value ? String(rec.value) : code;
-    const answer = window.prompt('Racine personnalisée pour l’EPCI ' + code + ' (sous la racine globale) :', cur);
+    const answer = window.prompt('Chemin du dossier racine de l’EPCI ' + code + ' (sous la racine globale, ex. cc/CVL — vide = code par défaut) :', cur);
     if (answer === null) return;
     const v = String(answer).trim();
     if (v === '') await idbMetaDelete(id); else await idbMetaPut(id, v);
