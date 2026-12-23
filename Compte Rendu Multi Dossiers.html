@@ -1652,6 +1652,17 @@
                 </div>
             </div>
 
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="clientTelephone">Téléphone :</label>
+                    <input type="text" id="clientTelephone" class="form-control" placeholder="ex: 06 00 00 00 00" oninput="updateInfo('telephone', this.value)">
+                </div>
+                <div class="form-group">
+                    <label for="clientEmail">Email :</label>
+                    <input type="text" id="clientEmail" class="form-control" placeholder="ex: client@email.com" oninput="updateInfo('email', this.value)">
+                </div>
+            </div>
+
             <details style="margin-top:12px; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; background:#fff;">
                 <summary style="cursor:pointer; font-weight:600; color:#430425; font-size:0.9rem;">➕️ Deuxième personne à la même adresse (co-bénéficiaire / conjoint)</summary>
                 <div class="grid-2" style="margin-top:10px;">
@@ -1675,17 +1686,6 @@
                     </div>
                 </div>
             </details>
-
-            <div class="grid-2">
-                <div class="form-group">
-                    <label for="clientTelephone">Téléphone :</label>
-                    <input type="text" id="clientTelephone" class="form-control" placeholder="ex: 06 00 00 00 00" oninput="updateInfo('telephone', this.value)">
-                </div>
-                <div class="form-group">
-                    <label for="clientEmail">Email :</label>
-                    <input type="text" id="clientEmail" class="form-control" placeholder="ex: client@email.com" oninput="updateInfo('email', this.value)">
-                </div>
-            </div>
 
             <div class="grid-3">
                 <div class="form-group">
@@ -18769,7 +18769,7 @@ function renderPDFPreview() {
                     <tr><td class="label" style="color:${pCol};">Email :</td><td>${info.email || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Adresse des particuliers :</td><td>${escapeHtml([info.adresse, info.codePostal, info.ville].filter(x => x && String(x).trim() !== '').join(', ') || '-')}</td></tr>
                     ${info.adresseTravaux ? `<tr><td class="label" style="color:${pCol};">Adresse du bien / des travaux :</td><td>${escapeHtml([info.adresseTravaux, info.codePostalTravaux, info.villeTravaux].filter(x => x && String(x).trim() !== '').join(', '))}</td></tr>` : ''}
-                    ${(info.nom2 || info.prenom2) ? `<tr><td class="label" style="color:${pCol};">2e personne (même adresse) :</td><td><strong style="white-space:nowrap;">${escapeHtml([info.prenom2, info.nom2].filter(Boolean).join('\u00A0'))}</strong>${[info.telephone2, info.email2].filter(x => x && String(x).trim() !== '').map(escapeHtml).join(' — ') || ''}</td></tr>` : ''}
+                    ${(info.nom2 || info.prenom2) ? `<tr><td class="label" style="color:${pCol};">2e personne (même adresse) :</td><td><strong style="white-space:nowrap;">${escapeHtml([info.prenom, info.nom].filter(Boolean).join('\u00A0'))}</strong>${[info.email].filter(x => x && String(x).trim() !== '').map(escapeHtml).join(' — ') || ''}</td></tr>` : ''}
                     ${(info.refNom || info.refPrenom) ? `<tr><td class="label" style="color:${pCol};">Personne référente :</td><td><strong>${escapeHtml([info.refPrenom, info.refNom].filter(Boolean).join(' '))}</strong>${(info.refLien ? ' (' + escapeHtml(info.refLien) + ')' : '')}${(info.refTelephone && String(info.refTelephone).trim() !== '') ? ' - ' + escapeHtml(info.refTelephone) : ''}${(info.refEmail && String(info.refEmail).trim() !== '') ? ' - ' + escapeHtml(info.refEmail) : ''}</td></tr>` : ''}
                     <tr><td class="label" style="color:${pCol};">Date du rendez-vous :</td><td>${formattedDate || '-'}</td></tr>
                     <tr><td class="label" style="color:${pCol};">Type de mission :</td><td>${missionStr || '-'}</td></tr>
