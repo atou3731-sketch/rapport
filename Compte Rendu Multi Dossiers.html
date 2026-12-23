@@ -3370,6 +3370,19 @@ async function getEpciPathC(code) {
     } catch (e) {}
     return code;
 }
+// C réel choisi à l'explorateur de fichiers (handle mémorisé par EPCI, prioritaire sur le chemin texte)
+async function getEpciDirHandle(code) {
+    try {
+        const rec = await idbMetaGet('epci_dir_' + code);
+        if (rec && rec.value) {
+            const ok = await ensureHandlePermission(rec.value, 'readwrite');
+            if (ok) return rec.value;
+        }
+    } catch (e) {}
+    return null;
+}
+async function setEpciDirHandle(code, handle) { await idbMetaPut('epci_dir_' + code, handle); }
+async function clearEpciDirHandle(code) { await idbMetaDelete('epci_dir_' + code); }
 async function ensureHandlePermission(handle, mode) {
     try {
         let p = await handle.queryPermission({ mode: mode || 'readwrite' });
@@ -3444,6 +3457,20 @@ async function editDossierEpciRoot(id) {
     const epciObj = epciKey && typeof localAidsDb !== 'undefined' ? localAidsDb[epciKey] : null;
     const epciName = (epciObj && epciObj.name) || epciKey || '';
     const code = initialesEPCI(epciName) || 'EPCI';
+    if (typeof window.showDirectoryPicker === 'function') {
+        try {
+            const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            await setEpciDirHandle(code, handle);
+            renderDossiersManagerList();
+            renderArchiveList();
+            showToast('✅ C pour ' + code + ' : dossier « ' + (handle.name || code) + ' »');
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+            renderDossiersManagerList();
+            renderArchiveList();
+        }
+        return;
+    }
     const rootRec = await idbMetaGet('epci_root_' + code);
     const cur = rootRec && rootRec.value ? String(rootRec.value) : code;
     const answer = window.prompt('Chemin du dossier racine de l’EPCI ' + code + (epciName ? ' — ' + epciName : '') + ' (sous la racine globale, ex. cc/CVL — vide = code par défaut « ' + code + ' ») :', cur);
@@ -3458,14 +3485,40 @@ async function editDossierEpciRoot(id) {
 // Résout le dossier d'enregistrement : C (chemin EPCI) / R (dossier client), tous deux pré-remplis et modifiables.
 // Retourne { dir, cleanup } ({ cancelled: true } si annulé, null si pas de racine/API).
 async function resolveDossierDir(reportData, indexEntry) {
+    const code = epciCodeFor(reportData);
+    const rDefault = await dossierFolderName(reportData, indexEntry); // R : motif EPCI (défaut "CVL NOM VILLE DME")
+    const rStored = (indexEntry && indexEntry.pathPerso) || rDefault;
+    // 1. C = dossier réel choisi à l'explorateur de fichiers pour cet EPCI (prioritaire)
+    const dirC = await getEpciDirHandle(code);
+    if (dirC) {
+        let rName = rStored;
+        if (typeof window.prompt === 'function') {
+            const a = window.prompt('Dossier client R à créer dans « ' + (dirC.name || code) + ' » (modifiable) :', rName);
+            if (a === null) return { cancelled: true };
+            if (String(a).trim() !== '') rName = String(a).trim();
+        }
+        const rSeg = sanitizeSegment(rName);
+        if (!rSeg) return { cancelled: true };
+        if (indexEntry && rSeg !== indexEntry.pathPerso) {
+            indexEntry.pathPerso = rSeg;
+            const list = loadDossiersIndex();
+            const e2 = list.find(d => d.id === indexEntry.id);
+            if (e2) e2.pathPerso = rSeg;
+            saveDossiersIndex(list);
+        }
+        try {
+            const dirR = await dirC.getDirectoryHandle(rSeg, { create: true }); // R créé si inexistant
+            await ensureHandlePermission(dirR, 'readwrite');
+            const cleanup = async () => { try { await dirC.removeEntry(rSeg); } catch (e) {} };
+            return { dir: dirR, cleanup: cleanup };                            // JSON enregistré dans C/R
+        } catch (e) { return { dir: dirC, cleanup: null }; }
+    }
+    // sinon : racine globale + chemin texte C/R
     const baseRes = await resolveBaseDir();
     if (!baseRes) return null;
     if (baseRes.cancelled) return { cancelled: true };
     const base = baseRes;
-    const code = epciCodeFor(reportData);
     const cPath = await getEpciPathC(code);                       // 1. C : chemin EPCI (modifiable, mémorisé)
-    const rDefault = await dossierFolderName(reportData, indexEntry); // 2. R : motif EPCI (défaut "CVL NOM VILLE DME")
-    const rStored = (indexEntry && indexEntry.pathPerso) || rDefault;
     const defRel = cPath + '/' + rStored;                           // 3. JSON enregistré dans C/R
     let rel = defRel;
     if (typeof window.prompt === 'function') {
@@ -3512,13 +3565,16 @@ async function openEpciRootsModal() {
         const code = initialesEPCI(name) || String(k).toUpperCase();
         const rec = await idbMetaGet('epci_root_' + code);
         const custom = rec && rec.value ? String(rec.value) : null;
-        rows.push({ code: code, name: name, custom: custom, rtpl: await getEpciRTemplate(code) });
+        const dirRec = await idbMetaGet('epci_dir_' + code);
+        const dirName = dirRec && dirRec.value ? (dirRec.value.name || code) : null;
+        rows.push({ code: code, name: name, custom: custom, dirName: dirName, rtpl: await getEpciRTemplate(code) });
     }
     const html = rows.length ? rows.map(r => `<div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid #eee; flex-wrap:wrap;">
         <strong style="color:var(--primary-color);">${escapeHtml(r.code)}</strong>
         <small style="color:#666;">${escapeHtml(r.name)}</small>
-        <span style="font-size:0.85rem;">→ C : <strong>${escapeHtml(r.custom || (r.code + ' (défaut)'))}</strong></span>
-        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Changer le chemin C de cet EPCI">🔄 Changer C</button>
+        <span style="font-size:0.85rem;">→ C : <strong>${r.dirName ? '🗂️ ' + escapeHtml(r.dirName) : escapeHtml(r.custom || (r.code + ' (défaut)'))}</strong></span>
+        <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Changer C : ouvre l'explorateur de fichiers pour choisir le dossier">🔄 Changer C</button>
+        ${r.dirName ? `<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="clearEpciDir('${escapeHtml(r.code)}')" title="Supprimer le dossier C choisi">🗑️ C</button>` : ''}
         ${r.custom ? `<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteEpciRoot('epci_root_${escapeHtml(r.code)}')" title="Retour au code EPCI par défaut">🗑️</button>` : ''}
         <span style="font-size:0.85rem;">→ R : <strong>${escapeHtml(r.rtpl)}</strong></span>
         <button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editEpciRPattern('epci_r_${escapeHtml(r.code)}')" title="Personnaliser le motif R de cet EPCI (placeholders {CODE} {NOM} {VILLE} {DME})">✏️ Changer R</button>
@@ -3529,6 +3585,19 @@ async function openEpciRootsModal() {
 }
 async function editEpciRoot(id) {
     const code = id.replace('epci_root_', '');
+    // Ouvre l'explorateur de fichiers pour déterminer le chemin C de cet EPCI
+    if (typeof window.showDirectoryPicker === 'function') {
+        try {
+            const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            await setEpciDirHandle(code, handle);
+            showToast('✅ C pour ' + code + ' : dossier « ' + (handle.name || code) + ' »');
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+        }
+        openEpciRootsModal();
+        return;
+    }
+    // Repli sans API : saisie texte du chemin
     const rec = await idbMetaGet(id);
     const cur = rec && rec.value ? String(rec.value) : code;
     const answer = window.prompt('Chemin du dossier racine de l’EPCI ' + code + ' (sous la racine globale, ex. cc/CVL — vide = code par défaut) :', cur);
@@ -3536,6 +3605,11 @@ async function editEpciRoot(id) {
     const v = String(answer).trim();
     if (v === '') await idbMetaDelete(id); else await idbMetaPut(id, v);
     openEpciRootsModal();
+}
+async function clearEpciDir(code) {
+    await clearEpciDirHandle(code);
+    openEpciRootsModal();
+    showToast('Dossier C supprimé pour ' + code + ' — retour au chemin texte/défaut');
 }
 async function deleteEpciRoot(id) {
     await idbMetaDelete(id);
