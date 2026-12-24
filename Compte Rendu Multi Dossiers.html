@@ -3187,11 +3187,11 @@ function idbOpen() {
         req.onerror = () => reject(req.error);
     });
 }
-async function idbPutDossier(id, data) {
+async function idbPutDossier(id, data, annexes) {
     const db = await idbOpen();
     return new Promise((res, rej) => {
         const tx = db.transaction(DOSSIERS_STORE, 'readwrite');
-        tx.objectStore(DOSSIERS_STORE).put({ id: id, data: data });
+        tx.objectStore(DOSSIERS_STORE).put({ id: id, data: data, annexes: annexes || null });
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
     });
@@ -3240,6 +3240,26 @@ function saveDossiersIndex(list) {
     try { __store.setItem('renov_dossiers_index', JSON.stringify(list)); } catch (e) {}
 }
 function getDossierActifId() { return __store.getItem('renov_dossier_actif') || null; }
+function annexesSnapshotJson() {
+    try {
+        const st = (typeof annexesState === 'function') ? annexesState() : null;
+        return st ? JSON.stringify(st) : null;
+    } catch (e) { return null; }
+}
+function applyAnnexesSnapshot(json) {
+    if (!json) return false;
+    try {
+        const parsed = JSON.parse(json);
+        if (!parsed || typeof parsed !== 'object') return false;
+        annexesMem = parsed;
+        annexeLiveJson = JSON.stringify(annexesMem);
+        try { __store.setItem('renov_annexes', annexeLiveJson); } catch (e) {}
+        return true;
+    } catch (e) { return false; }
+}
+async function persistDossierActif(id) {
+    await idbPutDossier(id, JSON.parse(JSON.stringify(currentReport)), annexesSnapshotJson());
+}
 function setDossierActifId(id) {
     try { if (id) __store.setItem('renov_dossier_actif', id); else __store.removeItem('renov_dossier_actif'); } catch (e) {}
 }
@@ -3648,7 +3668,7 @@ function scheduleDossierPersist() {
         const id = getDossierActifId();
         if (!id) return;
         try {
-            await idbPutDossier(id, JSON.parse(JSON.stringify(currentReport)));
+            await persistDossierActif(id);
             const list = loadDossiersIndex();
             const e = list.find(d => d.id === id);
             if (e) { e.nom = dossierNomAuto(); e.updatedAt = new Date().toISOString(); saveDossiersIndex(list); renderDossiersBar(); }
@@ -9233,12 +9253,13 @@ async function initDossiers() {
             list = [{ id: id, nom: dossierNomAuto(), statut: 'en_cours', createdAt: now, updatedAt: now }];
             saveDossiersIndex(list);
             setDossierActifId(id);
-            await idbPutDossier(id, JSON.parse(JSON.stringify(currentReport)));
+            await persistDossierActif(id);
         } else {
             if (!actif || !list.some(d => d.id === actif)) actif = list[0].id;
             setDossierActifId(actif);
             const rec = await idbGetDossier(actif);
             if (rec && rec.data) currentReport = rec.data;
+            if (rec && rec.annexes) applyAnnexesSnapshot(rec.annexes);
         }
     } catch (e) {}
     renderDossiersBar();
@@ -9249,16 +9270,17 @@ async function switchDossier(id) {
     if (!target) return;
     const curId = getDossierActifId();
     if (curId && curId !== id) {
-        try { await idbPutDossier(curId, JSON.parse(JSON.stringify(currentReport))); } catch (e) {}
+        try { await persistDossierActif(curId); } catch (e) {}
     }
     const rec = await idbGetDossier(id);
     if (rec && rec.data) currentReport = rec.data;
+    if (rec && rec.annexes) applyAnnexesSnapshot(rec.annexes);
     setDossierActifId(id);
     refreshAfterDossierSwitch();
 }
 async function newDossier() {
     const curId = getDossierActifId();
-    if (curId) { try { await idbPutDossier(curId, JSON.parse(JSON.stringify(currentReport))); } catch (e) {} }
+    if (curId) { try { await persistDossierActif(curId); } catch (e) {} }
     const id = newDossierId();
     const now = new Date().toISOString();
     const list = loadDossiersIndex();
@@ -9367,7 +9389,7 @@ async function exportDossierJSON(id) {
     if (!e) return;
     const rec = await idbGetDossier(id);
     if (!rec || !rec.data) { showToast('❌ Données du dossier introuvables'); return; }
-    const payload = { formatVersion: 2, exportedAt: new Date().toISOString(), currentReport: sanitizeFinanceSensitiveData(JSON.parse(JSON.stringify(rec.data))), ...snapshotReferentiels() };
+    const payload = { formatVersion: 2, exportedAt: new Date().toISOString(), currentReport: sanitizeFinanceSensitiveData(JSON.parse(JSON.stringify(rec.data))), annexes: rec.annexes || null, ...snapshotReferentiels() };
     const filename = 'Dossier_' + String(e.nom || 'sans_nom').replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
     let startIn = null, cleanup = null, cancelled = false;
     try {
@@ -9410,13 +9432,14 @@ function importDossiersJSON(event) {
                 const nom = (d.nom && String(d.nom).trim()) || [info.nom, info.prenom].filter(Boolean).join(' ').trim() || 'Dossier importé';
                 const now = new Date().toISOString();
                 list.push({ id: id, nom: nom, statut: d.statut === 'cloture' ? 'cloture' : 'en_cours', createdAt: d.createdAt || now, updatedAt: d.updatedAt || now });
-                await idbPutDossier(id, JSON.parse(JSON.stringify(d.data)));
+                await idbPutDossier(id, JSON.parse(JSON.stringify(d.data)), d.annexes || null);
                 if (!firstId) firstId = id;
             }
             saveDossiersIndex(list);
             setDossierActifId(firstId);
             const rec = await idbGetDossier(firstId);
             if (rec && rec.data) currentReport = rec.data;
+            if (rec && rec.annexes) applyAnnexesSnapshot(rec.annexes);
             refreshAfterDossierSwitch();
             const opened = list.find(x => x.id === firstId);
             showToast('✅ ' + imported.length + ' dossier(s) importé(s) — « ' + (opened ? opened.nom : '') + ' » ouvert');
@@ -9435,7 +9458,7 @@ async function registerImportedDossier() {
         list.push({ id: id, nom: dossierNomAuto(), statut: 'en_cours', createdAt: now, updatedAt: now });
         saveDossiersIndex(list);
         setDossierActifId(id);
-        await idbPutDossier(id, JSON.parse(JSON.stringify(currentReport)));
+        await persistDossierActif(id);
         renderDossiersBar();
     } catch (e) {}
 }
