@@ -3508,13 +3508,7 @@ async function resolveDossierDir(reportData, indexEntry) {
     // 1. C = dossier réel choisi à l'explorateur de fichiers pour cet EPCI (prioritaire)
     const dirC = await getEpciDirHandle(code);
     if (dirC) {
-        let rName = rStored;
-        if (typeof window.prompt === 'function') {
-            const a = window.prompt('Dossier client R à créer dans « ' + (dirC.name || code) + ' » (modifiable) :', rName);
-            if (a === null) return { cancelled: true };
-            if (String(a).trim() !== '') rName = String(a).trim();
-        }
-        const rSeg = sanitizeSegment(rName);
+        const rSeg = sanitizeSegment(rStored);
         if (!rSeg) return { cancelled: true };
         if (indexEntry && rSeg !== indexEntry.pathPerso) {
             indexEntry.pathPerso = rSeg;
@@ -3536,13 +3530,7 @@ async function resolveDossierDir(reportData, indexEntry) {
     if (baseRes.cancelled) return { cancelled: true };
     const base = baseRes;
     const cPath = await getEpciPathC(code);                       // 1. C : chemin EPCI (modifiable, mémorisé)
-    const defRel = cPath + '/' + rStored;                           // 3. JSON enregistré dans C/R
-    let rel = defRel;
-    if (typeof window.prompt === 'function') {
-        const answer = window.prompt('Enregistrement du JSON sous la racine globale — C/R (C = chemin EPCI, R = dossier client, modifiables) :', defRel);
-        if (answer === null) return { cancelled: true };
-        if (String(answer).trim() !== '') rel = String(answer).trim();
-    }
+    const rel = cPath + '/' + rStored;                              // 3. JSON enregistré dans C/R
     const segs = rel.split('/').map(sanitizeSegment).filter(Boolean);
     if (!segs.length) return { cancelled: true };
     // mémorise C = tout le chemin sauf le dernier niveau (dernier niveau = R)
@@ -9363,6 +9351,10 @@ async function saveJSONFile(obj, suggestedName, startInDir, cleanup) {
                 // Annulé : on supprime le dossier créé pour cet export s'il est vide
                 if (typeof cleanup === 'function') { try { await cleanup(); } catch (err) {} }
                 return false;
+            }
+            if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+                // Accés fichiers refusé (file://) : la boîte ne peut pas s'ouvrir dans C/R
+                showToast('⚠️ Autorisez l’accès aux fichiers (« Autoriser à chaque visite ») pour enregistrer dans le dossier paramétré — sinon téléchargement classique.');
             }
         }
     }
