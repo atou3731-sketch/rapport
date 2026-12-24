@@ -9443,7 +9443,7 @@ function openDossiersManagerModal() {
     const list = loadDossiersIndex();
     const ouverts = list.filter(d => d.statut !== 'cloture');
     const nbArchives = list.length - ouverts.length;
-    openModal('⚙️ Paramétrage des sauvegardes (' + ouverts.length + ' dossier(s) en cours)',
+    openModal('📁 Dossiers en cours (' + ouverts.length + ')',
         '<div id="dossiers-manager-list"></div>' + (nbArchives > 0 ? '<p style="font-size:0.82rem; color:#888; margin-top:8px;">📦 ' + nbArchives + ' dossier(s) clôturé(s) dans l’archive.</p>' : ''),
         `<button class="btn btn-secondary" onclick="openEpciRootsModal()" title="Paramètres de sauvegarde par EPCI (chemin C, motif R)">📁 Paramètres de sauvegarde</button>
          ${nbArchives > 0 ? '<button class="btn btn-secondary" onclick="openArchiveModal()">📦 Archive (' + nbArchives + ')</button>' : ''}
