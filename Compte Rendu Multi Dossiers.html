@@ -9445,10 +9445,7 @@ function openDossiersManagerModal() {
     const nbArchives = list.length - ouverts.length;
     openModal('📁 Dossiers en cours (' + ouverts.length + ')',
         '<div id="dossiers-manager-list"></div>' + (nbArchives > 0 ? '<p style="font-size:0.82rem; color:#888; margin-top:8px;">📦 ' + nbArchives + ' dossier(s) clôturé(s) dans l’archive.</p>' : ''),
-        `<button class="btn btn-primary" onclick="newDossier(); closeModal();">➕ Nouveau dossier</button>
-         <button class="btn btn-info" onclick="exportAllDossiersJSON()">📥 Tout exporter (.json)</button>
-         <button class="btn btn-primary" onclick="document.getElementById('dossiersJsonInput').click()">📂 Importer (.json)</button>
-         <button class="btn btn-secondary" onclick="openEpciRootsModal()" title="Paramètres de sauvegarde par EPCI (chemin C, motif R)">📁 Paramètres de sauvegarde</button>
+        `<button class="btn btn-secondary" onclick="openEpciRootsModal()" title="Paramètres de sauvegarde par EPCI (chemin C, motif R)">📁 Paramètres de sauvegarde</button>
          ${nbArchives > 0 ? '<button class="btn btn-secondary" onclick="openArchiveModal()">📦 Archive (' + nbArchives + ')</button>' : ''}
          <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>`);
     renderDossiersManagerList();
@@ -9468,7 +9465,6 @@ function renderDossiersManagerList() {
             <small style="color:#888;">${mod}</small>
             ${d.id === actif ? '<strong style="color:var(--accent-color); font-size:0.78rem;">ACTIF</strong>' : `<button type="button" class="btn btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="switchDossier('${d.id}'); closeModal();">Ouvrir</button>`}
             <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','cloture')">🏁 Clôturer</button>
-            <button type="button" class="btn btn-info" style="padding:3px 8px; font-size:0.75rem;" onclick="exportDossierJSON('${d.id}')">📥 .json</button>
             <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')" title="Supprimer définitivement ce dossier (en cours)">🗑️</button>
         </div>`;
     }).join('');
@@ -9494,7 +9490,6 @@ function renderArchiveList() {
             <strong style="font-size:0.88rem;">${nom}</strong>
             <small style="color:#888;">clôturé le ${mod}</small>
             <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:0.75rem;" onclick="setDossierStatut('${d.id}','en_cours')">🔓 Rouvrir</button>
-            <button type="button" class="btn btn-info" style="padding:3px 8px; font-size:0.75rem;" onclick="exportDossierJSON('${d.id}')">📥 .json</button>
             <button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteDossier('${d.id}')">🗑️ Supprimer définitivement</button>
         </div>`;
     }).join('');
