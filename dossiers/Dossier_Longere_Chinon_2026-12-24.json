@@ -1,0 +1,341 @@
+{
+  "formatVersion": 2,
+  "exportedAt": "2026-12-24T10:56:16.186Z",
+  "currentReport": {
+    "info": {
+      "nom": "",
+      "prenom": "",
+      "telephone": "",
+      "email": "",
+      "nom2": "",
+      "prenom2": "",
+      "telephone2": "",
+      "email2": "",
+      "adresse": "",
+      "codePostal": "",
+      "ville": "",
+      "adresseTravaux": "",
+      "codePostalTravaux": "",
+      "villeTravaux": "",
+      "refNom": "",
+      "refPrenom": "",
+      "refTelephone": "",
+      "refEmail": "",
+      "refLien": "",
+      "date": "2026-12-24",
+      "conseiller": "",
+      "annee": "",
+      "surface": "",
+      "typeMission": [
+        "Visite à domicile"
+      ],
+      "motifMission": "Visite à domicile — conseil rénovation énergétique globale : audit énergétique réalisé (2 DPE, logement classé E) et étude MaPrimeRénov' Parcours accompagné (2 gestes d'isolation minimum, MAR obligatoire).",
+      "intro": "Longère en tuffeau achetée en juin-juillet 2024 (ancienne propriété d'une grand-mère, rénovée en l'état). Travaux déjà réalisés : ouverture de trémie d'escalier intérieur, agrandissement de la zone de vie, dépose des renforts planchers et isolation à l'étage. Isolation existante des murs extérieurs : 8 cm de polystyrène + placo (années 70) — inadapté au bâti en pierre, quasi-étanche à la vapeur d'eau, il emprisonne l'humidité entre la pierre et l'isolant (risque de dégradation structurelle). Combles : laine de verre très compactée et dégradée (ravagée par une fouine), à refaire entièrement. Chauffage actuel : 4 radiateurs électriques au rez-de-chaussée + insert bois ; étage non chauffé. Pas de VMC. Pas de raccordement au tout-à-l'égout (fosse toutes eaux hors normes, mise en conformité obligatoire sous 2 ans ; sol peu perméable, surface insuffisante pour un drain classique — microstation envisageable). Tableau électrique d'époque non conforme + second tableau intermédiaire à repenser. Tuyaux du chauffe-eau (200 L) non calorifugés.",
+      "coverPhoto": "",
+      "coverPhotoLegende": "",
+      "photos": [],
+      "photosLegendes": "",
+      "conclusion": "Prochaines étapes : 1) Envoyer les deux DPE/audit par mail (transmettre via la carte de visite laissée sur place — audit ~50-60 pages + DPE classé E). 2) Transmettre le RFR (montant + nombre d'occupants permanents : 2 personnes) par mail, après Noël. 3) Produire le rapport complet de préconisations de travaux avec comparatif des deux DPE, à remettre en début d'année 2027.",
+      "precoDisplayMode": "fourchette",
+      "includeRenoInPdf": true,
+      "includeAnnexesInPdf": true
+    },
+    "plan": {
+      "includeInPdf": false,
+      "unite": "m",
+      "zoom": 40,
+      "murs": [],
+      "pieces": [],
+      "hauteur3d": 2.5,
+      "menuiseries": [],
+      "systemes": []
+    },
+    "biblio3clPdf": true,
+    "priorities": [
+      {
+        "preco": "Traiter impérativement les causes d'humidité (remontées capillaires, infiltrations) AVANT tout travaux d'isolation : condition de pérennité exigée par le guide des aides Anah et par les fiches CEE, sous peine de dégradation des isolants et de refus de prise en charge.",
+        "comment": "Préalable indispensable : traiter les causes d’humidité (polystyrène à déposer) avant toute isolation."
+      },
+      {
+        "preco": "Sur bâti ancien (pierre, pisé, torchis, colombage — avant 1948), utiliser impérativement un isolant perspirant (fibre de bois, chaux-chanvre) compatible avec l'hygrométrie du mur : ne jamais bloquer la migration de vapeur d'eau, sous peine de dégrader la maçonnerie.",
+        "comment": "Remplacer le polystyrène par un isolant biosourcé (chanvre ou laine de bois) adapté au bâti en tuffeau — meilleure inertie thermique, notamment en été."
+      },
+      {
+        "preco": "Isoler les rampants de toiture pour atteindre R ≥ 6 m².K/W (fiche BAR-EN-101) en double couche croisée avec pare-vapeur continu, traitement des ponts thermiques en pied de rampant et trappe de visite isolée.",
+        "comment": "Refaire entièrement l’isolation des rampants : objectif R = 6 m².K/W, soit environ 30 cm."
+      },
+      {
+        "preco": "Remplacer les menuiseries en simple vitrage par des fenêtres ou portes-fenêtres complètes avec Uw ≤ 1,3 W/m².K et Sw ≥ 0,3 (fiche BAR-EN-104) : éligible à la prime CEE ; en parcours accompagné, le remplacement des menuiseries compte comme geste d'isolation (au moins 25 % des parois vitrées du logement).",
+        "comment": "Remplacer les 2 fenêtres bois + Velux prévus (objectif : 25 % des surfaces vitrées)."
+      },
+      {
+        "preco": "En rénovation d'ampleur, installer une VMC double flux haute performance (rendement de l'échangeur ≥ 85 %, certifiée NF 205 — fiche BAR-TH-125) : prime CEE et intégration au parcours accompagné Anah.",
+        "comment": "Installer une VMC double flux : entrées d’air dans les chambres, extraction cuisine, salle de bain et WC (spa en projet)."
+      },
+      {
+        "preco": "Remplacer un foyer ouvert ou un appareil ancien par un poêle à granulés ou un insert labellisé Flamme Verte 7 étoiles (fiche BAR-TH-112), éligible à la prime CEE ; bonification Coup de pouce uniquement en remplacement d'un appareil indépendant au charbon.",
+        "comment": "Poêle à granulés / insert bois (assèche l’air du bâti ancien) ; alternative PAC air gainable. Éviter les splits muraux."
+      },
+      {
+        "preco": "Faire réaliser l'audit énergétique réglementaire (méthode 3CL) et mobiliser un Mon Accompagnateur Rénov' (MAR) agréé Anah : prérequis obligatoires du parcours accompagné MaPrimeRénov' pour une rénovation d'ampleur (guide des aides Anah).",
+        "comment": "Audit énergétique 3CL + MAR (prérequis MaPrimeRénov’ Parcours accompagné). Voir aussiposte « divers » : mise en conformité fosse toutes eaux sous 2 ans (microstation)."
+      }
+    ],
+    "postes": {
+      "structure": {
+        "selectedDescs": [
+          "Bâti ancien en pierre (avant 1948) : enduits ciment étanches appliqués en pied de façade, favorisant les remontées capillaires, le salpêtre et le cloquage des peintures."
+        ],
+        "customDesc": "",
+        "selectedPrecos": {
+          "Traiter impérativement les causes d'humidité (remontées capillaires, infiltrations) AVANT tout travaux d'isolation : condition de pérennité exigée par le guide des aides Anah et par les fiches CEE, sous peine de dégradation des isolants et de refus de prise en charge.": {
+            "qty": 1,
+            "unitCost": 8000
+          }
+        },
+        "customPreco": "",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "murs": {
+        "selectedDescs": [
+          "Construction 1975-1990 : doublage intérieur d'origine de 5 cm de polystyrène expansé, dégradé et insuffisant (R ≈ 1,5 m².K/W contre R ≥ 3,7 m².K/W exigé par la fiche BAR-EN-102)."
+        ],
+        "customDesc": "Isolation existante de 8 cm de polystyrène + placo (années 70) sur bâti en pierre de tuffeau : matériau quasi-étanche à la vapeur d’eau qui emprisonne l’humidité entre la pierre et l’isolant — risque de dégradation structurelle.",
+        "selectedPrecos": {
+          "Isoler les murs par l'intérieur (ITI) pour atteindre R ≥ 3,7 m².K/W (fiche BAR-EN-102) sur ossature indépendante avec pare-vapeur continu, en assurant la continuité de l'isolation avec les planchers et les menuiseries.": {
+            "qty": 120,
+            "unitCost": 90
+          },
+          "Sur bâti ancien (pierre, pisé, torchis, colombage — avant 1948), utiliser impérativement un isolant perspirant (fibre de bois, chaux-chanvre) compatible avec l'hygrométrie du mur : ne jamais bloquer la migration de vapeur d'eau, sous peine de dégrader la maçonnerie.": {
+            "qty": 120,
+            "unitCost": 120
+          }
+        },
+        "customPreco": "",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "toiture": {
+        "selectedDescs": [
+          "Maison des années 1950-1974 : isolation d'origine en laine de verre de 5 à 10 cm posée entre solives, aujourd'hui tassée et inefficace (R < 2 m².K/W)."
+        ],
+        "customDesc": "Laine de verre des combles très compactée et dégradée (ravagée par une fouine), à refaire entièrement.",
+        "selectedPrecos": {
+          "Isoler les rampants de toiture pour atteindre R ≥ 6 m².K/W (fiche BAR-EN-101) en double couche croisée avec pare-vapeur continu, traitement des ponts thermiques en pied de rampant et trappe de visite isolée.": {
+            "qty": 80,
+            "unitCost": 85
+          },
+          "En rénovation d'ampleur (logement classé E, F ou G, gain ≥ 2 classes DPE, au moins 2 gestes d'isolation), viser R ≥ 8 m².K/W en combles perdus pour approcher le niveau BBC Rénovation : éligible MaPrimeRénov' Parcours accompagné (audit énergétique + Mon Accompagnateur Rénov' obligatoires, plafonds de dépenses subventionnables 30 000 € HT pour 2 sauts de classe et 40 000 € HT pour 3 sauts et plus, CEE intégrés à l'aide, cumulable avec l'éco-PTZ).": {
+            "qty": 80,
+            "unitCost": 55
+          }
+        },
+        "customPreco": "",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "menuiseries": {
+        "selectedDescs": [
+          "Années 1950-1974 : menuiseries bois ou acier en simple vitrage avec joints de calfeutrement dégradés, générant des infiltrations d'air importantes."
+        ],
+        "customDesc": "À remplacer : 2 fenêtres bois + Velux prévus, soit objectif 25 % des surfaces vitrées du logement.",
+        "selectedPrecos": {
+          "Remplacer les menuiseries en simple vitrage par des fenêtres ou portes-fenêtres complètes avec Uw ≤ 1,3 W/m².K et Sw ≥ 0,3 (fiche BAR-EN-104) : éligible à la prime CEE ; en parcours accompagné, le remplacement des menuiseries compte comme geste d'isolation (au moins 25 % des parois vitrées du logement).": {
+            "qty": 8,
+            "unitCost": 450
+          }
+        },
+        "customPreco": "",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "vmc": {
+        "selectedDescs": [
+          "Maison 1948-1974 : aucune ventilation mécanique, aération par ouverture manuelle des fenêtres uniquement, avec risques de condensation en pièces humides."
+        ],
+        "customDesc": "Pas de VMC : humidité ambiante non évacuée (aggravée par le spa en projet).",
+        "selectedPrecos": {
+          "En rénovation d'ampleur, installer une VMC double flux haute performance (rendement de l'échangeur ≥ 85 %, certifiée NF 205 — fiche BAR-TH-125) : prime CEE et intégration au parcours accompagné Anah.": {
+            "qty": 1,
+            "unitCost": 7500
+          }
+        },
+        "customPreco": "Entrées d’air dans les chambres, extraction dans cuisine, salle de bain et WC.",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "chauffage": {
+        "selectedDescs": [
+          "Années 1970-1990 : chauffage électrique assuré par des convecteurs « grille-pain » (rendement 100 % mais coût d'usage très élevé et inconfort radiant)."
+        ],
+        "customDesc": "4 radiateurs électriques au rez-de-chaussée + insert bois ; étage non chauffé. Bois/pellet idéal pour assécher l’air dans ce type de bâti. Éviter les splits muraux (inconfort thermique direct).",
+        "selectedPrecos": {
+          "Remplacer un foyer ouvert ou un appareil ancien par un poêle à granulés ou un insert labellisé Flamme Verte 7 étoiles (fiche BAR-TH-112), éligible à la prime CEE ; bonification Coup de pouce uniquement en remplacement d'un appareil indépendant au charbon.": {
+            "qty": 1,
+            "unitCost": 5500
+          },
+          "En parcours accompagné Anah (logement E/F/G, gain ≥ 2 classes DPE), associer le changement de générateur à au moins 2 gestes d'isolation : la prime MaPrimeRénov' intègre alors les CEE (non cumulables séparément) et le dossier est porté par un Mon Accompagnateur Rénov' agréé.": {
+            "qty": 1,
+            "unitCost": 0
+          }
+        },
+        "customPreco": "Alternative : PAC air gainable (unité extérieure + plénum en plafond, distribution air chaud/froid réversible).",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "ecs": {
+        "selectedDescs": [
+          "Années 1970-1990 : cumulus électrique de 200 à 300 L ancien (classe énergétique C ou D), entartré, installé dans une cave non chauffée."
+        ],
+        "customDesc": "Tuyaux du chauffe-eau (200 L) non calorifugés : pertes thermiques directes.",
+        "selectedPrecos": {},
+        "customPreco": "Calorifuger les tuyaux du chauffe-eau (boudin isolant).",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      },
+      "travaux_divers": {
+        "selectedDescs": [
+          "Installation électrique d'origine (avant 1990) : tableau à fusibles, absence de disjoncteur différentiel 30 mA, installation non conforme à la norme NFC 15-100."
+        ],
+        "customDesc": "Tableau électrique d’époque non conforme ; second tableau intermédiaire à repenser. Fosse septique hors normes : mise en conformité obligatoire sous 2 ans (sol peu perméable, surface insuffisante pour un drain classique — microstation envisageable).",
+        "selectedPrecos": {
+          "Faire réaliser l'audit énergétique réglementaire (méthode 3CL) et mobiliser un Mon Accompagnateur Rénov' (MAR) agréé Anah : prérequis obligatoires du parcours accompagné MaPrimeRénov' pour une rénovation d'ampleur (guide des aides Anah).": {
+            "qty": 1,
+            "unitCost": 0
+          }
+        },
+        "customPreco": "Mise en conformité de l’assainissement non collectif (fosse toutes eaux hors normes, délai 2 ans — microstation envisageable).",
+        "photos": [],
+        "photosLegendes": [],
+        "parois": []
+      }
+    },
+    "finance": {
+      "includeInPdf": true,
+      "showAnah": true,
+      "showCee": true,
+      "showLocalAids": true,
+      "showFinancing": true,
+      "showComparison": true,
+      "epci": "cc_chinon_vienne_loire",
+      "selectedEpciAids": [],
+      "aidesLocalesCustom": 0,
+      "climateZone": "H2",
+      "climateZoneManual": false,
+      "heatingEnergy": "electrique",
+      "coupDePouceChauffage": true,
+      "coupDePouceChauffageManual": false,
+      "coupDePouceDefaultsRevision": 0,
+      "bonificationTemporaire": false,
+      "replacedEquipment": "unknown",
+      "residencePrincipale": "non",
+      "decarbonationComplete": "unknown",
+      "pacAgreement": "unknown",
+      "pacType": "pac_air_eau",
+      "logementType": "maison",
+      "pacEtas": 140,
+      "boisEtas": null,
+      "combustible": "",
+      "pacDefaultsRevision": 0,
+      "surfaceChauffee": null,
+      "installationType": "individuel",
+      "vmcMode": "autoreglable",
+      "vmcR": null,
+      "pacApplication": "moyenne",
+      "anahCategory": "bleu",
+      "parcours": "ampleur",
+      "sautDpe": 2,
+      "dpeInitial": "E",
+      "suppressionChauffageCarbone": true,
+      "marCostEst": 2000,
+      "marAidSource": "anah_epci",
+      "marEpciAid": 0,
+      "works": [],
+      "aidesLocales": 0,
+      "aidesLocalesDetail": "Aide complémentaire Communauté de Communes de Chinon, Vienne et Loire : 3 000 à 5 500 € (montant à préciser).",
+      "ecoPtzMontant": 0,
+      "ecoPtzDuree": 15,
+      "classicLoanMontant": 0,
+      "classicLoanRate": 4.9,
+      "classicLoanDuree": 10,
+      "comment": "Aides identifiées : MaPrimeRénov' Parcours accompagné (ANAH) 45 à 80 % de prise en charge sur plafond 30 000 à 40 000 € HT, soit estimation 18 000 à 32 000 € d'aides — nécessite audit énergétique + Mon Accompagnateur Rénov' (MAR) et 2 gestes d'isolation minimum (toiture + menuiseries envisageables). Cumulables : aide CC Chinon 3 000-5 500 €, éco-PTZ jusqu'à 50 000 € sans condition de revenus, primes CEE (EDF/Engie, moins intéressantes). Éligibilité conditionnée au RFR (avis 2027 sur revenus 2026) et à la résidence principale : RP actuelle toujours en région parisienne (en vente) — éligibilité à confirmer une fois la vente réalisée. Foyer : 2 occupants permanents. DPE actuel : classe E."
+    },
+    "devisCee": {
+      "includeInPdf": false,
+      "fileName": "",
+      "text": "",
+      "analyzedAt": "",
+      "lines": [],
+      "conditionOverrides": {},
+      "companyInfo": {
+        "company": null,
+        "siret": null,
+        "insurance": null
+      },
+      "comment": ""
+    },
+    "maprimadapt": {
+      "includeInPdf": false,
+      "ageBeneficiaire": "70_plus",
+      "statutProprio": "proprietaire_occupant",
+      "amoCost": 800,
+      "localAid": 0,
+      "comment": "",
+      "works": [
+        {
+          "id": "mpa_1",
+          "label": "Remplacement baignoire par douche de plain-pied sécurisée",
+          "qty": 1,
+          "unitCost": 4500,
+          "included": true
+        },
+        {
+          "id": "mpa_2",
+          "label": "Pose de barres de maintien et siège de douche ergonomique",
+          "qty": 2,
+          "unitCost": 350,
+          "included": true
+        },
+        {
+          "id": "mpa_3",
+          "label": "Installation d’un monte-escalier électrique droit",
+          "qty": 1,
+          "unitCost": 6500,
+          "included": false
+        }
+      ]
+    },
+    "locav": {
+      "ville": "",
+      "zone": "C",
+      "zoneManuelle": false,
+      "annexe": 0,
+      "loyerActuel": 0,
+      "gestionDirecte": true,
+      "commentaire": "",
+      "conventionnement": "sans_travaux",
+      "includeInPdf": false,
+      "plafondsVille": {
+        "loc1": null,
+        "loc2": null,
+        "loc3": null
+      }
+    },
+    "aidesFin": {
+      "includeInPdf": true,
+      "selectedIds": [],
+      "autoPreselected": true
+    },
+    "projets": [],
+    "projetActifId": null,
+    "pdfSections": {}
+  }
+}
