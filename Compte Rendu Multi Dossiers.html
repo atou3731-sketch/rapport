@@ -3329,11 +3329,28 @@ function sanitizeSegment(s) {
 }
 // --- Enregistrement du JSON : C (chemin EPCI, modifiable) / R (dossier client) / fichier.json ---
 // ex. C = "cc/CVL", R = "CVL BATTAGLINI Chinon DME" -> C/R/fichier.json (R créé si inexistant)
+// Codes officiels des EPCI (issus des préfixes d'aides), sinon initiales + correctifs demandés
+const EPCI_CODES = {
+    tours_metropole: 'TMVL',
+    cc_touraine_vallee_indre: 'TVI',
+    cc_touraine_est_vallees: 'TEV',
+    cc_val_amboise: 'VA',
+    cc_blere_val_cher: 'BVC',
+    cc_chinon_vienne_loire: 'CVL',
+    cc_loches_sud_touraine: 'LST',
+    cc_touraine_ouest_val_loire: 'TOVAL',
+    cc_gatine_racan: 'GR',
+    cc_castelrenaudais: 'CR',
+    cc_touraine_val_vienne: 'TVV'
+};
+const EPCI_CODES_OVERRIDES = { TVL: 'TVI', VD: 'VA', TOVL: 'TOVAL', C: 'CCC' };
 function epciCodeFor(reportData) {
     const fin = (reportData && reportData.finance) || {};
     const key = fin.epci || '';
+    if (key && EPCI_CODES[key]) return EPCI_CODES[key];
     const obj = key && typeof localAidsDb !== 'undefined' ? localAidsDb[key] : null;
-    return initialesEPCI((obj && obj.name) || key || '') || 'EPCI';
+    const init = initialesEPCI((obj && obj.name) || key || '');
+    return EPCI_CODES_OVERRIDES[init] || init || 'EPCI';
 }
 // R = motif de l'EPCI (défaut "{CODE} {NOM} {VILLE} {DME}", personnalisable par EPCI)
 // NOM = nom seul (sans prénom) ; DME = D du prénom + 2 lettres du nom du conseiller
@@ -3618,8 +3635,11 @@ async function deleteEpciRoot(id) {
 }
 async function editEpciRPattern(id) {
     const code = id.replace('epci_r_', '');
-    const cur = await getEpciRTemplate(code);
-    const answer = window.prompt('Motif du dossier client R pour l’EPCI ' + code + '\nPlaceholders : {CODE} {NOM} {VILLE} {DME}\n(vide = motif par défaut "{CODE} {NOM} {VILLE} {DME}") :', cur);
+    const tpl = await getEpciRTemplate(code);
+    const dme = initialesConseiller(((typeof currentReport !== 'undefined' && currentReport.info) || {}).conseiller || '');
+    // Affiche le motif avec CODE = code EPCI et DME = code du conseiller déjà remplacés
+    const cur = renderRTemplate(tpl, { CODE: code, NOM: '{NOM}', VILLE: '{VILLE}', DME: dme });
+    const answer = window.prompt('Motif du dossier client R pour l’EPCI ' + code + '\n{CODE} et {DME} sont pré-remplis (code EPCI / code conseiller) ; {NOM} {VILLE} restent des placeholders\n(vide = motif par défaut) :', cur);
     if (answer === null) return;
     const v = String(answer).trim();
     if (v === '' || v === '{CODE} {NOM} {VILLE} {DME}') await idbMetaDelete(id);
@@ -7946,9 +7966,9 @@ const EPCI_COMMUNES_37 = {
         ]
     },
     cc_chinon_vienne_loire: {
-        postalCodes: ["37500", "37420", "37220"],
+        postalCodes: ["37500", "37420", "37220", "37140"],
         communes: [
-            "chinon", "avoine", "beaumont-en-veron", "beaumont en veron", "savigny-en-veron",
+            "chinon", "chouze-sur-loire", "chouzé-sur-loire", "avoine", "beaumont-en-veron", "beaumont en veron", "savigny-en-veron",
             "savigny en veron", "huismes", "saint-benoit-la-foret", "saint benoit la foret",
             "cravant-les-coteaux", "cravant les coteaux", "riviere", "anche",
             "ligre", "marcay", "la roche-clermault", "la roche clermault", "seuilly", "cinais",
@@ -7972,7 +7992,7 @@ const EPCI_COMMUNES_37 = {
         ]
     },
     cc_touraine_ouest_val_loire: {
-        postalCodes: ["37140", "37130", "37340", "37330"],
+        postalCodes: ["37130", "37340", "37330"],
         communes: [
             "bourgueil", "saint-nicolas-de-bourgueil", "saint nicolas de bourgueil", "restigne",
             "benais", "ingrandes-de-touraine", "saint-patrice", "coteaux-sur-loire", "langeais",
@@ -8077,7 +8097,7 @@ function detectEpciFromAddress(address) {
             "37350": "cc_loches_sud_touraine",
             "37240": "cc_loches_sud_touraine",
             "37290": "cc_loches_sud_touraine",
-            "37140": "cc_touraine_ouest_val_loire",
+            "37140": "cc_chinon_vienne_loire",
             "37130": "cc_touraine_ouest_val_loire",
             "37340": "cc_touraine_ouest_val_loire",
             "37330": "cc_touraine_ouest_val_loire",
