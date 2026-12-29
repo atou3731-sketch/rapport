@@ -945,6 +945,492 @@ code {
     align-items: flex-start;
   }
 }
+
+:root {
+  --background: #f5f7f8;
+  --surface: #ffffff;
+  --text: #24313a;
+  --muted: #64748b;
+  --border: #d9e2e8;
+  --primary: #3b9b62;
+  --primary-dark: #236b45;
+  --shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+body {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.app-header {
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+}
+
+.app-header h1 {
+  margin-bottom: 2px;
+  font-size: 20px;
+}
+
+.app-header p {
+  color: var(--muted);
+  font-size: 11px;
+  opacity: 1;
+}
+
+.header-actions {
+  gap: 6px;
+}
+
+.layout {
+  display: block;
+  width: 100%;
+  padding: 14px 20px 20px;
+}
+
+.sidebar {
+  position: static;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.nav-button {
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.nav-button:hover,
+.nav-button.active {
+  background: #e8f3ec;
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+main {
+  width: 100%;
+}
+
+.section-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.section-heading > div {
+  min-width: 0;
+}
+
+.section-heading h2 {
+  font-size: 18px;
+}
+
+.section-heading h3 {
+  font-size: 15px;
+}
+
+.section-heading p {
+  font-size: 11px;
+}
+
+.card,
+.subcard {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.card h3,
+.subcard h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.card p,
+.subcard p {
+  font-size: 11px;
+}
+
+.form-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form-grid label,
+.inline-form label,
+.filters label {
+  gap: 3px;
+  font-size: 11px;
+}
+
+input,
+select {
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+input[type="file"] {
+  padding: 5px;
+  font-size: 11px;
+}
+
+input:focus,
+select:focus,
+button:focus-visible {
+  outline-width: 2px;
+}
+
+.button {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.button.small {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
+.form-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inline-form,
+.filters {
+  gap: 8px;
+}
+
+.filters {
+  margin-bottom: 10px;
+}
+
+.filters label {
+  min-width: 150px;
+}
+
+.metrics {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.synthesis-layout {
+  grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.synthesis-calculations {
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.synthesis-pie {
+  gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.pie-chart {
+  flex-basis: 120px;
+  width: 120px;
+}
+
+.pie-legend {
+  flex-basis: 140px;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.pie-legend-item {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pie-legend-item i {
+  width: 10px;
+  height: 10px;
+}
+
+.synthesis-line {
+  gap: 6px;
+}
+
+.synthesis-calculations .synthesis-line {
+  font-size: 11px;
+}
+
+.synthesis-combined > span:last-child {
+  padding-top: 8px;
+}
+
+.synthesis-line .synthesis-total {
+  font-size: 14px;
+}
+
+.reconciliation-summary {
+  gap: 8px;
+  padding: 8px;
+  font-size: 11px;
+}
+
+.reconciliation-summary strong {
+  font-size: 15px;
+}
+
+.table-wrap {
+  max-width: 100%;
+  overflow-x: visible;
+}
+
+table {
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+th,
+td {
+  padding: 6px 7px;
+  overflow-wrap: anywhere;
+}
+
+th {
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+
+td .button {
+  padding: 4px 6px;
+  font-size: 10px;
+}
+
+.empty {
+  padding: 10px;
+  font-size: 11px;
+}
+
+.badge {
+  padding: 1px 5px;
+  font-size: 9px;
+}
+
+.label-suggestions {
+  max-height: 160px;
+  font-size: 11px;
+}
+
+.label-suggestion {
+  padding: 6px 8px;
+}
+
+.date-step {
+  min-width: 30px;
+  padding: 4px 7px;
+}
+
+.account-tabs {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.account-tab-group,
+.account-tab-children {
+  gap: 4px;
+}
+
+.account-tab-children {
+  margin-left: 12px;
+  padding-left: 6px;
+}
+
+.account-tab {
+  min-width: 110px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.account-tab-nested {
+  min-width: 100px;
+}
+
+.account-tab small {
+  font-size: 9px;
+}
+
+.account-subtabs {
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.account-subtab {
+  padding: 6px 9px;
+  font-size: 11px;
+}
+
+.account-view-header {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.account-detail-grid {
+  gap: 12px;
+}
+
+.account-breadcrumb {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.account-link {
+  margin-top: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+
+.calendar-wrap,
+.chart {
+  overflow-x: visible;
+}
+
+.calendar {
+  min-width: 0;
+}
+
+.chart svg {
+  min-width: 0;
+  height: 160px;
+}
+
+.calendar-nav {
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  gap: 2px;
+}
+
+.calendar-day {
+  min-height: 64px;
+  padding: 3px;
+  border-radius: 5px;
+}
+
+.calendar-date {
+  margin-bottom: 2px;
+  font-size: 10px;
+}
+
+.calendar-entry {
+  margin-bottom: 2px;
+  padding: 1px 2px;
+  font-size: 9px;
+}
+
+footer {
+  padding: 8px 20px 16px;
+  font-size: 10px;
+}
+
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    padding: 12px 14px 16px;
+  }
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .synthesis-layout,
+  .account-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .layout {
+    padding: 10px 12px 14px;
+  }
+
+  .sidebar {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .nav-button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filters label,
+  .inline-form label {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  table {
+    font-size: 10px;
+  }
+
+  th,
+  td {
+    padding: 4px;
+  }
+
+  .synthesis-pie {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pie-chart {
+    align-self: center;
+  }
+
+  .calendar-day {
+    min-height: 54px;
+  }
+
+  .calendar-entry small {
+    display: none;
+  }
+}
 </style>
 </head>
 <body>
