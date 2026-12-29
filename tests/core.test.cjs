@@ -122,6 +122,20 @@ test('la génération automatique respecte la fenêtre d’anticipation de chaqu
   assert.equal(state.operations[0].dueDate, '2025-06-10');
 });
 
+test('tous les types d’échéances utilisent 3 jours par défaut si l’anticipation est vide', () => {
+  for (const anticipationDays of [null, '']) {
+    for (const [kind, fromAccountId, toAccountId] of [['prelevement', 'bank', null], ['revenu', null, 'bank'], ['placement', 'bank', 'placement'], ['virement', 'bank', 'placement']]) {
+      const state = api.createEmptyState();
+      state.accounts.push(makeAccount('bank'));
+      state.accounts.push(makeAccount('placement', 'placement', 0));
+      state.recurrences.push({ id: kind, label: kind, kind, amount: 100, frequency: 'mensuelle', nextDate: '2025-06-10', anticipationDays, fromAccountId, toAccountId, active: true });
+      assert.equal(api.generateRecurringOperations(state, '2025-06-10'), 1, `${kind} ${anticipationDays}`);
+      assert.equal(state.operations[0].date, '2025-06-07', kind);
+      assert.equal(state.operations[0].dueDate, '2025-06-10', kind);
+    }
+  }
+});
+
 test('les revenus prévus créditent le compte choisi', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));

@@ -1174,6 +1174,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return Math.round((end.getTime() - start.getTime()) / 86400000);
   }
 
+  function recurrenceAnticipationDays(recurrence, state) {
+    const fallback = Number.isFinite(Number(state.settings?.anticipationDays)) ? Number(state.settings.anticipationDays) : 3;
+    const value = recurrence.anticipationDays;
+    if (value === null || value === undefined || String(value).trim() === '') return fallback;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+  }
+
   function createEmptyState() {
     return {
       version: 1,
@@ -1241,7 +1249,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       amount: Math.abs(roundMoney(recurrence.amount || 0)),
       frequency: FREQUENCY_LABELS[recurrence.frequency] ? recurrence.frequency : 'mensuelle',
       nextDate: String(recurrence.nextDate).slice(0, 10),
-      anticipationDays: Number.isFinite(Number(recurrence.anticipationDays)) ? Number(recurrence.anticipationDays) : state.settings.anticipationDays,
+      anticipationDays: recurrenceAnticipationDays(recurrence, state),
       fromAccountId: recurrence.fromAccountId ? String(recurrence.fromAccountId) : null,
       toAccountId: recurrence.toAccountId ? String(recurrence.toAccountId) : null,
       active: recurrence.active !== false
@@ -1268,7 +1276,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     let created = 0;
     state.recurrences.filter(recurrence => recurrence.active).forEach(recurrence => {
       let cursor = recurrence.nextDate;
-      const anticipation = Number.isFinite(Number(recurrence.anticipationDays)) ? Number(recurrence.anticipationDays) : state.settings.anticipationDays;
+      const anticipation = recurrenceAnticipationDays(recurrence, state);
       const ruleHorizon = referenceDate ? addDays(referenceDate, anticipation) : horizon;
       if (!parseISO(cursor) || !parseISO(ruleHorizon)) return;
       let guard = 0;
@@ -1315,7 +1323,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     state.operations.filter(operation => operation.status === 'prevue' && operation.source === 'echeancier' && operation.recurrenceId && operation.dueDate).forEach(operation => {
       const recurrence = state.recurrences.find(item => item.id === operation.recurrenceId);
       if (!recurrence) return;
-      const anticipation = Number.isFinite(Number(recurrence.anticipationDays)) ? Number(recurrence.anticipationDays) : state.settings.anticipationDays;
+      const anticipation = recurrenceAnticipationDays(recurrence, state);
       if (operation.dueDate <= addDays(referenceDate, anticipation)) return;
       removed.add(operation.id);
       const current = earliest.get(recurrence.id);
@@ -2118,6 +2126,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     createEmptyState,
     normalizeState,
     nextOccurrence,
+    recurrenceAnticipationDays,
     generateRecurringOperations,
     limitRecurringOperationsToWindow,
     convertOperationToRecurrence,

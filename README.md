@@ -12,7 +12,7 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 - Case **Opération exceptionnelle** et comparatif dans la synthèse entre opérations programmées, réelles modifiées et exceptionnelles.
 - Tableaux triés par date croissante.
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
-- Génération automatique des prévisions sur l’horizon choisi. Par défaut, une opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable.
+- Génération automatique des prévisions pour les prélèvements, revenus, placements et virements. Par défaut, chaque opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable et une valeur vide retombe sur 3 jours.
 - Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
 - Import de relevés QIF (ainsi que XLS, XLSX et CSV), propositions de rapprochement à valider et rapprochement bancaire automatique avec soldes, pointage et écart vert à zéro.
 - Opérations professionnelles avec remboursement daté et montant.
