@@ -354,6 +354,21 @@ test('les soldes partent du dernier rapprochement ou du solde initial', () => {
   assert.equal(api.balanceAt(state, 'bank', '2025-07-05', 'reelle'), 900);
 });
 
+test('les opérations antérieures à une date initiale future restent dans le solde', () => {
+  const state = api.createEmptyState();
+  const account = makeAccount('bank', 'bank', 666.62);
+  account.initialDate = '2025-12-30';
+  state.accounts.push(account);
+  state.operations.push(
+    makeOperation({ id: 'expense', date: '2025-12-05', amount: 252, fromAccountId: 'bank' }),
+    makeOperation({ id: 'income', date: '2025-12-07', amount: 800, toAccountId: 'bank' })
+  );
+  assert.equal(api.accountInitialDate(state, account), '2025-12-04');
+  assert.equal(api.balanceAt(state, 'bank', '2025-12-03', 'reelle'), 0);
+  assert.equal(api.balanceAt(state, 'bank', '2025-12-04', 'reelle'), 666.62);
+  assert.equal(api.balanceAt(state, 'bank', '2025-12-29', 'reelle'), 1214.62);
+});
+
 test('les statuts exceptionnel et remboursé sont modifiables depuis les opérations', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
@@ -380,6 +395,50 @@ test('les statuts exceptionnel et remboursé sont modifiables depuis les opérat
   const forecast = makeOperation({ id: 'forecast', fromAccountId: 'bank', status: 'prevue' });
   state.operations.push(forecast);
   assert.equal(api.toggleOperationStatus(state, 'forecast', 'exceptional'), false);
+});
+
+test('le statut programmé est identifiable et modifiable pour les opérations manuelles', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  const operation = makeOperation({ id: 'manual', fromAccountId: 'bank', status: 'reelle' });
+  state.operations.push(operation);
+  assert.equal(api.isProgrammedOperation(operation), false);
+  assert.equal(api.toggleOperationStatus(state, 'manual', 'programmed'), true);
+  assert.equal(operation.programmed, true);
+  assert.equal(operation.programmedAmount, 100);
+  assert.equal(operation.programmedDate, '2025-06-01');
+  assert.equal(api.isProgrammedOperation(operation), true);
+  assert.equal(api.toggleOperationStatus(state, 'manual', 'programmed'), true);
+  assert.equal(operation.programmed, false);
+  assert.equal(operation.programmedAmount, null);
+  const forecast = makeOperation({ id: 'forecast', fromAccountId: 'bank', status: 'prevue' });
+  state.operations.push(forecast);
+  assert.equal(api.isProgrammedOperation(forecast), true);
+  assert.equal(api.toggleOperationStatus(state, 'forecast', 'programmed'), false);
+  const integrated = makeOperation({ id: 'integrated', fromAccountId: 'bank', source: 'echeancier', recurrenceId: 'recurrence', programmedAmount: 100 });
+  state.operations.push(integrated);
+  assert.equal(api.isProgrammedOperation(integrated), true);
+  assert.equal(api.toggleOperationStatus(state, 'integrated', 'programmed'), false);
+});
+
+test('une opération manuelle programmée participe au comparatif de trésorerie', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    id: 'programmed',
+    fromAccountId: 'bank',
+    date: '2025-06-01',
+    amount: 100,
+    programmed: true,
+    programmedAmount: 80,
+    programmedDate: '2025-05-30',
+    programmedDueDate: '2025-05-30'
+  }));
+  const rows = api.treasuryComparison(state, '2025-01-01', '2025-12-31');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].kind, 'rapprochee');
+  assert.equal(rows[0].amountDifference, 20);
+  assert.equal(rows[0].dateChanged, true);
 });
 
 test('le solde du compte est recalculé après chaque ligne d’opération', () => {

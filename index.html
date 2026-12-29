@@ -544,6 +544,11 @@ small {
   color: #155c34;
 }
 
+.badge.programmed {
+  background: #fff4d6;
+  color: #92400e;
+}
+
 .badge.imported {
   background: #fff4d6;
   color: #92400e;
@@ -1732,6 +1737,7 @@ tbody tr.account-row.cash td:first-child {
           <label id="operation-from-group">Compte débité<select id="operation-from-account"></select></label>
           <label id="operation-to-group">Compte crédité<select id="operation-to-account"></select></label>
           <label>Catégorie<input type="text" id="operation-category" placeholder="Logement, alimentation…"></label>
+          <label class="checkbox full" id="operation-programmed-label"><input type="checkbox" id="operation-programmed"> Opération programmée</label>
           <label class="checkbox full" id="operation-exceptional-label"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle</label><small class="full" id="operation-exceptional-help">Disponible pour une dépense, une recette ou un placement depuis un compte courant.</small>
           <div id="operation-professional-fields" class="full">
             <label class="checkbox"><input type="checkbox" id="operation-professional"> Opération professionnelle</label>
@@ -1749,7 +1755,7 @@ tbody tr.account-row.cash td:first-child {
           <div class="table-color-legend" aria-label="Légende des couleurs"><span class="legend-income"><i></i>Recette</span><span class="legend-expense"><i></i>Dépense</span><span class="legend-transfer"><i></i>Virement</span><span class="legend-preview"><i></i>Prévision</span><span class="legend-imported"><i></i>Import</span></div>
           <div class="filters">
             <label>Compte<select id="operation-filter-account"></select></label>
-            <label>Statut<select id="operation-filter-status"><option value="all">Tous</option><option value="reelle">Réelles</option><option value="prevue">Prévisions</option><option value="import">Imports à rapprocher</option></select></label>
+            <label>Statut<select id="operation-filter-status"><option value="all">Tous</option><option value="reelle">Réelles</option><option value="prevue">Prévisions</option><option value="programmed">Programmées</option><option value="import">Imports à rapprocher</option></select></label>
           </div>
           <div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Catégorie / statut</th><th>Actions</th></tr></thead><tbody id="operations-body"></tbody></table></div>
         </div>
@@ -2002,6 +2008,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       toAccountId: operation.toAccountId && accountIds.has(String(operation.toAccountId)) ? String(operation.toAccountId) : null,
       category: String(operation.category || ''),
       status: operation.status === 'prevue' ? 'prevue' : 'reelle',
+      programmed: isProgrammedOperation(operation),
       source: String(operation.source || 'manuelle'),
       professional: Boolean(operation.professional),
       reimbursement: operation.reimbursement && Number(operation.reimbursement.amount) > 0 ? {
@@ -2036,6 +2043,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       checkedOperationIds: Array.isArray(reconciliation.checkedOperationIds) ? reconciliation.checkedOperationIds.map(String) : [],
       difference: roundMoney(reconciliation.difference || 0)
     })) : [];
+    state.accounts.forEach(account => {
+      account.initialDate = accountInitialDate(state, account);
+    });
     return state;
   }
 
@@ -2070,6 +2080,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
             toAccountId: recurrence.toAccountId || null,
             category: recurrence.kind,
             status: 'prevue',
+            programmed: true,
             source: 'echeancier',
             professional: false,
             reimbursement: null,
@@ -2150,10 +2161,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return effects;
   }
 
+  function accountInitialDate(state, account) {
+    const configuredDate = account.initialDate || '0000-01-01';
+    const firstOperationDate = (state.operations || [])
+      .filter(operation => (operation.fromAccountId === account.id || operation.toAccountId === account.id) && parseISO(operation.date))
+      .map(operation => String(operation.date).slice(0, 10))
+      .sort()[0];
+    return firstOperationDate && firstOperationDate < configuredDate ? addDays(firstOperationDate, -1) : configuredDate;
+  }
+
   function balanceAt(state, accountId, date, mode = 'reelle') {
     const account = state.accounts.find(item => item.id === accountId);
     if (!account) return 0;
-    const initialDate = account.initialDate || '0000-01-01';
+    const initialDate = accountInitialDate(state, account);
     if (date < initialDate) return 0;
     const reconciliations = (state.reconciliations || [])
       .filter(reconciliation => reconciliation.accountId === accountId && reconciliation.date >= initialDate && reconciliation.date <= date)
@@ -2223,6 +2243,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         toAccountId: card.id,
         category: 'carte',
         status: 'prevue',
+        programmed: true,
         source: 'carte',
         professional: false,
         reimbursement: null,
@@ -2818,6 +2839,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       forecast.label = imported.label;
       forecast.amount = imported.amount;
       forecast.status = 'reelle';
+      forecast.programmed = true;
       forecast.source = 'reconciliee';
       forecast.reconciled = true;
       forecast.externalId = imported.externalId;
@@ -2838,6 +2860,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!operation.programmedDueDate) operation.programmedDueDate = operation.dueDate || operation.date;
     operation.date = operation.dueDate || operation.date;
     operation.status = 'reelle';
+    operation.programmed = true;
     operation.reconciled = true;
     return true;
   }
@@ -2892,6 +2915,21 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function toggleOperationStatus(state, operationId, status) {
     const operation = state.operations.find(item => item.id === operationId);
     if (!operation || operation.status !== 'reelle') return false;
+    if (status === 'programmed') {
+      if (!canToggleProgrammedOperation(operation)) return false;
+      const programmed = !isProgrammedOperation(operation);
+      operation.programmed = programmed;
+      if (programmed) {
+        if (operation.programmedAmount === null || operation.programmedAmount === undefined) operation.programmedAmount = operation.amount;
+        if (!operation.programmedDate) operation.programmedDate = operation.date;
+        if (!operation.programmedDueDate) operation.programmedDueDate = operation.dueDate || operation.date;
+      } else {
+        operation.programmedAmount = null;
+        operation.programmedDate = null;
+        operation.programmedDueDate = null;
+      }
+      return true;
+    }
     if (status === 'exceptional') {
       if (!canToggleExceptional(state, operation)) return false;
       operation.exceptional = !operation.exceptional;
@@ -2959,7 +2997,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function treasuryComparison(state, start, end) {
     const inRange = date => date && (!start || date >= start) && (!end || date <= end);
     const rows = [];
-    state.operations.filter(operation => operation.source === 'echeancier' || operation.source === 'carte' || operation.source === 'reconciliee').forEach(operation => {
+    state.operations.filter(operation => operation.source === 'echeancier' || operation.source === 'carte' || operation.source === 'reconciliee' || isProgrammedOperation(operation)).forEach(operation => {
       const programmedDate = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
       const actualDate = operation.status === 'reelle' ? operation.date : null;
       if (!inRange(actualDate || programmedDate) && !inRange(programmedDate)) return;
@@ -2979,7 +3017,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         exceptional: Boolean(operation.exceptional)
       });
     });
-    state.operations.filter(operation => operation.status === 'reelle' && operation.source !== 'echeancier' && operation.source !== 'carte' && operation.source !== 'reconciliee').forEach(operation => {
+    state.operations.filter(operation => operation.status === 'reelle' && operation.source !== 'echeancier' && operation.source !== 'carte' && operation.source !== 'reconciliee' && !isProgrammedOperation(operation)).forEach(operation => {
       if (!inRange(operation.date)) return;
       rows.push({
         id: operation.id,
@@ -3054,6 +3092,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     convertOperationToRecurrence,
     operationEffects,
     operationSign,
+    accountInitialDate,
     balanceAt,
     runningAccountBalances,
     totalBalanceAt,
@@ -3076,6 +3115,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     reconciliationOperations,
     isExceptionalPlacement,
     isExceptionalOperation,
+    isProgrammedOperation,
+    canToggleProgrammedOperation,
     toggleOperationStatus,
     synthesisPieValues,
     treasurySynthesis,
@@ -3321,6 +3362,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return 'unknown';
   }
 
+  function isProgrammedOperation(operation) {
+    if (!operation) return false;
+    return Boolean(operation.status === 'prevue' || operation.programmed || operation.recurrenceId || ['echeancier', 'carte', 'reconciliee'].includes(operation.source) || operation.programmedAmount !== null && operation.programmedAmount !== undefined || operation.programmedDate || operation.programmedDueDate);
+  }
+
+  function canToggleProgrammedOperation(operation) {
+    return Boolean(operation && operation.status === 'reelle' && !operation.recurrenceId && !['echeancier', 'carte', 'reconciliee'].includes(operation.source));
+  }
+
   function operationRowClass(operation) {
     const classes = ['operation-row', operationDirection(operation)];
     if (operation.status === 'prevue') classes.push('preview');
@@ -3345,6 +3395,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const canEdit = operation.status === 'reelle' && !operation.recurrenceId;
     const canConvert = !operation.recurrenceId && operation.source !== 'echeancier' && operation.source !== 'carte';
     const canToggleStatus = operation.status === 'reelle';
+    const programmedAction = canToggleStatus && canToggleProgrammedOperation(operation)
+      ? `<button type="button" class="button small secondary status-toggle" data-action="toggle-programmed" data-id="${escapeHTML(operation.id)}" aria-pressed="${isProgrammedOperation(operation)}" title="${isProgrammedOperation(operation) ? 'Retirer le statut programmé' : 'Marquer comme programmé'}">${isProgrammedOperation(operation) ? 'Programmée ✓' : 'Programmée'}</button> `
+      : '';
     const exceptionalAction = canToggleStatus && canToggleExceptional(state, operation)
       ? `<button type="button" class="button small secondary status-toggle" data-action="toggle-exceptional" data-id="${escapeHTML(operation.id)}" aria-pressed="${operation.exceptional}" title="${operation.exceptional ? 'Retirer le statut exceptionnel' : 'Marquer comme exceptionnel'}">${operation.exceptional ? 'Exceptionnel ✓' : 'Exceptionnel'}</button> `
       : '';
@@ -3352,12 +3405,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const reimbursementAction = canToggleStatus && canReimburse
       ? `<button type="button" class="button small secondary status-toggle" data-action="toggle-reimbursed" data-id="${escapeHTML(operation.id)}" aria-pressed="${Boolean(operation.reimbursement)}" title="${operation.reimbursement ? 'Retirer le remboursement' : 'Marquer comme remboursé'}">${operation.reimbursement ? 'Remboursé ✓' : 'Remboursé'}</button> `
       : '';
-    return `${exceptionalAction}${reimbursementAction}${canEdit ? `<button type="button" class="button small secondary" data-action="edit-operation" data-id="${escapeHTML(operation.id)}">Modifier</button> ` : ''}${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
+    return `${programmedAction}${exceptionalAction}${reimbursementAction}${canEdit ? `<button type="button" class="button small secondary" data-action="edit-operation" data-id="${escapeHTML(operation.id)}">Modifier</button> ` : ''}${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
   }
 
   function operationBadges(operation) {
     const badges = [];
-    if (operation.status === 'prevue') badges.push('<span class="badge preview">Prévision</span>');
+    if (isProgrammedOperation(operation)) badges.push('<span class="badge preview programmed">Programmée</span>');
     if (operation.source === 'import') badges.push('<span class="badge imported">À rapprocher</span>');
     if (operation.source === 'reconciliee') badges.push('<span class="badge reconciled">Rapprochée</span>');
     if (operation.exceptional) badges.push('<span class="badge exceptional">Exceptionnelle</span>');
@@ -3373,6 +3426,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (accountFilter && operation.fromAccountId !== accountFilter && operation.toAccountId !== accountFilter) return false;
       if (statusFilter === 'reelle' && operation.status !== 'reelle') return false;
       if (statusFilter === 'prevue' && operation.status !== 'prevue') return false;
+      if (statusFilter === 'programmed' && !isProgrammedOperation(operation)) return false;
       if (statusFilter === 'import' && operation.source !== 'import') return false;
       return true;
     }).sort((first, second) => first.date.localeCompare(second.date)).slice(-300);
@@ -3482,7 +3536,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const sameDate = records.find(reconciliation => reconciliation.date === date);
     const previous = records.slice().reverse().find(reconciliation => reconciliation.date <= date);
     const initial = sameDate ? sameDate.initialBalance : previous ? previous.finalBalance : Number(account.initialBalance) || 0;
-    const lastDate = sameDate ? sameDate.date : previous ? previous.date : account.initialDate;
+    const initialDate = accountInitialDate(state, account);
+    const lastDate = sameDate ? sameDate.date : previous ? previous.date : initialDate;
     reconciliationContext = {
       accountId,
       date,
@@ -3493,7 +3548,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     };
     byId('reconciliation-initial').value = initial;
     byId('reconciliation-final').value = sameDate ? sameDate.finalBalance : '';
-    byId('reconciliation-initial-note').textContent = previous || sameDate ? `Dernier relevé enregistré le ${formatDate(lastDate)} · solde ${formatCurrency(initial)}` : `Solde initial du compte · ${formatDate(account.initialDate)}`;
+    byId('reconciliation-initial-note').textContent = previous || sameDate ? `Dernier relevé enregistré le ${formatDate(lastDate)} · solde ${formatCurrency(initial)}` : `Solde initial du compte · ${formatDate(initialDate)}`;
     renderReconciliationOperations();
     updateReconciliationDifference();
   }
@@ -3678,6 +3733,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('operation-date').value = todayISO();
     byId('operation-direction').value = 'expense';
     byId('operation-reimbursement-date').value = todayISO();
+    byId('operation-programmed').disabled = false;
     updateOperationDirectionFields();
   }
 
@@ -3822,6 +3878,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         category: byId('operation-category').value.trim(),
         exceptional: byId('operation-exceptional').checked,
         status: 'reelle',
+        programmed: byId('operation-programmed').checked,
+        programmedAmount: null,
+        programmedDate: null,
+        programmedDueDate: null,
         source: 'manuelle',
         professional: direction !== 'transfer' && byId('operation-professional').checked,
         reimbursement: null,
@@ -3841,6 +3901,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         return;
       }
       operation.exceptional = exceptionalAllowed && exceptionalRequested;
+      if (operation.programmed) {
+        operation.programmedAmount = amount;
+        operation.programmedDate = operation.date;
+        operation.programmedDueDate = operation.date;
+      }
       if (direction === 'transfer') operation.label = automaticTransferLabel(state, operation.fromAccountId, operation.toAccountId);
       if (!operation.fromAccountId && !operation.toAccountId) {
         alert('Choisissez au moins un compte.');
@@ -3859,6 +3924,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const existingIndex = operationId ? state.operations.findIndex(item => item.id === operationId) : -1;
       if (existingIndex >= 0) {
         const existing = state.operations[existingIndex];
+        const programmed = operation.programmed || (isProgrammedOperation(existing) && !canToggleProgrammedOperation(existing));
         state.operations[existingIndex] = {
           ...existing,
           ...operation,
@@ -3867,9 +3933,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           importBatchId: existing.importBatchId,
           reconciled: existing.reconciled,
           recurrenceId: existing.recurrenceId,
-          programmedAmount: existing.programmedAmount,
-          programmedDate: existing.programmedDate,
-          programmedDueDate: existing.programmedDueDate
+          programmed,
+          programmedAmount: programmed ? existing.programmedAmount ?? operation.amount : null,
+          programmedDate: programmed ? existing.programmedDate || operation.date : null,
+          programmedDueDate: programmed ? existing.programmedDueDate || existing.dueDate || operation.date : null
         };
       } else state.operations.push(operation);
       const enteredDate = operation.date;
@@ -4088,8 +4155,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         refresh();
         showSection('accounts');
       }
-      if (action === 'toggle-exceptional' || action === 'toggle-reimbursed') {
-        const status = action === 'toggle-exceptional' ? 'exceptional' : 'reimbursed';
+      if (action === 'toggle-exceptional' || action === 'toggle-reimbursed' || action === 'toggle-programmed') {
+        const status = action === 'toggle-exceptional' ? 'exceptional' : action === 'toggle-reimbursed' ? 'reimbursed' : 'programmed';
         if (toggleOperationStatus(state, id, status)) refresh();
       }
       if (action === 'new-operation-for-account') {
@@ -4145,6 +4212,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('operation-reimbursement-amount').value = operation.reimbursement?.amount || '';
         byId('operation-reimbursement-date').value = operation.reimbursement?.date || operation.date;
         byId('operation-exceptional').checked = operation.exceptional;
+        byId('operation-programmed').checked = isProgrammedOperation(operation);
+        byId('operation-programmed').disabled = !canToggleProgrammedOperation(operation);
         updateOperationDirectionFields();
         updateTransferLabel();
         activeAccountId = operation.fromAccountId || operation.toAccountId;
