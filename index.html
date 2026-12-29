@@ -1507,7 +1507,7 @@ svg {
           <label id="operation-from-group">Compte débité<select id="operation-from-account"></select></label>
           <label id="operation-to-group">Compte crédité<select id="operation-to-account"></select></label>
           <label>Catégorie<input type="text" id="operation-category" placeholder="Logement, alimentation…"></label>
-          <label class="checkbox full" id="operation-exceptional-label"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle</label><small class="full" id="operation-exceptional-help">Réservé aux placements d’un compte courant vers un compte de placement.</small>
+          <label class="checkbox full" id="operation-exceptional-label"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle</label><small class="full" id="operation-exceptional-help">Disponible pour une dépense, une recette ou un placement depuis un compte courant.</small>
           <div id="operation-professional-fields" class="full">
             <label class="checkbox"><input type="checkbox" id="operation-professional"> Opération professionnelle</label>
             <div id="reimbursement-fields" class="form-grid full" hidden>
@@ -2546,6 +2546,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return from?.type === 'bank' && to?.type === 'placement';
   }
 
+  function isExceptionalOperation(state, operation) {
+    if (!operation.exceptional) return false;
+    if (!operation.fromAccountId && !operation.toAccountId) return false;
+    if (operation.fromAccountId && operation.toAccountId) return isExceptionalPlacement(state, operation);
+    return true;
+  }
+
   function treasurySynthesis(state, start, end) {
     const inRange = date => date && (!start || date >= start) && (!end || date <= end);
     const result = {
@@ -2576,7 +2583,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         result.exceptional += amount;
         return;
       }
-      if (operation.exceptional) return;
+      if (operation.exceptional && operation.fromAccountId && operation.toAccountId) return;
       const kind = operation.recurrenceId ? recurrenceKind(operation.recurrenceId) : null;
       if (kind === 'revenu' || (!kind && operation.toAccountId && !operation.fromAccountId)) result.actualIncome += amount;
       else if (kind === 'prelevement' || (!kind && operation.fromAccountId && !operation.toAccountId)) result.actualDebits += amount;
@@ -2617,7 +2624,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!inRange(operation.date)) return;
       rows.push({
         id: operation.id,
-        kind: isExceptionalPlacement(state, operation) ? 'exceptionnelle' : 'reelle',
+        kind: isExceptionalOperation(state, operation) ? 'exceptionnelle' : 'reelle',
         label: operation.label,
         accountId: operation.fromAccountId || operation.toAccountId,
         programmedDate: null,
@@ -2626,7 +2633,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         actualAmount: operation.amount,
         amountDifference: null,
         dateChanged: false,
-        exceptional: isExceptionalPlacement(state, operation)
+        exceptional: isExceptionalOperation(state, operation)
       });
     });
     return rows.sort((first, second) => String(first.actualDate || first.programmedDate).localeCompare(String(second.actualDate || second.programmedDate)));
@@ -2704,6 +2711,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     reconciliationEffect,
     reconciliationOperations,
     isExceptionalPlacement,
+    isExceptionalOperation,
     synthesisPieValues,
     treasurySynthesis,
     treasuryComparison,
@@ -2880,6 +2888,18 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     renderAccountView();
   }
 
+  function prefillOperationAccounts(accountId = activeAccountId, previousAccountId = null, force = false) {
+    const from = byId('operation-from-account');
+    const to = byId('operation-to-account');
+    if (!from || !to || !accountId || !state.accounts.some(account => account.id === accountId)) return;
+    const isNewOperation = !byId('operation-id').value;
+    const fromIsDefault = !from.value || from.value === previousAccountId;
+    const toIsDefault = !to.value || to.value === previousAccountId;
+    if (!force && (!isNewOperation || !fromIsDefault || !toIsDefault)) return;
+    from.value = accountId;
+    to.value = accountId;
+  }
+
   function renderAccountView() {
     const account = state.accounts.find(item => item.id === activeAccountId);
     if (!account) {
@@ -2903,7 +2923,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
     byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
     const operationFormSlot = byId('account-operation-form-slot');
-    if (operationForm && operationFormSlot) operationFormSlot.appendChild(operationForm);
+    if (operationForm && operationFormSlot) {
+      operationFormSlot.appendChild(operationForm);
+      prefillOperationAccounts(account.id);
+    }
   }
 
   function renderAccounts() {
@@ -3160,11 +3183,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const direction = byId('operation-direction').value;
     const from = state.accounts.find(account => account.id === byId('operation-from-account').value);
     const to = state.accounts.find(account => account.id === byId('operation-to-account').value);
-    const allowed = direction === 'transfer' && from?.type === 'bank' && to?.type === 'placement';
+    const isTransfer = direction === 'transfer';
+    const allowed = !isTransfer || (from?.type === 'bank' && to?.type === 'placement');
     const checkbox = byId('operation-exceptional');
     checkbox.disabled = !allowed;
     if (!allowed) checkbox.checked = false;
-    byId('operation-exceptional-help').textContent = allowed ? 'Placement exceptionnel autorisé pour ce virement.' : 'Réservé aux placements d’un compte courant vers un compte de placement.';
+    byId('operation-exceptional-help').textContent = allowed
+      ? isTransfer ? 'Placement exceptionnel autorisé pour ce virement.' : 'Dépense ou recette exceptionnelle.'
+      : 'Les virements sont exclus, sauf un placement depuis un compte courant.';
   }
 
   function updateOperationDirectionFields() {
@@ -3393,9 +3419,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const exceptionalRequested = byId('operation-exceptional').checked;
       const fromAccount = state.accounts.find(account => account.id === operation.fromAccountId);
       const toAccount = state.accounts.find(account => account.id === operation.toAccountId);
-      const exceptionalAllowed = direction === 'transfer' && fromAccount?.type === 'bank' && toAccount?.type === 'placement';
+      const exceptionalAllowed = direction !== 'transfer' || (fromAccount?.type === 'bank' && toAccount?.type === 'placement');
       if (exceptionalRequested && !exceptionalAllowed) {
-        alert('Seuls les placements d’un compte courant vers un compte de placement peuvent être exceptionnels.');
+        alert('Les virements sont exclus, sauf un placement depuis un compte courant vers un compte de placement.');
         return;
       }
       operation.exceptional = exceptionalAllowed && exceptionalRequested;
@@ -3439,6 +3465,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         activeAccountPanel = 'operations';
         showSection('accounts');
         renderAccountTabs();
+        prefillOperationAccounts(activeAccountId, null, true);
       }
     });
     byId('recurrence-form').addEventListener('submit', event => {
@@ -3621,10 +3648,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (action === 'operation-date-minus') stepOperationDate(-1);
       if (action === 'operation-date-plus') stepOperationDate(1);
       if (action === 'select-account') {
+        const previousAccountId = activeAccountId;
         activeAccountId = id;
         activeAccountPanel = 'operations';
         showSection('accounts');
         renderAccountTabs();
+        prefillOperationAccounts(id, previousAccountId);
       }
       if (action === 'account-panel') {
         activeAccountPanel = button.dataset.panel === 'calendar' ? 'calendar' : 'operations';

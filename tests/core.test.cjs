@@ -350,17 +350,28 @@ test('la synthèse compare les opérations programmées, réelles et exceptionne
   assert.equal(rows[1].kind, 'exceptionnelle');
 });
 
-test('seuls les placements d’un compte courant vers un placement peuvent être exceptionnels', () => {
+test('les dépenses et recettes peuvent être exceptionnelles, avec restriction pour les virements', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
   state.accounts.push(makeAccount('placement', 'placement', 0));
   state.accounts.push(makeAccount('other-bank'));
-  const eligible = makeOperation({ fromAccountId: 'bank', toAccountId: 'placement', exceptional: true });
-  assert.equal(api.isExceptionalPlacement(state, eligible), true);
-  assert.equal(api.isExceptionalPlacement(state, makeOperation({ fromAccountId: 'bank', toAccountId: 'other-bank', exceptional: true })), false);
-  assert.equal(api.isExceptionalPlacement(state, makeOperation({ fromAccountId: 'bank', exceptional: true })), false);
-  state.operations.push(makeOperation({ id: 'invalid-exception', date: '2025-06-15', amount: 25, fromAccountId: 'bank', toAccountId: 'other-bank', exceptional: true }));
-  assert.equal(api.treasurySynthesis(state, '2025-06-01', '2025-06-30').exceptional, 0);
+  const expense = makeOperation({ id: 'exception-expense', date: '2025-06-15', amount: 25, fromAccountId: 'bank', exceptional: true });
+  const income = makeOperation({ id: 'exception-income', date: '2025-06-16', amount: 50, toAccountId: 'bank', exceptional: true });
+  const placement = makeOperation({ fromAccountId: 'bank', toAccountId: 'placement', exceptional: true });
+  const transfer = makeOperation({ id: 'invalid-exception', date: '2025-06-17', amount: 25, fromAccountId: 'bank', toAccountId: 'other-bank', exceptional: true });
+  assert.equal(api.isExceptionalOperation(state, expense), true);
+  assert.equal(api.isExceptionalOperation(state, income), true);
+  assert.equal(api.isExceptionalOperation(state, placement), true);
+  assert.equal(api.isExceptionalOperation(state, transfer), false);
+  state.operations.push(expense, income, transfer);
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.actualDebits, 25);
+  assert.equal(synthesis.actualIncome, 50);
+  assert.equal(synthesis.exceptional, 0);
+  assert.equal(synthesis.realBalance, 25);
+  const rows = api.treasuryComparison(state, '2025-06-01', '2025-06-30');
+  assert.ok(rows.some(row => row.id === 'exception-expense' && row.kind === 'exceptionnelle'));
+  assert.ok(rows.some(row => row.id === 'exception-income' && row.kind === 'exceptionnelle'));
 });
 
 test('l’import QIF lit les transactions, les catégories et les formats de dates', () => {
