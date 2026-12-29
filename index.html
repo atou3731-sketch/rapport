@@ -1295,6 +1295,27 @@ td .button {
   font-size: 9px;
 }
 
+.account-tab-name {
+  font-weight: 600;
+}
+
+.account-tab-balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 10px;
+}
+
+.account-tab-balance strong {
+  font-size: 11px;
+}
+
+.account-tab-balance small {
+  font-size: 9px;
+}
+
 .account-subtabs {
   gap: 4px;
   margin-bottom: 10px;
@@ -1670,10 +1691,6 @@ tbody tr.account-row.cash td:first-child {
       <section id="section-accounts" class="page-section">
         <div class="section-heading"><div><h2>Comptes & calendrier</h2><p>Une vue par compte avec ses opérations et son échéancier mensuel.</p></div></div>
         <div id="account-tabs" class="account-tabs" role="tablist" aria-label="Comptes"></div>
-        <div class="card table-wrap account-balances">
-          <h3>Soldes des comptes</h3>
-          <table><thead><tr><th>Compte</th><th>Lien carte</th><th>Solde initial</th><th>Réel</th><th>Prévisionnel</th><th>Actions</th></tr></thead><tbody id="accounts-body"></tbody></table>
-        </div>
         <div id="account-view" class="card" role="tabpanel"></div>
         <details class="card account-manager"><summary>Gérer les comptes</summary>
         <form id="account-form" class="form-grid">
@@ -3159,8 +3176,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function renderAccountTabs() {
     const accounts = chronologicalAccounts();
+    const today = todayISO();
     if (!accounts.some(account => account.id === activeAccountId)) activeAccountId = accounts[0]?.id || null;
-    const tabButton = (account, nested = false) => `<button type="button" role="tab" aria-level="${nested ? 2 : 1}" aria-selected="${account.id === activeAccountId}" class="account-tab ${nested ? 'account-tab-nested' : ''} ${account.id === activeAccountId ? 'active' : ''}" data-action="select-account" data-id="${escapeHTML(account.id)}">${nested ? '↳ ' : ''}${escapeHTML(account.name)}<small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></button>`;
+    const tabButton = (account, nested = false) => {
+      const realBalance = balanceAt(state, account.id, today, 'reelle');
+      const projectedBalance = balanceAt(state, account.id, today, 'projectee');
+      return `<button type="button" role="tab" aria-level="${nested ? 2 : 1}" aria-selected="${account.id === activeAccountId}" class="account-tab ${nested ? 'account-tab-nested' : ''} ${account.id === activeAccountId ? 'active' : ''}" data-action="select-account" data-id="${escapeHTML(account.id)}"><span class="account-tab-name">${nested ? '↳ ' : ''}${escapeHTML(account.name)}</span><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small><span class="account-tab-balance"><span>Réel <strong>${formatCurrency(realBalance)}</strong></span><small>Prév. ${formatCurrency(projectedBalance)}</small></span></button>`;
+    };
     const banks = accounts.filter(account => account.type === 'bank');
     const primaryAccounts = accounts.filter(account => account.type !== 'bank' && (account.type !== 'card' || !banks.some(bank => bank.id === account.linkedAccountId)));
     const groups = banks.map(bank => {
@@ -3213,15 +3235,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       operationFormSlot.appendChild(operationForm);
       prefillOperationAccounts(account.id);
     }
-  }
-
-  function renderAccounts() {
-    const today = todayISO();
-    const accounts = chronologicalAccounts();
-    byId('accounts-body').innerHTML = accounts.length ? accounts.map(account => {
-      const linked = `${relationshipLinks(account)}${account.type === 'card' ? `<br><small>Débit ${escapeHTML(formatDate(account.debitDate || 'non défini'))}</small>` : ''}`;
-      return `<tr class="account-row ${account.type}"><td><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></td><td>${linked}</td><td>${formatCurrency(account.initialBalance)}<br><small>${escapeHTML(formatDate(account.initialDate))}</small></td><td>${formatCurrency(balanceAt(state, account.id, today, 'reelle'))}</td><td>${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</td><td><button type="button" class="button small" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button> <button type="button" class="button small danger" data-action="delete-account" data-id="${escapeHTML(account.id)}">Supprimer</button></td></tr>`;
-    }).join('') : '<tr><td colspan="6" class="empty">Ajoutez votre premier compte.</td></tr>';
   }
 
   function operationSign(operation, accountId = null) {
@@ -3467,7 +3480,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function renderAll() {
     renderAccountOptions();
-    renderAccounts();
     renderAccountTabs();
     renderOperations();
     renderRecurrences();
