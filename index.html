@@ -1664,6 +1664,10 @@ tbody tr.account-row.cash td:first-child {
       <section id="section-accounts" class="page-section">
         <div class="section-heading"><div><h2>Comptes & calendrier</h2><p>Une vue par compte avec ses opérations et son échéancier mensuel.</p></div></div>
         <div id="account-tabs" class="account-tabs" role="tablist" aria-label="Comptes"></div>
+        <div class="card table-wrap account-balances">
+          <h3>Soldes des comptes</h3>
+          <table><thead><tr><th>Compte</th><th>Lien carte</th><th>Solde initial</th><th>Réel</th><th>Prévisionnel</th><th>Actions</th></tr></thead><tbody id="accounts-body"></tbody></table>
+        </div>
         <div id="account-view" class="card" role="tabpanel"></div>
         <details class="card account-manager"><summary>Gérer les comptes</summary>
         <form id="account-form" class="form-grid">
@@ -1678,9 +1682,6 @@ tbody tr.account-row.cash td:first-child {
           </div>
           <div class="form-actions"><button type="submit" class="button">Enregistrer le compte</button><button type="button" class="button secondary" data-action="reset-account-form">Effacer le formulaire</button></div>
         </form>
-        <div class="card table-wrap">
-          <table><thead><tr><th>Compte</th><th>Lien carte</th><th>Solde initial</th><th>Réel</th><th>Prévisionnel</th><th>Actions</th></tr></thead><tbody id="accounts-body"></tbody></table>
-        </div>
         </details>
       </section>
 

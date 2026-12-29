@@ -6,7 +6,7 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 
 ## Fonctionnalités
 
-- Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
+- Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté, et tableau **Soldes des comptes** visible directement avec les soldes réel et prévisionnel.
 - Hiérarchie visuelle **compte bancaire → carte bleue**, avec des sous-onglets **Opérations** et **Échéancier** dans chaque compte.
 - Opérations manuelles dans le sous-onglet de chaque compte : comptes débité et crédité préremplis avec le compte actif, modification des opérations réelles, historique **Annuler / Refaire** (boutons et `Ctrl+Z` / `Ctrl+Y`), date conservée après validation, boutons et touches `+`/`−`, suggestions cliquables en majuscules pour toute initiale, libellé automatique **VIREMENT DU [compte débité] VERS [compte crédité]** pour les virements et transformation en échéance.
 - Dates affichées au format **JJ/MM/AAAA**, également utilisé par défaut pour les imports QIF.
