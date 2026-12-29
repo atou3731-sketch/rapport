@@ -166,6 +166,40 @@ test('l’import de relevés lit les montants signés et les colonnes débit/cr�
   assert.equal(api.parseDateValue('05/06/2025'), '2025-06-05');
 });
 
+test('l’import QIF lit les transactions, les catégories et les formats de dates', () => {
+  const operations = api.qifToOperations(`!Type:Bank
+D05/06/2025
+T-700,50
+PLoyer
+MLoyer juin
+LLogement
+^
+D12/31/24
+T1200
+PSalaire
+^
+D31/12/2024
+T-25
+PAchat
+^
+`, 'bank', 'qif-batch', 'auto');
+  assert.equal(operations.length, 3);
+  assert.equal(operations[0].date, '2025-06-05');
+  assert.equal(operations[0].label, 'Loyer — Loyer juin');
+  assert.equal(operations[0].category, 'Logement');
+  assert.equal(operations[0].fromAccountId, 'bank');
+  assert.equal(operations[0].amount, 700.5);
+  assert.equal(operations[1].date, '2024-12-31');
+  assert.equal(operations[1].toAccountId, 'bank');
+  assert.equal(operations[2].date, '2024-12-31');
+  const american = api.qifToOperations('!Type:Bank\nD06/05/25\nT-10\nPAchat\n^\n', 'bank', 'qif-american', 'mdy');
+  assert.equal(american[0].date, '2025-06-05');
+  const french = api.qifToOperations('!Type:Bank\nD06/05/25\nT-10\nPAchat\n^\n', 'bank', 'qif-french', 'dmy');
+  assert.equal(french[0].date, '2025-05-06');
+  const alternateAmount = api.qifToOperations('!Type:Bank\nD01/01/2025\nT\nU-5,00\nPFrais\n^\n', 'bank', 'qif-alternate', 'auto');
+  assert.equal(alternateAmount[0].amount, 5);
+});
+
 test('les fichiers XLS et XLSX binaires sont lus avec le classeur intégré', () => {
   const XLSX = loadSheetJS();
   for (const bookType of ['xls', 'xlsx']) {

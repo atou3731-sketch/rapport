@@ -11,14 +11,16 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
 - Génération automatique des prévisions sur l’horizon choisi. Par défaut, une opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable.
 - Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
-- Import de relevés XLS, XLSX et CSV, puis propositions de rapprochement à valider.
+- Import de relevés QIF (ainsi que XLS, XLSX et CSV), puis propositions de rapprochement à valider.
 - Opérations professionnelles avec remboursement daté et montant.
 - Tableau de bord avec solde réel, solde prévisionnel et graphique de trésorerie sur une plage de dates.
 - Import de comptes et opérations depuis un JSON Money et export/sauvegarde JSON.
 
 ## Relevés bancaires
 
-Le premier onglet du classeur est lu. Les colonnes suivantes sont reconnues, avec ou sans accents :
+Les fichiers **QIF** sont pris en charge en priorité. Le parseur lit les transactions délimitées par `^` et les champs `D` (date), `T` ou `U` (montant signé), `P` (libellé), `M` (mémo) et `L` (catégorie). Choisissez le format des dates si votre export utilise `MM/JJ/AAAA` plutôt que `JJ/MM/AAAA`.
+
+Pour les classeurs, le premier onglet est lu. Les colonnes suivantes sont reconnues, avec ou sans accents :
 
 - `Date`
 - `Libellé`, `Label`, `Description` ou `Opération`
@@ -61,7 +63,7 @@ Un virement peut préciser `compteDestination`. Les champs `professionnel`, `rem
 node --test tests/core.test.cjs
 ```
 
-Les tests couvrent les échéances, les soldes, les remboursements, les débits carte, les imports Money, le rapprochement et la lecture de vrais classeurs XLS/XLSX.
+Les tests couvrent les échéances, les soldes, les remboursements, les débits carte, les imports QIF et Money, le rapprochement et la lecture de vrais classeurs XLS/XLSX.
 
 ## Bibliothèque tierce
 

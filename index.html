@@ -592,10 +592,11 @@ code {
       </section>
 
       <section id="section-reconciliation" class="page-section">
-        <div class="section-heading"><div><h2>Relevés & rapprochement</h2><p>Importez un relevé XLS, XLSX ou CSV, puis validez les rapprochements proposés.</p></div></div>
+        <div class="section-heading"><div><h2>Relevés & rapprochement</h2><p>Importez un relevé QIF (aussi XLS, XLSX ou CSV), puis validez les rapprochements proposés.</p></div></div>
         <form id="statement-form" class="card form-grid">
-          <label>Fichier de relevé<input type="file" id="statement-file" accept=".xls,.xlsx,.csv" required></label>
+          <label>Fichier de relevé QIF<input type="file" id="statement-file" accept=".qif,.xls,.xlsx,.csv" required></label>
           <label>Compte bancaire concerné<select id="statement-account" required></select></label>
+          <label>Format des dates QIF<select id="qif-date-order"><option value="auto">Automatique</option><option value="dmy">JJ/MM/AAAA</option><option value="mdy">MM/JJ/AAAA</option></select></label>
           <div class="form-actions"><button type="submit" class="button">Importer le relevé</button></div>
         </form>
         <div class="card">
@@ -1075,6 +1076,111 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return operations;
   }
 
+  function parseQIFDate(value, order = 'auto') {
+    const text = String(value ?? '').trim();
+    const iso = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if (iso) return parseDateValue(`${iso[1]}-${iso[2]}-${iso[3]}`);
+    const parts = text.split(/[\/.-]/);
+    if (parts.length !== 3) return null;
+    let first = Number(parts[0]);
+    let second = Number(parts[1]);
+    let year = Number(parts[2]);
+    if (!Number.isInteger(first) || !Number.isInteger(second) || !Number.isInteger(year)) return null;
+    if (year < 100) year += year >= 50 ? 1900 : 2000;
+    let day;
+    let month;
+    if (order === 'mdy') {
+      month = first;
+      day = second;
+    } else if (order === 'dmy') {
+      day = first;
+      month = second;
+    } else if (first > 12 && second <= 12) {
+      day = first;
+      month = second;
+    } else if (second > 12 && first <= 12) {
+      month = first;
+      day = second;
+    } else {
+      day = first;
+      month = second;
+    }
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+    return toISO(date);
+  }
+
+  function qifToOperations(text, accountId, batchId = uid(), dateOrder = 'auto') {
+    const operations = [];
+    let current = null;
+    let qifType = 'Bank';
+    const flush = () => {
+      if (!current || !current.date) return;
+      const rawAmount = parseAmountValue(current.amount);
+      if (rawAmount === null || rawAmount === 0) return;
+      const payee = String(current.payee || '').replace(/\\n/g, ' ').trim();
+      const memo = String(current.memo || '').replace(/\\n/g, ' ').trim();
+      const label = [payee, memo].filter(Boolean).join(' — ') || 'Opération QIF';
+      operations.push({
+        id: uid(),
+        date: current.date,
+        dueDate: null,
+        label,
+        amount: Math.abs(rawAmount),
+        fromAccountId: rawAmount < 0 ? accountId : null,
+        toAccountId: rawAmount > 0 ? accountId : null,
+        category: current.category || `Import QIF ${qifType}`,
+        status: 'reelle',
+        source: 'import',
+        professional: false,
+        reimbursement: null,
+        recurrenceId: null,
+        cardAccountId: null,
+        sourceKey: null,
+        externalId: `${batchId}:qif:${operations.length}`,
+        importBatchId: batchId,
+        reconciled: false
+      });
+    };
+    String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith('!')) {
+        flush();
+        current = null;
+        const type = trimmed.match(/^!Type:(.+)$/i);
+        if (type) qifType = type[1].trim();
+        return;
+      }
+      if (trimmed === '^') {
+        flush();
+        current = null;
+        return;
+      }
+      const field = trimmed.charAt(0);
+      const value = trimmed.slice(1).trim();
+      if (field === 'D') {
+        if (current?.date) {
+          flush();
+          current = null;
+        }
+        current = current || {};
+        current.date = parseQIFDate(value, dateOrder);
+        return;
+      }
+      if (!['T', 'U', 'P', 'M', 'L'].includes(field)) return;
+      current = current || {};
+      if (field === 'T' || field === 'U') {
+        if (field === 'T' || current.amount === undefined || current.amount === '') current.amount = value;
+      }
+      if (field === 'P') current.payee = value;
+      if (field === 'M') current.memo = value;
+      if (field === 'L') current.category = value;
+    });
+    flush();
+    return operations;
+  }
+
   function operationFingerprint(operation) {
     return [operation.date, operation.fromAccountId || '', operation.toAccountId || '', operation.amount, normalizeHeader(operation.label)].join('|');
   }
@@ -1263,6 +1369,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     parseDateValue,
     parseAmountValue,
     rowsToOperations,
+    parseQIFDate,
+    qifToOperations,
     operationFingerprint,
     addImportedOperations,
     moneyToState,
@@ -1531,6 +1639,26 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     updateRecurrenceKindFields();
   }
 
+  function readBlobText(blob) {
+    if (typeof blob.text === 'function') return blob.text();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('Lecture du fichier impossible.'));
+      reader.readAsText(blob);
+    });
+  }
+
+  function readBlobArrayBuffer(blob) {
+    if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('Lecture du fichier impossible.'));
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+
   function downloadJSON() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1690,19 +1818,26 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         alert('Choisissez un relevé et le compte bancaire concerné.');
         return;
       }
-      if (typeof XLSX === 'undefined') {
-        alert('Le lecteur XLS ne peut pas être initialisé.');
-        return;
-      }
       try {
-        const data = await file.arrayBuffer();
-        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '' });
         const batchId = uid();
-        const operations = rowsToOperations(rows, accountId, batchId);
+        const prefix = await readBlobText(file.slice(0, 512));
+        const isQIF = file.name.toLowerCase().endsWith('.qif') || /(^|\n)!Type:/i.test(prefix.replace(/^\uFEFF/, ''));
+        let operations;
+        if (isQIF) {
+          operations = qifToOperations(await readBlobText(file), accountId, batchId, byId('qif-date-order').value);
+        } else {
+          if (typeof XLSX === 'undefined') {
+            alert('Le lecteur XLS ne peut pas être initialisé.');
+            return;
+          }
+          const data = await readBlobArrayBuffer(file);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '' });
+          operations = rowsToOperations(rows, accountId, batchId);
+        }
         if (!operations.length) {
-          alert('Aucune ligne lisible. Colonnes attendues : Date, Libellé et Montant (ou Débit/Crédit).');
+          alert(isQIF ? 'Aucune transaction QIF lisible. Vérifiez les champs D, T, P et le délimiteur ^.' : 'Aucune ligne lisible. Colonnes attendues : Date, Libellé et Montant (ou Débit/Crédit).');
           return;
         }
         const added = addImportedOperations(state, operations);
@@ -1718,7 +1853,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const file = byId('backup-file').files[0];
       if (!file) return;
       try {
-        const data = JSON.parse(await file.text());
+        const data = JSON.parse(await readBlobText(file));
         if (!data || !Array.isArray(data.accounts) || !Array.isArray(data.operations)) throw new Error('Format de sauvegarde invalide.');
         if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
         state = normalizeState(data);
@@ -1734,7 +1869,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const file = byId('money-file').files[0];
       if (!file) return;
       try {
-        const imported = moneyToState(JSON.parse(await file.text()));
+        const imported = moneyToState(JSON.parse(await readBlobText(file)));
         if (!imported.accounts.length) {
           alert('Aucun compte Money lisible. Vérifiez le format JSON.');
           return;
