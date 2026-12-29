@@ -30,25 +30,7 @@ async function loadStateFromDB() {
     )
   };
 
-  // Dédoublonnage strict : une seule opération par échéance par mois
-  const seenRecMonth = new Set();
-  const seenTrMonth = new Set();
-  loaded.transactions = loaded.transactions.filter(tx => {
-    const txYm = tx.date ? tx.date.slice(0, 7) : '';
-    if (tx.sourceRecId && txYm) {
-      const key = `${tx.sourceRecId}_${txYm}`;
-      if (seenRecMonth.has(key)) return false;
-      seenRecMonth.add(key);
-    }
-    if (tx.sourceTrId && txYm) {
-      const key = `${tx.sourceTrId}_${txYm}_${tx.amount < 0 ? 'out' : 'in'}`;
-      if (seenTrMonth.has(key)) return false;
-      seenTrMonth.add(key);
-    }
-    return true;
-  });
-
-  // Reconstruction des liens integratedMonths
+  // Reconstruction des liens integratedMonths (IndexedDB garantit l'unicité par ID)
   loaded.recurring.forEach(rec => {
     if (!rec.integratedMonths) rec.integratedMonths = {};
     if (!rec.manuallyRemovedMonths) rec.manuallyRemovedMonths = {};
@@ -85,7 +67,7 @@ async function saveStateToDB() {
         periodStart: state.periodStart,
         periodEnd: state.periodEnd,
         selectedAccountId: state.selectedAccountId,
-        activeTab: state.activeTab || 'synthesis',
+        activeTab: state.activeTab || 'all',
         autoInsertEnabled: Boolean(state.autoInsertEnabled),
         autoInsertDays: state.autoInsertDays,
         showReconciled: Boolean(state.showReconciled),
@@ -93,26 +75,6 @@ async function saveStateToDB() {
         proLabels: state.proLabels || [],
         lastUsedTxDate: lastUsedTxDate
       }})
-    ]);
-
-    // Supprimer les entrées orphelines
-    const [dbAccounts, dbRecurring, dbTransfers, dbTransactions] = await Promise.all([
-      dbGetAll(STORE_NAMES.accounts),
-      dbGetAll(STORE_NAMES.recurring),
-      dbGetAll(STORE_NAMES.transfers),
-      dbGetAll(STORE_NAMES.transactions)
-    ]);
-
-    const accountIds = new Set(state.accounts.map(a => a.id));
-    const recurringIds = new Set(state.recurring.map(r => r.id));
-    const transferIds = new Set(state.periodicTransfers.map(t => t.id));
-    const transactionIds = new Set(state.transactions.map(t => t.id));
-
-    await Promise.all([
-      ...dbAccounts.filter(a => !accountIds.has(a.id)).map(a => dbDelete(STORE_NAMES.accounts, a.id)),
-      ...dbRecurring.filter(r => !recurringIds.has(r.id)).map(r => dbDelete(STORE_NAMES.recurring, r.id)),
-      ...dbTransfers.filter(t => !transferIds.has(t.id)).map(t => dbDelete(STORE_NAMES.transfers, t.id)),
-      ...dbTransactions.filter(t => !transactionIds.has(t.id)).map(t => dbDelete(STORE_NAMES.transactions, t.id))
     ]);
 
     updateSaveStatus();
