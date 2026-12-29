@@ -213,6 +213,59 @@ test('un débit carte relie le compte bancaire au compte carte pour le montant d
   assert.equal(api.balanceAt(state, 'bank', '2025-06-20', 'projectee'), 850);
 });
 
+test('le transfert du solde CB crée une ligne de dépense réelle datée', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push({
+    ...makeAccount('card', 'card', 0),
+    linkedAccountId: 'bank',
+    debitDate: '2025-07-15'
+  });
+  state.operations.push(makeOperation({ date: '2025-06-01', amount: 120, fromAccountId: 'card' }));
+  state.operations.push(makeOperation({ date: '2025-06-10', amount: 30, fromAccountId: 'card' }));
+  const result = api.transferCardBalance(state, 'card', '2025-06-20');
+  assert.equal(result.ok, true);
+  assert.equal(result.amount, 150);
+  assert.equal(result.operation.label, 'solde de CB au 20/06/2025');
+  assert.equal(result.operation.status, 'reelle');
+  assert.equal(result.operation.fromAccountId, 'bank');
+  assert.equal(result.operation.toAccountId, 'card');
+  assert.equal(api.balanceAt(state, 'card', '2025-06-20', 'reelle'), 0);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-20', 'reelle'), 850);
+  assert.equal(api.transferCardBalance(state, 'card', '2025-06-21').ok, false);
+});
+
+test('le transfert du solde CB réutilise une prévision de débit existante', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push({
+    ...makeAccount('card', 'card', 0),
+    linkedAccountId: 'bank',
+    debitDate: '2025-07-15'
+  });
+  state.operations.push(makeOperation({ date: '2025-06-01', amount: 150, fromAccountId: 'card' }));
+  state.operations.push(makeOperation({
+    id: 'debit-forecast',
+    date: '2025-06-10',
+    dueDate: '2025-06-15',
+    amount: 150,
+    fromAccountId: 'bank',
+    toAccountId: 'card',
+    status: 'prevue',
+    source: 'carte',
+    cardAccountId: 'card',
+    sourceKey: 'card:card:2025-06-15',
+    reconciled: false
+  }));
+  const result = api.transferCardBalance(state, 'card', '2025-06-20');
+  assert.equal(result.ok, true);
+  assert.equal(result.operation.id, 'debit-forecast');
+  assert.equal(result.operation.status, 'reelle');
+  assert.equal(result.operation.label, 'solde de CB au 20/06/2025');
+  assert.equal(state.operations.filter(operation => operation.cardAccountId === 'card' && operation.source === 'carte').length, 1);
+  assert.equal(api.balanceAt(state, 'card', '2025-06-20', 'reelle'), 0);
+});
+
 test('l’import de relevés lit les montants signés et les colonnes débit/crédit', () => {
   const signed = api.rowsToOperations([
     ['Date', 'Libellé', 'Montant'],

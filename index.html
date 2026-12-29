@@ -2238,6 +2238,61 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return { ok: true, message: `Débit prévisionnel de ${amount.toFixed(2)} € créé.`, amount };
   }
 
+  function transferCardBalance(state, accountId, date = todayISO()) {
+    const card = state.accounts.find(account => account.id === accountId && account.type === 'card');
+    if (!card) return { ok: false, message: 'Compte carte introuvable.' };
+    const bank = state.accounts.find(account => account.id === card.linkedAccountId);
+    if (!bank) return { ok: false, message: 'Liez d’abord ce compte carte à un compte bancaire.' };
+    if (!parseISO(date)) return { ok: false, message: 'Date de transfert invalide.' };
+    const amount = Math.max(0, roundMoney(-balanceAt(state, card.id, date, 'reelle')));
+    if (amount <= 0) return { ok: false, message: 'Aucune dépense carte à transférer.' };
+    const label = `solde de CB au ${formatDate(date)}`;
+    const existing = state.operations
+      .filter(operation => operation.cardAccountId === card.id && operation.source === 'carte' && operation.status === 'prevue')
+      .sort((first, second) => String(first.dueDate || first.date).localeCompare(String(second.dueDate || second.date)))[0];
+    if (existing) {
+      if (existing.programmedAmount === null || existing.programmedAmount === undefined) existing.programmedAmount = existing.amount;
+      if (!existing.programmedDate) existing.programmedDate = existing.date;
+      if (!existing.programmedDueDate) existing.programmedDueDate = existing.dueDate || existing.date;
+      Object.assign(existing, {
+        date,
+        dueDate: existing.dueDate || date,
+        label,
+        amount,
+        status: 'reelle',
+        reconciled: true,
+        cardAccountId: card.id
+      });
+      return { ok: true, operation: existing, amount, message: `Solde de CB transféré : ${amount.toFixed(2)} €.` };
+    }
+    const operation = {
+      id: uid(),
+      date,
+      dueDate: null,
+      label,
+      amount,
+      programmedAmount: null,
+      programmedDate: null,
+      programmedDueDate: null,
+      exceptional: false,
+      fromAccountId: bank.id,
+      toAccountId: card.id,
+      category: 'carte',
+      status: 'reelle',
+      source: 'manuelle',
+      professional: false,
+      reimbursement: null,
+      recurrenceId: null,
+      cardAccountId: card.id,
+      sourceKey: null,
+      externalId: null,
+      importBatchId: null,
+      reconciled: true
+    };
+    state.operations.push(operation);
+    return { ok: true, operation, amount, message: `Solde de CB transféré : ${amount.toFixed(2)} €.` };
+  }
+
   function generateAutomaticCardDebits(state) {
     const horizon = addDays(todayISO(), 31);
     state.accounts.filter(account => account.type === 'card' && parseISO(account.debitDate) && account.debitDate <= horizon).forEach(card => {
@@ -3003,6 +3058,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     runningAccountBalances,
     totalBalanceAt,
     generateCardDebit,
+    transferCardBalance,
     normalizeHeader,
     labelSuggestions,
     automaticTransferLabel,
@@ -3240,9 +3296,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }).join('') : '<tr><td colspan="6" class="empty">Aucune opération pour ce compte.</td></tr>';
     const subtab = (id, label) => `<button type="button" role="tab" aria-selected="${activeAccountPanel === id}" class="account-subtab ${activeAccountPanel === id ? 'active' : ''}" data-action="account-panel" data-panel="${id}">${label}</button>`;
     const operationForm = byId('operation-form');
+    const transferCardAction = account.type === 'card' ? `<button type="button" class="button small" data-action="transfer-card-balance" data-id="${escapeHTML(account.id)}">Transférer le solde CB</button>` : '';
     const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3>${tableColorLegend()}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
     const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
-    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
+    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions">${transferCardAction}<button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
     const operationFormSlot = byId('account-operation-form-slot');
     if (operationForm && operationFormSlot) {
       operationFormSlot.appendChild(operationForm);
@@ -3348,7 +3405,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const cards = state.accounts.filter(account => account.type === 'card').sort((first, second) => String(first.debitDate || '9999-12-31').localeCompare(String(second.debitDate || '9999-12-31')));
     byId('cards-body').innerHTML = cards.length ? cards.map(card => {
       const outstanding = Math.max(0, -balanceAt(state, card.id, todayISO(), 'reelle'));
-      return `<tr class="account-row card"><td><strong>${escapeHTML(card.name)}</strong></td><td>${escapeHTML(accountName(card.linkedAccountId))}</td><td>${escapeHTML(formatDate(card.debitDate || 'Non définie'))}</td><td>${formatCurrency(outstanding)}</td><td><button type="button" class="button small" data-action="generate-card-debit" data-id="${escapeHTML(card.id)}">Générer le débit</button></td></tr>`;
+      return `<tr class="account-row card"><td><strong>${escapeHTML(card.name)}</strong></td><td>${escapeHTML(accountName(card.linkedAccountId))}</td><td>${escapeHTML(formatDate(card.debitDate || 'Non définie'))}</td><td>${formatCurrency(outstanding)}</td><td><button type="button" class="button small" data-action="transfer-card-balance" data-id="${escapeHTML(card.id)}">Transférer le solde CB</button> <button type="button" class="button small" data-action="generate-card-debit" data-id="${escapeHTML(card.id)}">Générer le débit</button></td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Ajoutez un compte de type Carte bleue.</td></tr>';
   }
 
@@ -4168,6 +4225,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('recurrence-to-account').value = recurrence.toAccountId || '';
         updateRecurrenceKindFields();
         scrollToElement(byId('recurrence-form'));
+      }
+      if (action === 'transfer-card-balance') {
+        const result = transferCardBalance(state, id);
+        if (result.ok) {
+          activeAccountId = id;
+          activeAccountPanel = 'operations';
+          refresh();
+          showSection('accounts');
+        }
+        alert(result.message);
       }
       if (action === 'generate-card-debit') {
         const result = generateCardDebit(state, id);
