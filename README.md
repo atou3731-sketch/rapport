@@ -20,7 +20,7 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 - Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
 - Import de relevés QIF (ainsi que XLS, XLSX et CSV), propositions de rapprochement à valider et rapprochement bancaire automatique avec soldes, pointage et écart vert à zéro.
 - Opérations professionnelles avec remboursement daté et montant.
-- Synthèse **« du … au … »** toujours visible en pleine largeur, avec le mois en cours par défaut. Les formules du **solde prévisionnel** (revenus prévus − prélèvements fixes − placements réguliers) et du **solde réel** (revenus réels − prélèvements réels − placements réels − opérations exceptionnelles) sont dans un cadre à gauche ; un camembert dans un cadre à droite compare le **réel en rouge**, les **placements en jaune** et le **solde prévisionnel en vert**.
+- Synthèse **« du … au … »** toujours visible en pleine largeur, avec le mois en cours par défaut. Les formules du **solde prévisionnel** (revenus prévus − prélèvements fixes − placements réguliers) et du **solde réel** (revenus réels − prélèvements réels − placements réels − opérations exceptionnelles) sont dans un cadre gauche compact à police uniforme ; un camembert ajusté dans un cadre à droite compare le **réel en rouge**, les **placements en jaune** et le **solde prévisionnel en vert**.
 - Interface compacte et soignée avec navigation horizontale, cartes et tableaux harmonisés, espaces resserrés, polices réduites et boutons **vert clair et texte vert foncé** pour une meilleure lisibilité.
 - Import de comptes et opérations depuis Money en QIF ou JSON et export/sauvegarde JSON.
 
