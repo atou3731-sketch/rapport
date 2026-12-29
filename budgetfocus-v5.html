@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>BudgetFocus v5 — Budget Local & Rapprochement Bancaire</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="generator" content="BudgetFocus Local v5.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="w-full px-3 lg:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">BF</div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-slate-900 leading-tight">BudgetFocus</h1>
+          <p id="autosaveStatus" class="text-[10px] text-emerald-600 font-medium">Nouvelle base vierge</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
+        <button onclick="changeMonth(-1)" class="px-2 py-0.5 rounded-md hover:bg-white text-slate-600 text-xs font-medium transition">&larr;</button>
+        <span id="currentMonthLabel" class="px-2 text-xs font-semibold text-slate-800 capitalize min-w-[120px] text-center"></span>
+        <button onclick="changeMonth(1)" class="px-2 py-0.5 rounded-md hover:bg-white text-slate-600 text-xs font-medium transition">&rarr;</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="undoBtn" onclick="undoLastOperation()" disabled title="Annuler (Ctrl+Z)" class="px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50 disabled:opacity-40 text-slate-700 border border-slate-200 text-xs font-medium transition flex items-center gap-1">
+          <span>↩</span> <span class="hidden sm:inline">Annuler</span>
+        </button>
+        <button onclick="openAddTxModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition shadow-sm flex items-center gap-1">
+          <span>+</span> Ajouter
+        </button>
+        <button onclick="openTransferModal()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium transition">Virement</button>
+        <button onclick="openImportModal()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium transition">Importer</button>
+        <div class="relative">
+          <button onclick="toggleBackupMenu()" title="Sauvegarde" class="p-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition">💾</button>
+          <div id="backupMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-40 text-xs">
+            <button onclick="exportJsonBackup(); toggleBackupMenu();" class="w-full text-left px-3 py-1.5 hover:bg-slate-50">Exporter (.json)</button>
+            <label class="w-full text-left px-3 py-1.5 hover:bg-slate-50 block cursor-pointer">
+              Importer (.json)
+              <input type="file" accept=".json" onchange="importJsonBackup(event); toggleBackupMenu();" class="hidden" />
+            </label>
+            <button onclick="confirmClearDemoData(); toggleBackupMenu();" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 font-medium border-t border-slate-100 mt-1 pt-1.5">Tout supprimer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="w-full px-3 lg:px-4 pt-2">
+    <div id="tabsContainer" class="flex flex-wrap gap-1.5"></div>
+  </nav>
+
+  <main class="w-full px-3 lg:px-4 py-2 flex-1">
+    <div id="tabContent">
+      <div data-tab-content="account" id="accountViewContent"></div>
+      <div data-tab-content="recurring" id="recurringContent" class="hidden"></div>
+      <div data-tab-content="reconcile" id="reconcileContent" class="hidden"></div>
+    </div>
+  </main>
+
+  <div class="w-full px-3 lg:px-4 pb-2">
+    <div class="bg-white rounded-xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="autoInsertEnabledInput" onchange="toggleAutoInsertEnabled(this.checked)" class="rounded border-slate-300" />
+        <span>Intégration auto</span>
+      </label>
+      <label class="inline-flex items-center gap-1 text-[11px] text-slate-600">
+        <span>J -</span>
+        <input type="number" id="autoInsertDaysInput" min="0" max="31" onchange="updateAutoInsertDays(this.value)" class="w-12 px-1.5 py-0.5 rounded-md border border-slate-200 text-center font-semibold text-xs" />
+        <span>j</span>
+      </label>
+      <span class="text-[10px] text-slate-400">Scrutation à J − <span id="autoDaysHint">3</span> j</span>
+    </div>
+  </div>
+
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div id="modalBox" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg p-5 max-h-[90vh] overflow-y-auto custom-scroll"></div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+'use strict';
+
+/* ==========================================================================
+   BudgetFocus v5.0 — Core : Constantes, état & utilitaires
+   ========================================================================== */
+
+const DB_NAME = 'BudgetFocusDB_v5';
+const DB_VERSION = 1;
+const STORE_NAMES = {
+  accounts: 'accounts',
+  recurring: 'recurring',
+  transfers: 'transfers',
+  transactions: 'transactions',
+  reconciliations: 'reconciliations',
+  settings: 'settings'
+};
+
+const ACCOUNT_COLORS = ['#0f172a', '#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48', '#0891b2'];
+
+const undoStack = [];
+let autosaveFileHandle = null;
+let lastUsedTxDate = null;
+let reconcileModeActive = false;
+let autocompleteActiveIndex = 0;
+let state = null;
+let db = null;
+
+/* --------------------------------------------------------------------------
+   IndexedDB — Initialisation
+   -------------------------------------------------------------------------- */
+
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+    request.onupgradeneeded = (event) => {
+      const database = event.target.result;
+      if (!database.objectStoreNames.contains(STORE_NAMES.accounts)) {
+        database.createObjectStore(STORE_NAMES.accounts, { keyPath: 'id' });
+      }
+      if (!database.objectStoreNames.contains(STORE_NAMES.recurring)) {
+        database.createObjectStore(STORE_NAMES.recurring, { keyPath: 'id' });
+      }
+      if (!database.objectStoreNames.contains(STORE_NAMES.transfers)) {
+        database.createObjectStore(STORE_NAMES.transfers, { keyPath: 'id' });
+      }
+      if (!database.objectStoreNames.contains(STORE_NAMES.transactions)) {
+        database.createObjectStore(STORE_NAMES.transactions, { keyPath: 'id' });
+      }
+      if (!database.objectStoreNames.contains(STORE_NAMES.reconciliations)) {
+        database.createObjectStore(STORE_NAMES.reconciliations, { keyPath: 'accountId' });
+      }
+      if (!database.objectStoreNames.contains(STORE_NAMES.settings)) {
+        database.createObjectStore(STORE_NAMES.settings, { keyPath: 'key' });
+      }
+    };
+  });
+}
+
+function dbGetAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readonly');
+    const store = transaction.objectStore(storeName);
+    const request = store.getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function dbGet(storeName, key) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readonly');
+    const store = transaction.objectStore(storeName);
+    const request = store.get(key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function dbPut(storeName, value) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readwrite');
+    const store = transaction.objectStore(storeName);
+    const request = store.put(value);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function dbDelete(storeName, key) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readwrite');
+    const store = transaction.objectStore(storeName);
+    const request = store.delete(key);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function dbClear(storeName) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readwrite');
+    const store = transaction.objectStore(storeName);
+    const request = store.clear();
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Utilitaires de dates
+   -------------------------------------------------------------------------- */
+
+function getCurrentYearMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getNextYearMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getMonthBounds(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const maxDay = new Date(y, m, 0).getDate();
+  return { start: `${ym}-01`, end: `${ym}-${String(maxDay).padStart(2, '0')}` };
+}
+
+function buildMonthIsoDate(ym, day) {
+  const [y, m] = ym.split('-').map(Number);
+  const maxDay = new Date(y, m, 0).getDate();
+  const safeDay = Math.max(1, Math.min(maxDay, Number(day) || 1));
+  return `${y}-${String(m).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+}
+
+/* --------------------------------------------------------------------------
+   Utilitaires de formatage
+   -------------------------------------------------------------------------- */
+
+function formatEuro(val) {
+  const num = Number(val) || 0;
+  return num.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function formatDateFR(isoStr) {
+  if (!isoStr) return '';
+  const parts = String(isoStr).split('-');
+  if (parts.length !== 3) return isoStr;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function normalizeUpper(str) {
+  return String(str || '').toUpperCase();
+}
+
+function safeParseJson(raw) {
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+/* --------------------------------------------------------------------------
+   État par défaut
+   -------------------------------------------------------------------------- */
+
+function createDefaultState() {
+  const ym = getCurrentYearMonth();
+  const bounds = getMonthBounds(ym);
+  return {
+    currentMonth: ym,
+    periodStart: bounds.start,
+    periodEnd: bounds.end,
+    selectedAccountId: 'all',
+    activeTab: 'all',
+    autoInsertEnabled: true,
+    autoInsertDays: 3,
+    showReconciled: false,
+    lastUsedTxDate: null,
+    excludedUnplannedIds: [],
+    proLabels: [],
+    accounts: [{
+      id: 'acc_main', name: 'Compte Courant', type: 'checking', balance: 0,
+      color: '#0f172a', parentAccountId: '', settlementDay: 28,
+      lastReconcileDate: bounds.start, lastReconcileBalance: 0
+    }],
+    recurring: [],
+    periodicTransfers: [],
+    transactions: [],
+    reconciliationsDb: {}
+  };
+}
+
+function normalizeReconciliationsDb(accounts, rawDb) {
+  const db = rawDb && typeof rawDb === 'object' ? { ...rawDb } : {};
+  (accounts || []).forEach(acc => {
+    const existing = db[acc.id] || {};
+    const lastDate = existing.lastReconcileDate || acc.lastReconcileDate || `${getCurrentYearMonth()}-01`;
+    const lastBal = Number(existing.lastReconcileBalance ?? acc.lastReconcileBalance ?? 0);
+    db[acc.id] = {
+      accountId: acc.id,
+      lastReconcileDate: lastDate,
+      lastReconcileBalance: lastBal,
+      statementDate: existing.statementDate || buildMonthIsoDate(getCurrentYearMonth(), 28),
+      statementBalance: existing.statementBalance != null ? Number(existing.statementBalance) : lastBal,
+      history: Array.isArray(existing.history) ? existing.history : []
+    };
+    acc.lastReconcileDate = lastDate;
+    acc.lastReconcileBalance = lastBal;
+  });
+  return db;
+}
+
+/* --------------------------------------------------------------------------
+   Notifications & modales
+   -------------------------------------------------------------------------- */
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  const colors = type === 'error' ? 'bg-rose-600 text-white'
+    : type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white';
+  el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium transition-opacity duration-300`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+}
+
+function closeModal() {
+  const backdrop = document.getElementById('modalBackdrop');
+  if (backdrop) backdrop.classList.add('hidden');
+}
+
+function openModal(html) {
+  const box = document.getElementById('modalBox');
+  const backdrop = document.getElementById('modalBackdrop');
+  if (!box || !backdrop) return;
+  box.innerHTML = html;
+  backdrop.classList.remove('hidden');
+}
+
+function toggleBackupMenu() {
+  const menu = document.getElementById('backupMenu');
+  if (menu) menu.classList.toggle('hidden');
+}
+'use strict';
+
+/* ==========================================================================
+   BudgetFocus v5.0 — Storage : Persistance IndexedDB
+   ========================================================================== */
+
+async function loadStateFromDB() {
+  const [accounts, recurring, transfers, transactions, reconciliations, settings] = await Promise.all([
+    dbGetAll(STORE_NAMES.accounts),
+    dbGetAll(STORE_NAMES.recurring),
+    dbGetAll(STORE_NAMES.transfers),
+    dbGetAll(STORE_NAMES.transactions),
+    dbGetAll(STORE_NAMES.reconciliations),
+    dbGet(STORE_NAMES.settings, 'app')
+  ]);
+
+  const def = createDefaultState();
+  const settingsData = settings?.data || {};
+
+  const loaded = {
+    ...def,
+    ...settingsData,
+    accounts: accounts.length ? accounts : def.accounts,
+    recurring: recurring || [],
+    periodicTransfers: transfers || [],
+    transactions: transactions || [],
+    reconciliationsDb: normalizeReconciliationsDb(
+      accounts.length ? accounts : def.accounts,
+      reconciliations.reduce((acc, r) => { acc[r.accountId] = r; return acc; }, {})
+    )
+  };
+
+  // Reconstruction des liens integratedMonths (IndexedDB garantit l'unicité par ID)
+  loaded.recurring.forEach(rec => {
+    if (!rec.integratedMonths) rec.integratedMonths = {};
+    if (!rec.manuallyRemovedMonths) rec.manuallyRemovedMonths = {};
+    loaded.transactions
+      .filter(t => t.sourceRecId === rec.id && t.date)
+      .forEach(t => { rec.integratedMonths[t.date.slice(0, 7)] = t.id; });
+  });
+
+  loaded.periodicTransfers.forEach(tr => {
+    if (!tr.integratedMonths) tr.integratedMonths = {};
+    if (!tr.manuallyRemovedMonths) tr.manuallyRemovedMonths = {};
+    loaded.transactions
+      .filter(t => t.sourceTrId === tr.id && t.date)
+      .forEach(t => { tr.integratedMonths[t.date.slice(0, 7)] = t.transferGroupId || t.id; });
+  });
+
+  return loaded;
+}
+
+async function saveStateToDB() {
+  try {
+    state.lastUsedTxDate = lastUsedTxDate;
+    state.reconciliationsDb = normalizeReconciliationsDb(state.accounts, state.reconciliationsDb);
+
+    // Sauvegarder chaque collection
+    await Promise.all([
+      ...state.accounts.map(acc => dbPut(STORE_NAMES.accounts, acc)),
+      ...state.recurring.map(rec => dbPut(STORE_NAMES.recurring, rec)),
+      ...state.periodicTransfers.map(tr => dbPut(STORE_NAMES.transfers, tr)),
+      ...state.transactions.map(tx => dbPut(STORE_NAMES.transactions, tx)),
+      ...Object.values(state.reconciliationsDb).map(rec => dbPut(STORE_NAMES.reconciliations, rec)),
+      dbPut(STORE_NAMES.settings, { key: 'app', data: {
+        currentMonth: state.currentMonth,
+        periodStart: state.periodStart,
+        periodEnd: state.periodEnd,
+        selectedAccountId: state.selectedAccountId,
+        activeTab: state.activeTab || 'all',
+        autoInsertEnabled: Boolean(state.autoInsertEnabled),
+        autoInsertDays: state.autoInsertDays,
+        showReconciled: Boolean(state.showReconciled),
+        excludedUnplannedIds: state.excludedUnplannedIds || [],
+        proLabels: state.proLabels || [],
+        lastUsedTxDate: lastUsedTxDate
+      }})
+    ]);
+
+    updateSaveStatus();
+  } catch (e) {
+    console.error('Erreur sauvegarde IndexedDB:', e);
+    showToast('Erreur de sauvegarde', 'error');
+  }
+}
+
+function updateSaveStatus() {
+  const statusEl = document.getElementById('autosaveStatus');
+  if (statusEl) {
+    const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    statusEl.textContent = `Bases locales sauvegardées (${nowStr})`;
+  }
+}
+
+function buildFullSnapshot() {
+  state.lastUsedTxDate = lastUsedTxDate;
+  state.reconciliationsDb = normalizeReconciliationsDb(state.accounts, state.reconciliationsDb);
+  return { version: 'BudgetFocus_v5_DB', exportedAt: new Date().toISOString(), ...state };
+}
+
+function pushUndoSnapshot(actionLabel = 'Dernière action') {
+  undoStack.push({ label: actionLabel, snapshot: JSON.stringify(state) });
+  if (undoStack.length > 30) undoStack.shift();
+  updateUndoButton();
+}
+
+function updateUndoButton() {
+  const btn = document.getElementById('undoBtn');
+  if (!btn) return;
+  btn.disabled = undoStack.length === 0;
+  btn.title = undoStack.length
+    ? `Annuler : ${undoStack[undoStack.length - 1].label} (Ctrl+Z)`
+    : 'Aucune opération à annuler';
+}
+
+function undoLastOperation() {
+  if (!undoStack.length) { showToast('Aucune opération à annuler.'); return; }
+  const prev = undoStack.pop();
+  state = JSON.parse(prev.snapshot);
+  saveStateToDB().then(() => { renderAll(); updateUndoButton(); });
+  showToast(`Annulé : ${prev.label}`, 'success');
+}
+
+async function exportJsonBackup() {
+  const snapshot = buildFullSnapshot();
+  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `budgetfocus_bases_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Export complet : ${snapshot.accounts.length} comptes, ${snapshot.recurring.length} échéances, ${snapshot.transactions.length} opérations`, 'success');
+}
+
+async function importJsonBackup(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      pushUndoSnapshot('Import sauvegarde JSON');
+      const added = await mergeImportedPayload(parsed);
+      if (parsed.currentMonth) state.currentMonth = parsed.currentMonth;
+      if (parsed.periodStart) state.periodStart = parsed.periodStart;
+      if (parsed.periodEnd) state.periodEnd = parsed.periodEnd;
+      await saveStateToDB();
+      renderAll();
+      showToast(`Sauvegarde importée (+${added} élément(s) fusionné(s)).`, 'success');
+    } catch (err) {
+      showToast('Fichier de sauvegarde JSON invalide.', 'error');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+async function mergeImportedPayload(parsed) {
+  let added = 0;
+  if (Array.isArray(parsed.accounts)) {
+    for (const acc of parsed.accounts) {
+      if (acc && acc.id && !state.accounts.some(a => a.id === acc.id)) {
+        state.accounts.push(acc);
+        await dbPut(STORE_NAMES.accounts, acc);
+        added++;
+      }
+    }
+  }
+  if (Array.isArray(parsed.recurring)) {
+    for (const rec of parsed.recurring) {
+      if (rec && rec.id && !state.recurring.some(r => r.id === rec.id)) {
+        state.recurring.push(rec);
+        await dbPut(STORE_NAMES.recurring, rec);
+        added++;
+      }
+    }
+  }
+  if (Array.isArray(parsed.periodicTransfers)) {
+    for (const tr of parsed.periodicTransfers) {
+      if (tr && tr.id && !state.periodicTransfers.some(t => t.id === tr.id)) {
+        state.periodicTransfers.push(tr);
+        await dbPut(STORE_NAMES.transfers, tr);
+        added++;
+      }
+    }
+  }
+  if (Array.isArray(parsed.transactions)) {
+    for (const tx of parsed.transactions) {
+      if (tx && tx.id && !state.transactions.some(t => t.id === tx.id)) {
+        state.transactions.push(tx);
+        await dbPut(STORE_NAMES.transactions, tx);
+        added++;
+      }
+    }
+  }
+  if (parsed.reconciliationsDb && typeof parsed.reconciliationsDb === 'object') {
+    for (const [accId, recInfo] of Object.entries(parsed.reconciliationsDb)) {
+      if (!state.reconciliationsDb[accId]) {
+        state.reconciliationsDb[accId] = recInfo;
+        await dbPut(STORE_NAMES.reconciliations, recInfo);
+        added++;
+      }
+    }
+  }
+  if (Array.isArray(parsed.proLabels)) {
+    parsed.proLabels.forEach(lbl => { if (lbl && !state.proLabels.includes(lbl)) state.proLabels.push(lbl); });
+  }
+  return added;
+}
+
+async function recoverFromLegacyStorage(silent = false) {
+  // Migre les anciennes données localStorage vers IndexedDB
+  const legacyKeys = ['budget_focus_state_v2', 'budget_focus_db_accounts_v2', 'budget_focus_db_fixed_v2',
+    'budget_focus_db_incomes_v2', 'budget_focus_db_savings_v2', 'budget_focus_db_transfers_v2',
+    'budget_focus_db_transactions_v2', 'budget_focus_db_reconciliations_v2', 'budget_focus_db_settings_v2'];
+
+  let recovered = false;
+  for (const key of legacyKeys) {
+    const data = safeParseJson(localStorage.getItem(key));
+    if (data) {
+      recovered = true;
+      if (key === 'budget_focus_state_v2' && data.accounts) {
+        for (const acc of data.accounts) await dbPut(STORE_NAMES.accounts, acc);
+        for (const rec of (data.recurring || [])) await dbPut(STORE_NAMES.recurring, rec);
+        for (const tr of (data.periodicTransfers || [])) await dbPut(STORE_NAMES.transfers, tr);
+        for (const tx of (data.transactions || [])) await dbPut(STORE_NAMES.transactions, tx);
+      }
+      localStorage.removeItem(key);
+    }
+  }
+
+  if (recovered && !silent) {
+    showToast('Données migrées de localStorage vers IndexedDB.', 'success');
+  }
+}
+
+async function confirmClearDemoData() {
+  openModal(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-base font-bold text-slate-900">Supprimer toutes les données</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <p class="text-xs text-slate-600 mb-4">Voulez-vous réinitialiser toutes les bases de données ? Cette action est irréversible.</p>
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+      <button onclick="executeClearDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Oui, tout vider</button>
+    </div>
+  `);
+}
+
+async function executeClearDemoData() {
+  pushUndoSnapshot('Suppression des données');
+  await Promise.all([
+    dbClear(STORE_NAMES.accounts),
+    dbClear(STORE_NAMES.recurring),
+    dbClear(STORE_NAMES.transfers),
+    dbClear(STORE_NAMES.transactions),
+    dbClear(STORE_NAMES.reconciliations),
+    dbClear(STORE_NAMES.settings)
+  ]);
+  state = createDefaultState();
+  lastUsedTxDate = null;
+  reconcileModeActive = false;
+  await saveStateToDB();
+  renderAll();
+  closeModal();
+  showToast('Toutes les données ont été supprimées.', 'success');
+}
+'use strict';
+
+/* ==========================================================================
+   BudgetFocus v5.0 — Render : Interface avec onglets dynamiques par compte
+   ========================================================================== */
+
+function renderTabs() {
+  const container = document.getElementById('tabsContainer');
+  if (!container) return;
+  const activeTab = state.activeTab || 'all';
+
+  let tabsHtml = '';
+
+  // Onglet "Tous les comptes"
+  tabsHtml += `
+    <button onclick="switchTab('all')"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">🏠</span> Vue globale
+    </button>`;
+
+  // Un onglet par compte (y compris les cartes CB)
+  state.accounts.forEach(acc => {
+    const isActive = activeTab === acc.id;
+    const isCard = acc.type === 'card';
+    tabsHtml += `
+      <button onclick="switchTab('${acc.id}')"
+        class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${isActive ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background:${acc.color || (isCard ? '#e11d48' : '#0f172a')}"></span>
+        ${isCard ? '💳 ' : ''}${escapeHtml(acc.name)}
+      </button>`;
+  });
+
+  // Onglets fixes
+  tabsHtml += `
+    <button onclick="switchTab('recurring')"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === 'recurring' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">📅</span> Échéances
+    </button>
+    <button onclick="switchTab('reconcile')"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === 'reconcile' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">✅</span> Rapprochement
+    </button>`;
+
+  container.innerHTML = tabsHtml;
+}
+
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  if (tabId === 'all') {
+    state.selectedAccountId = 'all';
+  } else if (tabId !== 'recurring' && tabId !== 'reconcile') {
+    state.selectedAccountId = tabId;
+  }
+  saveStateToDB();
+  renderAll();
+}
+
+function renderTabContent() {
+  const activeTab = state.activeTab || 'all';
+
+  document.querySelectorAll('[data-tab-content]').forEach(el => el.classList.add('hidden'));
+
+  if (activeTab === 'recurring') {
+    const el = document.querySelector('[data-tab-content="recurring"]');
+    if (el) { el.classList.remove('hidden'); renderRecurringTab(); }
+  } else if (activeTab === 'reconcile') {
+    const el = document.querySelector('[data-tab-content="reconcile"]');
+    if (el) { el.classList.remove('hidden'); renderReconcileTab(); }
+  } else {
+    // Vue compte (all ou ID de compte)
+    const el = document.querySelector('[data-tab-content="account"]');
+    if (el) { el.classList.remove('hidden'); renderAccountView(activeTab); }
+  }
+}
+
+function renderAccountView(tabId) {
+  const el = document.getElementById('accountViewContent');
+  if (!el) return;
+
+  const isAll = tabId === 'all';
+  const selectedAcc = isAll ? null : state.accounts.find(a => a.id === tabId);
+  if (!isAll && !selectedAcc) return;
+
+  const totalAll = state.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const currentBalance = isAll ? totalAll : (Number(selectedAcc.balance) || 0);
+
+  // Opérations du compte (ou toutes si "all")
+  const accountTxs = state.transactions
+    .filter(t => isAll || t.accountId === tabId)
+    .filter(t => state.showReconciled || !t.reconciled)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .slice(0, 30);
+
+  // Calcul des échéances à venir (30 jours) pour ce compte
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const upcomingDays = 30;
+  const upcomingEnd = new Date(today);
+  upcomingEnd.setDate(today.getDate() + upcomingDays);
+
+  const upcomingEvents = [];
+
+  // Échéances récurrentes
+  state.recurring.forEach(rec => {
+    if (!isAll && rec.accountId !== tabId) return;
+    for (let i = 0; i <= upcomingDays; i++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(today.getDate() + i);
+      const checkYm = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}`;
+      const dueIso = buildMonthIsoDate(checkYm, rec.day);
+      const dueDate = new Date(`${dueIso}T00:00:00`);
+      if (dueDate >= today && dueDate <= upcomingEnd) {
+        const isRemoved = rec.manuallyRemovedMonths && rec.manuallyRemovedMonths[checkYm];
+        if (!isRemoved) {
+          const acc = state.accounts.find(a => a.id === rec.accountId);
+          upcomingEvents.push({
+            date: dueIso,
+            type: 'recurring',
+            label: rec.label,
+            amount: rec.type === 'income' ? Math.abs(Number(rec.amount) || 0) : -Math.abs(Number(rec.amount) || 0),
+            accountId: rec.accountId,
+            accountName: acc ? acc.name : '',
+            recType: rec.type,
+            integrated: rec.integratedMonths && rec.integratedMonths[checkYm]
+          });
+        }
+        break;
+      }
+    }
+  });
+
+  // Virements périodiques
+  state.periodicTransfers.forEach(tr => {
+    if (!isAll && tr.fromAccountId !== tabId && tr.toAccountId !== tabId) return;
+    for (let i = 0; i <= upcomingDays; i++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(today.getDate() + i);
+      const checkYm = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}`;
+      const dueIso = buildMonthIsoDate(checkYm, tr.day);
+      const dueDate = new Date(`${dueIso}T00:00:00`);
+      if (dueDate >= today && dueDate <= upcomingEnd) {
+        const isRemoved = tr.manuallyRemovedMonths && tr.manuallyRemovedMonths[checkYm];
+        if (!isRemoved) {
+          const fromAcc = state.accounts.find(a => a.id === tr.fromAccountId);
+          const toAcc = state.accounts.find(a => a.id === tr.toAccountId);
+          const isOut = tr.fromAccountId === tabId || isAll;
+          upcomingEvents.push({
+            date: dueIso,
+            type: 'transfer',
+            label: `VIR ${fromAcc?.name || '?'} → ${toAcc?.name || '?'}`,
+            amount: isOut ? -Math.abs(Number(tr.amount) || 0) : Math.abs(Number(tr.amount) || 0),
+            accountId: isOut ? tr.fromAccountId : tr.toAccountId,
+            integrated: tr.integratedMonths && tr.integratedMonths[checkYm]
+          });
+        }
+        break;
+      }
+    }
+  });
+
+  upcomingEvents.sort((a, b) => a.date.localeCompare(b.date));
+
+  // Générer le calendrier (30 jours)
+  const calendarDays = [];
+  for (let i = 0; i <= upcomingDays; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const dateIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dayEvents = upcomingEvents.filter(e => e.date === dateIso);
+    calendarDays.push({
+      date: dateIso,
+      day: d.getDate(),
+      isToday: i === 0,
+      events: dayEvents
+    });
+  }
+
+  const accColor = selectedAcc ? selectedAcc.color : '#0f172a';
+  const accName = isAll ? 'Vue globale' : selectedAcc.name;
+  const accType = selectedAcc ? (selectedAcc.type === 'card' ? 'Carte CB' : selectedAcc.type === 'savings' ? 'Épargne' : 'Courant') : '';
+
+  let html = `
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
+      <!-- En-tête compact -->
+      <div class="xl:col-span-12 bg-white rounded-xl border border-slate-200 px-3 py-2 shadow-sm flex items-center justify-between" style="border-left: 4px solid ${accColor}">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${accColor}"></span>
+          <span class="text-sm font-bold text-slate-900">${escapeHtml(accName)}</span>
+          ${accType ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${accType}</span>` : ''}
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900' : 'text-rose-600'}">${formatEuro(currentBalance)}</span>
+          ${!isAll ? `<button onclick="openAccountModal('${selectedAcc.id}')" class="text-[11px] text-indigo-600 hover:underline">Éditer</button>` : ''}
+        </div>
+      </div>
+
+      <!-- Colonne gauche : Opérations (5 cols) -->
+      <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Opérations</h3>
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer">
+              <input type="checkbox" ${state.showReconciled ? 'checked' : ''} onchange="toggleShowReconciled(this.checked)" class="rounded border-slate-300" />
+              Rapprochées
+            </label>
+            <button onclick="openAddTxModal()" class="px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-medium">+</button>
+          </div>
+        </div>
+        <div class="space-y-0.5 max-h-[500px] overflow-y-auto custom-scroll pr-1">
+  `;
+
+  if (!accountTxs.length) {
+    html += `<p class="text-xs text-slate-400 italic py-4 text-center">Aucune opération.</p>`;
+  } else {
+    html += accountTxs.map(tx => {
+      const acc = state.accounts.find(a => a.id === tx.accountId);
+      const amt = Number(tx.amount) || 0;
+      const isFromDb = Boolean(tx.sourceRecId || tx.sourceTrId);
+      return `
+        <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded ${tx.reconciled ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'} text-xs">
+          <div class="min-w-0 flex-1 flex items-center gap-2">
+            <span class="text-[10px] text-slate-500 whitespace-nowrap">${formatDateFR(tx.date)}</span>
+            ${isAll && acc ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${acc.color}"></span>` : ''}
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(tx.label)}</span>
+            ${isFromDb ? '<span class="text-[9px] text-sky-600">◉</span>' : ''}
+            ${tx.reconciled ? '<span class="text-[9px] text-emerald-600">✓</span>' : ''}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="font-bold ${amt >= 0 ? 'text-emerald-700' : 'text-slate-900'}">${formatEuro(amt)}</span>
+            <button onclick="openAddTxModal('${tx.id}')" class="text-[10px] text-indigo-600 hover:underline px-0.5">✎</button>
+            <button onclick="deleteTx('${tx.id}')" class="text-[10px] text-rose-600 hover:underline px-0.5">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  html += `</div></div>`;
+
+  // Colonne droite : Calendrier détaillé (7 cols)
+  html += `
+      <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances à venir (30 jours)</h3>
+          <span class="text-[10px] text-slate-500">${upcomingEvents.length} événement(s)</span>
+        </div>
+
+        <!-- Calendrier détaillé avec libellés -->
+        <div class="grid grid-cols-7 gap-1 text-center mb-3">
+  `;
+
+  const dayHeaders = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  dayHeaders.forEach(d => {
+    html += `<div class="text-[9px] font-bold text-slate-400 uppercase py-1">${d}</div>`;
+  });
+
+  calendarDays.forEach(day => {
+    const hasEvents = day.events.length > 0;
+    const totalAmount = day.events.reduce((s, e) => s + e.amount, 0);
+    html += `
+      <div class="min-h-[60px] rounded-lg p-1.5 text-left ${day.isToday ? 'bg-slate-900 text-white' : hasEvents ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50/50'}">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] font-bold ${day.isToday ? 'text-white' : 'text-slate-700'}">${day.day}</span>
+          ${hasEvents ? `<span class="text-[9px] font-bold ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}€</span>` : ''}
+        </div>
+        <div class="space-y-0.5">
+          ${day.events.slice(0, 3).map(e => {
+            const dotColor = e.amount >= 0 ? 'bg-emerald-500' : e.type === 'transfer' ? 'bg-sky-500' : e.recType === 'income' ? 'bg-emerald-500' : e.recType === 'saving' ? 'bg-indigo-500' : 'bg-rose-500';
+            return `<div class="flex items-center gap-1 text-[9px] ${day.isToday ? 'text-slate-300' : 'text-slate-600'}">
+              <span class="w-1 h-1 rounded-full shrink-0 ${dotColor}"></span>
+              <span class="truncate">${escapeHtml(e.label.length > 12 ? e.label.slice(0, 12) + '…' : e.label)}</span>
+            </div>`;
+          }).join('')}
+          ${day.events.length > 3 ? `<div class="text-[8px] text-slate-400 pl-2">+${day.events.length - 3} autre(s)</div>` : ''}
+        </div>
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+
+  // Liste détaillée des événements
+  html += `
+        <div class="pt-2 border-t border-slate-100">
+          <h4 class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Détail des échéances</h4>
+          <div class="space-y-1 max-h-48 overflow-y-auto custom-scroll pr-1">
+  `;
+
+  if (!upcomingEvents.length) {
+    html += `<p class="text-[11px] text-slate-400 italic py-2 text-center">Aucune échéance à venir.</p>`;
+  } else {
+    html += upcomingEvents.map(event => {
+      const eventColor = event.amount >= 0 ? 'text-emerald-700' : 'text-rose-600';
+      let dotColor, typeLabel;
+      if (event.type === 'recurring') {
+        if (event.recType === 'income') { dotColor = 'bg-emerald-500'; typeLabel = 'Revenu'; }
+        else if (event.recType === 'saving') { dotColor = 'bg-indigo-500'; typeLabel = 'Placement'; }
+        else { dotColor = 'bg-rose-500'; typeLabel = 'Prélèvement'; }
+      } else {
+        dotColor = 'bg-sky-500';
+        typeLabel = 'Virement';
+      }
+      return `
+        <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 text-[11px]">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span>
+              <span class="font-medium text-slate-800 truncate">${escapeHtml(event.label)}</span>
+              <span class="text-[9px] text-slate-400">${typeLabel}</span>
+              ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓ intégré</span>' : ''}
+            </div>
+            <div class="text-[10px] text-slate-500 pl-3">${formatDateFR(event.date)}${isAll && event.accountName ? ' · ' + escapeHtml(event.accountName) : ''}</div>
+          </div>
+          <span class="font-bold ${eventColor} shrink-0">${formatEuro(event.amount)}</span>
+        </div>`;
+    }).join('');
+  }
+
+  html += `</div></div></div></div>`;
+
+  el.innerHTML = html;
+}
+
+function renderRecurringTab() {
+  const el = document.getElementById('recurringContent');
+  if (!el) return;
+
+  const ym = state.currentMonth;
+  const incomes = state.recurring.filter(r => r.type === 'income');
+  const savings = state.recurring.filter(r => r.type === 'saving');
+  const fixed = state.recurring.filter(r => r.type === 'fixed');
+  const transfers = state.periodicTransfers;
+
+  const renderRecItem = (rec) => {
+    const acc = state.accounts.find(a => a.id === rec.accountId);
+    const isIntegrated = rec.integratedMonths && rec.integratedMonths[ym];
+    return `
+      <div class="p-2.5 rounded-lg border ${isIntegrated ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2 text-xs">
+        <label class="flex items-center gap-2 cursor-pointer flex-1">
+          <input type="checkbox" ${isIntegrated ? 'checked' : ''} onchange="toggleRecurringIntegration('${rec.id}', this.checked)" class="rounded border-slate-300" />
+          <div>
+            <div class="font-semibold text-slate-800 ${isIntegrated ? 'line-through text-slate-400' : ''}">${escapeHtml(rec.label)}</div>
+            <div class="text-[10px] text-slate-500">${acc ? escapeHtml(acc.name) : ''} · le ${rec.day}</div>
+          </div>
+        </label>
+        <div class="flex items-center gap-2">
+          <span class="font-bold ${rec.type === 'income' ? 'text-emerald-700' : 'text-slate-800'}">${formatEuro(rec.amount)}</span>
+          <button onclick="openRecurringModal('${rec.type}', '${rec.id}')" class="text-slate-400 hover:text-slate-700">✎</button>
+        </div>
+      </div>`;
+  };
+
+  el.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700">Revenus prévus</h3>
+          <button onclick="openRecurringModal('income')" class="text-[11px] font-semibold text-emerald-600">+ Ajouter</button>
+        </div>
+        <div class="space-y-1.5">${incomes.length ? incomes.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun revenu.</p>'}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700">Placements & Épargne</h3>
+          <button onclick="openRecurringModal('saving')" class="text-[11px] font-semibold text-indigo-600">+ Ajouter</button>
+        </div>
+        <div class="space-y-1.5">${savings.length ? savings.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun placement.</p>'}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700">Prélèvements fixes</h3>
+          <button onclick="openRecurringModal('fixed')" class="text-[11px] font-semibold text-rose-600">+ Ajouter</button>
+        </div>
+        <div class="space-y-1.5">${fixed.length ? fixed.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun prélèvement.</p>'}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700">Virements périodiques</h3>
+          <button onclick="openPeriodicTransferModal()" class="text-[11px] font-semibold text-sky-600">+ Ajouter</button>
+        </div>
+        <div class="space-y-1.5">${transfers.length ? transfers.map(tr => {
+          const fromAcc = state.accounts.find(a => a.id === tr.fromAccountId);
+          const toAcc = state.accounts.find(a => a.id === tr.toAccountId);
+          const isIntegrated = tr.integratedMonths && tr.integratedMonths[ym];
+          return `
+            <div class="p-2.5 rounded-lg border ${isIntegrated ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer flex-1">
+                <input type="checkbox" ${isIntegrated ? 'checked' : ''} onchange="togglePeriodicTransfer('${tr.id}', this.checked)" class="rounded border-slate-300" />
+                <div>
+                  <div class="font-semibold text-slate-800 ${isIntegrated ? 'line-through text-slate-400' : ''}">${fromAcc?.name || '?'} → ${toAcc?.name || '?'}</div>
+                  <div class="text-[10px] text-slate-500">le ${tr.day} ${tr.isSaving ? '· Placement' : ''}</div>
+                </div>
+              </label>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sky-700">${formatEuro(tr.amount)}</span>
+                <button onclick="openPeriodicTransferModal('${tr.id}')" class="text-slate-400 hover:text-slate-700">✎</button>
+              </div>
+            </div>`;
+        }).join('') : '<p class="text-xs text-slate-400 italic">Aucun virement.</p>'}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderReconcileTab() {
+  const el = document.getElementById('reconcileContent');
+  if (!el) return;
+
+  if (state.selectedAccountId === 'all') {
+    el.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm text-center"><p class="text-sm text-slate-500">Sélectionnez un compte dans les onglets pour effectuer le rapprochement.</p></div>';
+    return;
+  }
+
+  const acc = state.accounts.find(a => a.id === state.selectedAccountId);
+  if (!acc) {
+    el.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm text-center"><p class="text-sm text-slate-500">Compte introuvable.</p></div>';
+    return;
+  }
+
+  state.reconciliationsDb = normalizeReconciliationsDb(state.accounts, state.reconciliationsDb);
+  const recRecord = state.reconciliationsDb[acc.id];
+  const prevBal = Number(recRecord.lastReconcileBalance) || 0;
+  const statementBal = Number(recRecord.statementBalance) || 0;
+
+  const clearedSum = state.transactions.filter(t => t.accountId === acc.id && !t.reconciled && t.cleared).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const remainingDiff = Number((statementBal - (prevBal + clearedSum)).toFixed(2));
+  const isBalanced = Math.abs(remainingDiff) < 0.005;
+  const unreconciledTxs = state.transactions.filter(t => t.accountId === acc.id && !t.reconciled);
+
+  el.innerHTML = `
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4" style="border-left: 4px solid ${acc.color || '#0f172a'}">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Rapprochement — ${escapeHtml(acc.name)}</h2>
+        <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+          <input type="checkbox" ${reconcileModeActive ? 'checked' : ''} onchange="toggleReconcileMode(this.checked)" class="rounded border-slate-300 text-indigo-600" />
+          Mode rapprochement
+        </label>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-500">Dernier rapprochement</span>
+          <div class="text-base font-bold text-slate-900 mt-1">${formatEuro(prevBal)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${recRecord.lastReconcileDate ? formatDateFR(recRecord.lastReconcileDate) : 'Non définie'}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200">
+          <span class="text-[10px] uppercase font-bold text-indigo-700">Solde relevé</span>
+          <div class="mt-1 flex items-center gap-1.5">
+            <input type="number" step="0.01" id="recStatementBalance" value="${statementBal}" onchange="updateReconcileDraft('${acc.id}', 'statementBalance', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-indigo-300 bg-white font-bold text-sm" />
+            <span class="font-bold text-indigo-800">€</span>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl ${isBalanced ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-200'} border">
+          <span class="text-[10px] uppercase font-bold ${isBalanced ? 'text-emerald-800' : 'text-amber-800'}">Différence</span>
+          <div class="text-base font-bold mt-1 ${isBalanced ? 'text-emerald-700' : 'text-amber-700'}">${remainingDiff >= 0 ? '+' : ''}${formatEuro(remainingDiff)}</div>
+          ${isBalanced ? '<span class="text-[10px] text-emerald-600 font-semibold">✓ Équilibré</span>' : ''}
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+        <span class="text-xs text-slate-500">${unreconciledTxs.length} opération(s) non rapprochée(s)</span>
+        <div class="flex gap-2">
+          <button onclick="toggleAllTxCleared(true)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium hover:bg-slate-50">Pointer tout</button>
+          ${reconcileModeActive ? '<button onclick="executeReconciliation()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Valider le rapprochement</button>' : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  renderTabs();
+  renderTabContent();
+  updateUndoButton();
+  const [y, m] = state.currentMonth.split('-').map(Number);
+  const labelDate = new Date(y, m - 1, 1);
+  const monthLabel = document.getElementById('currentMonthLabel');
+  if (monthLabel) monthLabel.textContent = labelDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const autoCb = document.getElementById('autoInsertEnabledInput');
+  if (autoCb) autoCb.checked = Boolean(state.autoInsertEnabled);
+  const daysInput = document.getElementById('autoInsertDaysInput');
+  if (daysInput) daysInput.value = state.autoInsertDays;
+  const hintEl = document.getElementById('autoDaysHint');
+  if (hintEl) hintEl.textContent = state.autoInsertDays;
+}
+'use strict';
+
+/* ==========================================================================
+   BudgetFocus v5.0 — Actions : Navigation, modales & formulaires
+   ========================================================================== */
+
+function changeMonth(delta) {
+  const [y, m] = state.currentMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  state.currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const bounds = getMonthBounds(state.currentMonth);
+  state.periodStart = bounds.start;
+  state.periodEnd = bounds.end;
+  if (state.autoInsertEnabled) runAutoInsertCheck();
+  saveStateToDB().then(() => renderAll());
+}
+
+function updateSynthesisPeriod(startVal, endVal) {
+  if (startVal) state.periodStart = startVal;
+  if (endVal) state.periodEnd = endVal;
+  if (state.periodStart && state.periodEnd && state.periodStart > state.periodEnd) {
+    const tmp = state.periodStart;
+    state.periodStart = state.periodEnd;
+    state.periodEnd = tmp;
+  }
+  saveStateToDB().then(() => renderAll());
+}
+
+function resetSynthesisPeriodToCurrentMonth() {
+  const bounds = getMonthBounds(state.currentMonth);
+  state.periodStart = bounds.start;
+  state.periodEnd = bounds.end;
+  saveStateToDB().then(() => renderAll());
+}
+
+function selectAccount(accountId) {
+  state.selectedAccountId = accountId;
+  if (accountId === 'all') reconcileModeActive = false;
+  saveStateToDB().then(() => renderAll());
+}
+
+function toggleShowReconciled(val) {
+  state.showReconciled = !!val;
+  saveStateToDB().then(() => renderAll());
+}
+
+function toggleAutoInsertEnabled(val) {
+  state.autoInsertEnabled = !!val;
+  if (state.autoInsertEnabled) runAutoInsertCheck();
+  saveStateToDB().then(() => renderAll());
+}
+
+function updateAutoInsertDays(val) {
+  state.autoInsertDays = Math.max(0, Math.min(31, Number(val) || 0));
+  if (state.autoInsertEnabled) runAutoInsertCheck();
+  saveStateToDB().then(() => renderAll());
+}
+
+async function runAutoInsertCheck() {
+  if (!state.autoInsertEnabled) return;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const horizon = new Date(today);
+  horizon.setDate(today.getDate() + (Number(state.autoInsertDays) || 3));
+  const targetMonths = new Set([state.currentMonth, getCurrentYearMonth()]);
+  let changed = false;
+
+  for (const ym of targetMonths) {
+    for (const rec of state.recurring) {
+      if (!rec.integratedMonths) rec.integratedMonths = {};
+      if (!rec.manuallyRemovedMonths) rec.manuallyRemovedMonths = {};
+      if (rec.integratedMonths[ym] || rec.manuallyRemovedMonths[ym]) continue;
+      if (state.transactions.some(t => t.sourceRecId === rec.id && t.date && t.date.startsWith(ym))) continue;
+      const dueIso = buildMonthIsoDate(ym, rec.day);
+      if (new Date(`${dueIso}T00:00:00`) <= horizon) {
+        await integrateRecurringIntoAccount(rec, ym, dueIso, true);
+        changed = true;
+      }
+    }
+    for (const tr of state.periodicTransfers) {
+      if (!tr.integratedMonths) tr.integratedMonths = {};
+      if (!tr.manuallyRemovedMonths) tr.manuallyRemovedMonths = {};
+      if (tr.integratedMonths[ym] || tr.manuallyRemovedMonths[ym]) continue;
+      if (state.transactions.some(t => t.sourceTrId === tr.id && t.date && t.date.startsWith(ym))) continue;
+      const dueIso = buildMonthIsoDate(ym, tr.day);
+      if (new Date(`${dueIso}T00:00:00`) <= horizon) {
+        await integrateTransferIntoAccounts(tr, ym, dueIso, true);
+        changed = true;
+      }
+    }
+  }
+  if (changed) await saveStateToDB();
+}
+
+async function integrateRecurringIntoAccount(rec, ym, dateIso, silent = false) {
+  if (!rec.integratedMonths) rec.integratedMonths = {};
+  const existingTx = state.transactions.find(t =>
+    (rec.integratedMonths[ym] && t.id === rec.integratedMonths[ym]) ||
+    (t.sourceRecId === rec.id && t.date && t.date.startsWith(ym)));
+  if (existingTx) { rec.integratedMonths[ym] = existingTx.id; return; }
+  const acc = state.accounts.find(a => a.id === rec.accountId);
+  if (!acc) return;
+  const signedAmount = rec.type === 'income' ? Math.abs(Number(rec.amount) || 0) : -Math.abs(Number(rec.amount) || 0);
+  const txId = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  const tx = {
+    id: txId, accountId: acc.id, date: dateIso, label: normalizeUpper(rec.label),
+    amount: signedAmount, cleared: false, reconciled: false,
+    isProExpense: isKnownProLabel(rec.label), isExceptional: false, sourceRecId: rec.id
+  };
+  state.transactions.push(tx);
+  await dbPut(STORE_NAMES.transactions, tx);
+  acc.balance = Number(((Number(acc.balance) || 0) + signedAmount).toFixed(2));
+  await dbPut(STORE_NAMES.accounts, acc);
+  rec.integratedMonths[ym] = txId;
+  await dbPut(STORE_NAMES.recurring, rec);
+  if (!silent) showToast(`Opération intégrée dans ${acc.name}`, 'success');
+}
+
+async function removeRecurringFromAccount(rec, ym) {
+  if (!rec.integratedMonths) rec.integratedMonths = {};
+  const linkedTxId = rec.integratedMonths[ym];
+  const cleanLabel = normalizeUpper(rec.label).trim();
+  const expectedSigned = rec.type === 'income' ? Math.abs(Number(rec.amount) || 0) : -Math.abs(Number(rec.amount) || 0);
+  const matchingTxs = state.transactions.filter(t =>
+    (linkedTxId && t.id === linkedTxId) ||
+    (t.sourceRecId === rec.id && t.date && t.date.startsWith(ym)) ||
+    (t.accountId === rec.accountId && t.date && t.date.startsWith(ym) && normalizeUpper(t.label).trim() === cleanLabel && Math.abs((Number(t.amount) || 0) - expectedSigned) < 0.01));
+  for (const removed of matchingTxs) {
+    const acc = state.accounts.find(a => a.id === removed.accountId);
+    if (acc) {
+      acc.balance = Number(((Number(acc.balance) || 0) - (Number(removed.amount) || 0)).toFixed(2));
+      await dbPut(STORE_NAMES.accounts, acc);
+    }
+    await dbDelete(STORE_NAMES.transactions, removed.id);
+  }
+  state.transactions = state.transactions.filter(t => !matchingTxs.includes(t));
+  delete rec.integratedMonths[ym];
+  await dbPut(STORE_NAMES.recurring, rec);
+  showToast('Opération retirée du compte.');
+}
+
+async function toggleRecurringIntegration(recId, checked, targetYm = state.currentMonth) {
+  const rec = state.recurring.find(r => r.id === recId);
+  if (!rec) return;
+  pushUndoSnapshot(`${checked ? 'Intégration' : 'Retrait'} ${rec.label}`);
+  if (!rec.manuallyRemovedMonths) rec.manuallyRemovedMonths = {};
+  if (checked) {
+    delete rec.manuallyRemovedMonths[targetYm];
+    await integrateRecurringIntoAccount(rec, targetYm, buildMonthIsoDate(targetYm, rec.day), false);
+  } else {
+    rec.manuallyRemovedMonths[targetYm] = true;
+    await removeRecurringFromAccount(rec, targetYm);
+  }
+  await saveStateToDB();
+  renderAll();
+}
+
+async function integrateTransferIntoAccounts(tr, ym, dateIso, silent = false) {
+  if (!tr.integratedMonths) tr.integratedMonths = {};
+  const existingTrTxs = state.transactions.filter(t =>
+    (tr.integratedMonths[ym] && t.transferGroupId === tr.integratedMonths[ym]) ||
+    (t.sourceTrId === tr.id && t.date && t.date.startsWith(ym)));
+  if (existingTrTxs.length) { tr.integratedMonths[ym] = existingTrTxs[0].transferGroupId || existingTrTxs[0].id; return; }
+  const fromAcc = state.accounts.find(a => a.id === tr.fromAccountId);
+  const toAcc = state.accounts.find(a => a.id === tr.toAccountId);
+  if (!fromAcc || !toAcc) return;
+  const amt = Math.abs(Number(tr.amount) || 0);
+  const groupId = 'trg_' + Date.now();
+  const label = normalizeUpper(`VIR ${fromAcc.name} -> ${toAcc.name}`);
+  const tx1 = { id: 'tx_' + Date.now() + '_a', accountId: fromAcc.id, date: dateIso, label, amount: -amt, cleared: false, reconciled: false, isProExpense: false, isExceptional: false, transferGroupId: groupId, sourceTrId: tr.id };
+  const tx2 = { id: 'tx_' + Date.now() + '_b', accountId: toAcc.id, date: dateIso, label, amount: amt, cleared: false, reconciled: false, isProExpense: false, isExceptional: false, transferGroupId: groupId, sourceTrId: tr.id };
+  state.transactions.push(tx1, tx2);
+  await dbPut(STORE_NAMES.transactions, tx1);
+  await dbPut(STORE_NAMES.transactions, tx2);
+  fromAcc.balance = Number(((Number(fromAcc.balance) || 0) - amt).toFixed(2));
+  toAcc.balance = Number(((Number(toAcc.balance) || 0) + amt).toFixed(2));
+  await dbPut(STORE_NAMES.accounts, fromAcc);
+  await dbPut(STORE_NAMES.accounts, toAcc);
+  tr.integratedMonths[ym] = groupId;
+  await dbPut(STORE_NAMES.transfers, tr);
+  if (!silent) showToast('Virement intégré dans les deux comptes.', 'success');
+}
+
+async function removeTransferFromAccounts(tr, ym) {
+  if (!tr.integratedMonths) tr.integratedMonths = {};
+  const groupId = tr.integratedMonths[ym];
+  const matching = state.transactions.filter(t =>
+    (groupId && t.transferGroupId === groupId) ||
+    (t.sourceTrId === tr.id && t.date && t.date.startsWith(ym)));
+  for (const tx of matching) {
+    const acc = state.accounts.find(a => a.id === tx.accountId);
+    if (acc) {
+      acc.balance = Number(((Number(acc.balance) || 0) - (Number(tx.amount) || 0)).toFixed(2));
+      await dbPut(STORE_NAMES.accounts, acc);
+    }
+    await dbDelete(STORE_NAMES.transactions, tx.id);
+  }
+  state.transactions = state.transactions.filter(t => !matching.includes(t));
+  delete tr.integratedMonths[ym];
+  await dbPut(STORE_NAMES.transfers, tr);
+  showToast('Virement retiré des comptes.');
+}
+
+async function togglePeriodicTransfer(trId, checked, targetYm = state.currentMonth) {
+  const tr = state.periodicTransfers.find(t => t.id === trId);
+  if (!tr) return;
+  pushUndoSnapshot(`${checked ? 'Intégration' : 'Retrait'} virement périodique`);
+  if (!tr.manuallyRemovedMonths) tr.manuallyRemovedMonths = {};
+  if (checked) {
+    delete tr.manuallyRemovedMonths[targetYm];
+    await integrateTransferIntoAccounts(tr, targetYm, buildMonthIsoDate(targetYm, tr.day), false);
+  } else {
+    tr.manuallyRemovedMonths[targetYm] = true;
+    await removeTransferFromAccounts(tr, targetYm);
+  }
+  await saveStateToDB();
+  renderAll();
+}
+
+function isTransferTransaction(tx) {
+  if (!tx) return false;
+  if (tx.transferGroupId || tx.sourceTrId) return true;
+  const lbl = normalizeUpper(tx.label).trim();
+  return lbl.startsWith('VIR ') && lbl.includes('->');
+}
+
+function isTxInSynthesisPeriod(tx) {
+  if (!tx || !tx.date) return false;
+  const bounds = getMonthBounds(state.currentMonth);
+  const start = state.periodStart || bounds.start;
+  const end = state.periodEnd || bounds.end;
+  return tx.date >= start && tx.date <= end;
+}
+
+function computePeriodSummary() {
+  const ym = state.currentMonth;
+  const bounds = getMonthBounds(ym);
+  const start = state.periodStart || bounds.start;
+  const end = state.periodEnd || bounds.end;
+  const periodTxs = state.transactions.filter(isTxInSynthesisPeriod);
+  const excludedSet = new Set(state.excludedUnplannedIds || []);
+
+  const incomeRecs = state.recurring.filter(r => r.type === 'income');
+  const plannedIncome = incomeRecs.reduce((s, r) => s + Math.abs(Number(r.amount) || 0), 0);
+  const actualScheduledIncome = incomeRecs.reduce((s, r) => {
+    const linkedTx = periodTxs.find(t => t.sourceRecId === r.id);
+    if (linkedTx) return s + Math.abs(Number(linkedTx.amount) || 0);
+    if (r.integratedMonths && r.integratedMonths[ym] && start <= buildMonthIsoDate(ym, r.day) && buildMonthIsoDate(ym, r.day) <= end) {
+      return s + Math.abs(Number(r.amount) || 0);
+    }
+    return s;
+  }, 0);
+
+  const savingRecs = state.recurring.filter(r => r.type === 'saving');
+  const savingTransfers = state.periodicTransfers.filter(tr => tr.isSaving);
+  const plannedSavings = savingRecs.reduce((s, r) => s + Math.abs(Number(r.amount) || 0), 0)
+    + savingTransfers.reduce((s, tr) => s + Math.abs(Number(tr.amount) || 0), 0);
+
+  let actualSavings = 0;
+  savingRecs.forEach(r => {
+    const linkedTx = periodTxs.find(t => t.sourceRecId === r.id);
+    actualSavings += linkedTx ? Math.abs(Number(linkedTx.amount) || 0) : Math.abs(Number(r.amount) || 0);
+  });
+  savingTransfers.forEach(tr => {
+    const linkedTx = periodTxs.find(t => t.sourceTrId === tr.id && t.amount < 0);
+    actualSavings += linkedTx ? Math.abs(Number(linkedTx.amount) || 0) : Math.abs(Number(tr.amount) || 0);
+  });
+
+  const fixedRecs = state.recurring.filter(r => r.type === 'fixed');
+  const plannedFixed = fixedRecs.reduce((s, r) => s + Math.abs(Number(r.amount) || 0), 0);
+  let actualFixed = 0;
+  fixedRecs.forEach(r => {
+    const linkedTx = periodTxs.find(t => t.sourceRecId === r.id);
+    actualFixed += linkedTx ? Math.abs(Number(linkedTx.amount) || 0) : Math.abs(Number(r.amount) || 0);
+  });
+
+  const exceptionalExpenses = periodTxs
+    .filter(t => t.amount < 0 && t.isExceptional && !t.isProExpense && !isTransferTransaction(t) && !excludedSet.has(t.id))
+    .reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+
+  const checkingIds = new Set(state.accounts.filter(a => a.type === 'checking').map(a => a.id));
+  const unplannedCandidates = periodTxs.filter(t =>
+    !t.sourceRecId && !isTransferTransaction(t) && !t.isProExpense && !excludedSet.has(t.id)
+    && (checkingIds.has(t.accountId) || t.isExceptional));
+  const unplannedAndExcepNet = Number(unplannedCandidates.reduce((s, t) => s + (Number(t.amount) || 0), 0).toFixed(2));
+
+  const cbAccounts = state.accounts.filter(a => a.type === 'card');
+  const encoursCB = cbAccounts.reduce((s, a) => s + Math.max(0, -(Number(a.balance) || 0)), 0);
+  const checkingAccounts = state.accounts.filter(a => a.type === 'checking');
+  const checkingBalance = checkingAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+
+  const totalLine1 = plannedIncome - plannedSavings - plannedFixed - exceptionalExpenses;
+  const totalLine2 = actualScheduledIncome - actualSavings - actualFixed + unplannedAndExcepNet - encoursCB;
+  const resteAVivre = checkingBalance - encoursCB;
+
+  return { start, end, periodTxs, plannedIncome, plannedSavings, plannedFixed, exceptionalExpenses,
+    totalLine1, actualScheduledIncome, actualSavings, actualFixed, unplannedAndExcepNet,
+    encoursCB, totalLine2, checkingBalance, resteAVivre };
+}
+
+function buildBalanceEvolutionSvg(sum) {
+  const start = sum.start;
+  const end = sum.end;
+  const relevantAccounts = state.selectedAccountId === 'all' ? state.accounts : state.accounts.filter(a => a.id === state.selectedAccountId);
+  const accIds = new Set(relevantAccounts.map(a => a.id));
+  const currentTotal = relevantAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+
+  const txsAfterStart = state.transactions
+    .filter(t => accIds.has(t.accountId) && t.date && t.date >= start)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const netSinceStart = txsAfterStart.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  let runningBalance = Number((currentTotal - netSinceStart).toFixed(2));
+
+  const txsInPeriod = txsAfterStart.filter(t => t.date <= end);
+  const dailyDelta = new Map();
+  txsInPeriod.forEach(t => { dailyDelta.set(t.date, (dailyDelta.get(t.date) || 0) + (Number(t.amount) || 0)); });
+
+  const points = [{ date: start, balance: runningBalance }];
+  Array.from(dailyDelta.keys()).sort().forEach(d => {
+    runningBalance = Number((runningBalance + dailyDelta.get(d)).toFixed(2));
+    if (d === start) { points[0].balance = runningBalance; } else { points.push({ date: d, balance: runningBalance }); }
+  });
+  if (points[points.length - 1].date !== end) { points.push({ date: end, balance: runningBalance }); }
+
+  const endBalance = points[points.length - 1].balance;
+  const isPositive = endBalance >= 0;
+  const strokeColor = isPositive ? '#059669' : '#e11d48';
+  const fillColor = isPositive ? '#d1fae5' : '#ffe4e6';
+  const textColor = isPositive ? 'text-emerald-700' : 'text-rose-600';
+
+  const vals = points.map(p => p.balance);
+  const minVal = Math.min(...vals, 0);
+  const maxVal = Math.max(...vals, 1);
+  const span = (maxVal - minVal) || 1;
+  const w = 220, h = 58, padX = 6, padY = 8;
+
+  const coords = points.map((pt, idx) => {
+    const x = points.length === 1 ? w / 2 : padX + (idx / (points.length - 1)) * (w - padX * 2);
+    const y = h - padY - ((pt.balance - minVal) / span) * (h - padY * 2);
+    return { x: x.toFixed(1), y: y.toFixed(1) };
+  });
+
+  const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+  const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${h - padY} L ${coords[0].x} ${h - padY} Z`;
+  const zeroY = (h - padY - ((0 - minVal) / span) * (h - padY * 2)).toFixed(1);
+
+  return `
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-500">Début : <strong>${formatEuro(points[0].balance)}</strong></span>
+        <span class="font-bold ${textColor}">Fin : ${formatEuro(endBalance)}</span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" class="w-full h-14 overflow-visible">
+        <line x1="${padX}" y1="${zeroY}" x2="${w - padX}" y2="${zeroY}" stroke="#cbd5e1" stroke-dasharray="2 2" stroke-width="1" />
+        <path d="${areaPath}" fill="${fillColor}" opacity="0.65" />
+        <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        ${coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="2.3" fill="${strokeColor}" />`).join('')}
+      </svg>
+      <div class="flex items-center justify-between text-[10px] text-slate-400">
+        <span>${formatDateFR(start)}</span><span>${formatDateFR(end)}</span>
+      </div>
+    </div>`;
+}
+
+/* ------------------------- Auto-complétion ------------------------- */
+
+function rememberProLabel(label, isPro) {
+  const clean = normalizeUpper(label).trim();
+  if (!clean) return;
+  if (!Array.isArray(state.proLabels)) state.proLabels = [];
+  const idx = state.proLabels.indexOf(clean);
+  if (isPro && idx === -1) state.proLabels.push(clean);
+  else if (!isPro && idx !== -1) state.proLabels.splice(idx, 1);
+}
+
+function isKnownProLabel(label) {
+  const clean = normalizeUpper(label).trim();
+  return Array.isArray(state.proLabels) && state.proLabels.includes(clean);
+}
+
+function getKnownLabels() {
+  const set = new Set();
+  (state.proLabels || []).forEach(l => { if (l) set.add(normalizeUpper(l).trim()); });
+  state.transactions.forEach(t => { if (t.label) set.add(normalizeUpper(t.label).trim()); });
+  state.recurring.forEach(r => { if (r.label) set.add(normalizeUpper(r.label).trim()); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+function getMatchingLabels(query) {
+  const q = normalizeUpper(query).trim();
+  if (!q) return [];
+  const all = getKnownLabels();
+  const startsWith = all.filter(l => l.startsWith(q));
+  const contains = all.filter(l => !l.startsWith(q) && l.includes(q));
+  return [...startsWith, ...contains].slice(0, 8);
+}
+
+function handleLabelInput(inputEl, listId, proCheckboxId = null) {
+  const start = inputEl.selectionStart;
+  const end = inputEl.selectionEnd;
+  inputEl.value = normalizeUpper(inputEl.value);
+  if (start !== null && end !== null) inputEl.setSelectionRange(start, end);
+  if (proCheckboxId) {
+    const cb = document.getElementById(proCheckboxId);
+    if (cb && isKnownProLabel(inputEl.value)) cb.checked = true;
+  }
+  autocompleteActiveIndex = 0;
+  renderAutocompleteDropdown(inputEl, listId, proCheckboxId);
+}
+
+function renderAutocompleteDropdown(inputEl, listId, proCheckboxId = null) {
+  const listEl = document.getElementById(listId);
+  if (!listEl) return;
+  const q = normalizeUpper(inputEl.value).trim();
+  const matches = getMatchingLabels(q);
+  if (!matches.length) { listEl.classList.add('hidden'); listEl.innerHTML = ''; return; }
+  if (autocompleteActiveIndex >= matches.length) autocompleteActiveIndex = 0;
+
+  listEl.innerHTML = matches.map((lbl, idx) => {
+    const isPro = isKnownProLabel(lbl);
+    const activeCls = idx === autocompleteActiveIndex ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-slate-700 hover:bg-slate-50';
+    const highlighted = lbl.startsWith(q)
+      ? `<span class="underline decoration-indigo-500 font-bold">${escapeHtml(lbl.slice(0, q.length))}</span>${escapeHtml(lbl.slice(q.length))}`
+      : escapeHtml(lbl);
+    return `<button type="button" onmousedown="event.preventDefault(); applyAutocompleteChoice('${inputEl.id}', '${listId}', '${escapeHtml(lbl)}', ${proCheckboxId ? `'${proCheckboxId}'` : 'null'})" class="w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 ${activeCls}">
+      <span class="truncate">${highlighted}</span>
+      ${isPro ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Frais pro</span>' : ''}
+    </button>`;
+  }).join('');
+  listEl.classList.remove('hidden');
+}
+
+function handleLabelKeydown(event, inputEl, listId, proCheckboxId = null) {
+  const listEl = document.getElementById(listId);
+  const matches = getMatchingLabels(inputEl.value);
+  if (!listEl || listEl.classList.contains('hidden') || !matches.length) return;
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    autocompleteActiveIndex = (autocompleteActiveIndex + 1) % matches.length;
+    renderAutocompleteDropdown(inputEl, listId, proCheckboxId);
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    autocompleteActiveIndex = (autocompleteActiveIndex - 1 + matches.length) % matches.length;
+    renderAutocompleteDropdown(inputEl, listId, proCheckboxId);
+  } else if (event.key === 'Tab' || event.key === 'Enter') {
+    const chosen = matches[autocompleteActiveIndex] || matches[0];
+    if (chosen && normalizeUpper(inputEl.value).trim() !== chosen) {
+      event.preventDefault();
+      applyAutocompleteChoice(inputEl.id, listId, chosen, proCheckboxId);
+    } else { listEl.classList.add('hidden'); }
+  } else if (event.key === 'Escape') {
+    listEl.classList.add('hidden');
+  }
+}
+
+function applyAutocompleteChoice(inputId, listId, value, proCheckboxId = null) {
+  const inputEl = document.getElementById(inputId);
+  const listEl = document.getElementById(listId);
+  if (inputEl) { inputEl.value = normalizeUpper(value); inputEl.focus(); }
+  if (proCheckboxId) {
+    const cb = document.getElementById(proCheckboxId);
+    if (cb) cb.checked = isKnownProLabel(value);
+  }
+  if (listEl) listEl.classList.add('hidden');
+}
+
+/* ------------------------- Rapprochement ------------------------- */
+
+async function updateReconcileDraft(accId, field, value) {
+  state.reconciliationsDb = normalizeReconciliationsDb(state.accounts, state.reconciliationsDb);
+  const rec = state.reconciliationsDb[accId];
+  if (!rec) return;
+  if (field === 'statementBalance') {
+    const parsed = parseFloat(String(value).replace(',', '.'));
+    rec.statementBalance = isNaN(parsed) ? 0 : parsed;
+  } else if (field === 'statementDate') {
+    rec.statementDate = value;
+  }
+  await dbPut(STORE_NAMES.reconciliations, rec);
+  renderReconcileTab();
+}
+
+function toggleReconcileMode(active) {
+  reconcileModeActive = !!active;
+  renderAll();
+}
+
+async function toggleTxCleared(txId, checked) {
+  if (!reconcileModeActive) return;
+  const tx = state.transactions.find(t => t.id === txId);
+  if (!tx) return;
+  tx.cleared = !!checked;
+  await dbPut(STORE_NAMES.transactions, tx);
+  renderAll();
+}
+
+async function toggleAllTxCleared(checked) {
+  if (!reconcileModeActive || state.selectedAccountId === 'all') return;
+  const targetTxs = state.transactions.filter(t => t.accountId === state.selectedAccountId && !t.reconciled);
+  if (!targetTxs.length) return;
+  for (const t of targetTxs) {
+    t.cleared = !!checked;
+    await dbPut(STORE_NAMES.transactions, t);
+  }
+  renderAll();
+  showToast(checked ? `${targetTxs.length} opération(s) pointée(s).` : 'Toutes dépointées.');
+}
+
+async function executeReconciliation() {
+  const acc = state.accounts.find(a => a.id === state.selectedAccountId);
+  if (!acc) return;
+  state.reconciliationsDb = normalizeReconciliationsDb(state.accounts, state.reconciliationsDb);
+  const recRecord = state.reconciliationsDb[acc.id];
+  const targetBal = parseFloat(document.getElementById('recStatementBalance')?.value ?? recRecord.statementBalance);
+  if (isNaN(targetBal)) { showToast('Veuillez saisir le solde du relevé.', 'error'); return; }
+  const clearedTxs = state.transactions.filter(t => t.accountId === acc.id && !t.reconciled && t.cleared);
+  if (!clearedTxs.length) { showToast('Cochez au moins une opération pointée.', 'error'); return; }
+
+  pushUndoSnapshot(`Rapprochement ${acc.name}`);
+  const dateVal = new Date().toISOString().slice(0, 10);
+  for (const t of clearedTxs) {
+    t.reconciled = true;
+    await dbPut(STORE_NAMES.transactions, t);
+  }
+  recRecord.lastReconcileDate = dateVal;
+  recRecord.lastReconcileBalance = Number(targetBal.toFixed(2));
+  recRecord.statementDate = dateVal;
+  recRecord.statementBalance = Number(targetBal.toFixed(2));
+  recRecord.history.push({ date: dateVal, balance: Number(targetBal.toFixed(2)), txCount: clearedTxs.length });
+  await dbPut(STORE_NAMES.reconciliations, recRecord);
+  acc.lastReconcileDate = dateVal;
+  acc.lastReconcileBalance = Number(targetBal.toFixed(2));
+  await dbPut(STORE_NAMES.accounts, acc);
+  reconcileModeActive = false;
+  await saveStateToDB();
+  renderAll();
+  showToast(`${clearedTxs.length} opération(s) rapprochée(s).`, 'success');
+}
+
+/* ------------------------- Opérations ------------------------- */
+
+async function toggleTxFlag(txId, field, checked) {
+  const tx = state.transactions.find(t => t.id === txId);
+  if (!tx) return;
+  pushUndoSnapshot('Modification indicateur');
+  tx[field] = !!checked;
+  if (field === 'isProExpense') rememberProLabel(tx.label, tx.isProExpense);
+  await dbPut(STORE_NAMES.transactions, tx);
+  renderAll();
+}
+
+async function deleteTx(txId) {
+  const tx = state.transactions.find(t => t.id === txId);
+  if (!tx) return;
+  if (tx.reconciled) {
+    openModal(`
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900">Supprimer une opération rapprochée</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4">L'opération <strong>${escapeHtml(tx.label)}</strong> est déjà rapprochée. Modifier le solde du compte ?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+        <button onclick="executeDeleteTx('${tx.id}', false); closeModal();" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Sans modifier</button>
+        <button onclick="executeDeleteTx('${tx.id}', true); closeModal();" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Et réajuster</button>
+      </div>`);
+    return;
+  }
+  await executeDeleteTx(txId, true);
+}
+
+async function executeDeleteTx(txId, adjustBalance = true) {
+  const idx = state.transactions.findIndex(t => t.id === txId);
+  if (idx === -1) return;
+  pushUndoSnapshot('Suppression opération');
+  const tx = state.transactions[idx];
+  const acc = state.accounts.find(a => a.id === tx.accountId);
+  if (acc && adjustBalance) {
+    acc.balance = Number(((Number(acc.balance) || 0) - (Number(tx.amount) || 0)).toFixed(2));
+    await dbPut(STORE_NAMES.accounts, acc);
+  }
+  if (tx.sourceRecId) {
+    const rec = state.recurring.find(r => r.id === tx.sourceRecId);
+    const ym = tx.date ? tx.date.slice(0, 7) : state.currentMonth;
+    if (rec && rec.integratedMonths) {
+      delete rec.integratedMonths[ym];
+      await dbPut(STORE_NAMES.recurring, rec);
+    }
+  }
+  state.transactions.splice(idx, 1);
+  await dbDelete(STORE_NAMES.transactions, txId);
+  renderAll();
+  showToast(adjustBalance ? 'Opération supprimée et solde réajusté.' : 'Opération supprimée.');
+}
+
+function shiftTxModalDate(deltaDays) {
+  const dateInput = document.getElementById('txDateInput');
+  if (!dateInput || !dateInput.value) return;
+  const d = new Date(`${dateInput.value}T12:00:00`);
+  d.setDate(d.getDate() + deltaDays);
+  dateInput.value = d.toISOString().slice(0, 10);
+}
+
+function openAddTxModal(editTxId = null) {
+  const editingTx = editTxId ? state.transactions.find(t => t.id === editTxId) : null;
+  const defaultAccId = editingTx ? editingTx.accountId : (state.selectedAccountId !== 'all' ? state.selectedAccountId : (state.accounts[0]?.id || ''));
+  const defaultDate = editingTx ? editingTx.date : (lastUsedTxDate || buildMonthIsoDate(state.currentMonth, new Date().getDate()));
+  const isExpense = editingTx ? (Number(editingTx.amount) < 0) : true;
+  const absAmount = editingTx ? Math.abs(Number(editingTx.amount)) : '';
+  const accountOptions = state.accounts.map(a => `<option value="${a.id}" ${a.id === defaultAccId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-slate-900">${editingTx ? 'Modifier l’opération' : 'Nouvelle opération'}</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <form onsubmit="submitTxForm(event, ${editingTx ? `'${editingTx.id}'` : 'null'})" class="space-y-3 text-sm">
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte</label>
+      <select id="txAccountInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accountOptions}</select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
+        <select id="txSignInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+          <option value="-1" ${isExpense ? 'selected' : ''}>Dépense (−)</option>
+          <option value="1" ${!isExpense ? 'selected' : ''}>Recette (+)</option></select></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="shiftTxModalDate(-1)" class="px-2.5 py-2 rounded-xl border border-slate-200 font-bold">−</button>
+          <input type="date" id="txDateInput" value="${defaultDate}" required class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs" />
+          <button type="button" onclick="shiftTxModalDate(1)" class="px-2.5 py-2 rounded-xl border border-slate-200 font-bold">+</button>
+        </div></div>
+      </div>
+      <div class="relative"><label class="block text-xs font-semibold text-slate-600 mb-1">Libellé (MAJUSCULES)</label>
+      <input type="text" id="txLabelInput" value="${editingTx ? escapeHtml(editingTx.label) : ''}" oninput="handleLabelInput(this, 'txLabelSuggestions', 'txProInput')" onkeydown="handleLabelKeydown(event, this, 'txLabelSuggestions', 'txProInput')" autocomplete="off" required class="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase font-medium" />
+      <div id="txLabelSuggestions" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-44 overflow-y-auto"></div></div>
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+      <input type="number" step="0.01" min="0.01" id="txAmountInput" value="${absAmount}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" /></div>
+      <div class="flex flex-wrap items-center gap-4">
+        <label class="inline-flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="txProInput" ${editingTx && editingTx.isProExpense ? 'checked' : ''} class="rounded border-slate-300 text-amber-600" /><span>Frais pro remboursés</span></label>
+        <label class="inline-flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="txExcepInput" ${editingTx && editingTx.isExceptional ? 'checked' : ''} class="rounded border-slate-300 text-rose-600" /><span>Dépense exceptionnelle</span></label>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Fermer</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">${editingTx ? 'Enregistrer' : 'Ajouter'}</button>
+      </div>
+    </form>`);
+  setTimeout(() => {
+    if (editingTx) document.getElementById('txLabelInput')?.focus();
+    else document.getElementById('txDateInput')?.focus();
+  }, 40);
+}
+
+async function submitTxForm(event, editTxId) {
+  event.preventDefault();
+  const accountId = document.getElementById('txAccountInput').value;
+  const sign = Number(document.getElementById('txSignInput').value) || -1;
+  const dateVal = document.getElementById('txDateInput').value;
+  const labelVal = normalizeUpper(document.getElementById('txLabelInput').value).trim();
+  const absAmt = Math.abs(parseFloat(document.getElementById('txAmountInput').value) || 0);
+  const isPro = document.getElementById('txProInput').checked;
+  const isExcep = document.getElementById('txExcepInput').checked;
+  const signedAmt = Number((sign * absAmt).toFixed(2));
+
+  pushUndoSnapshot(editTxId ? `Modification ${labelVal}` : `Ajout ${labelVal}`);
+  rememberProLabel(labelVal, isPro);
+  lastUsedTxDate = dateVal;
+
+  if (editTxId) {
+    const tx = state.transactions.find(t => t.id === editTxId);
+    if (tx) {
+      const oldAcc = state.accounts.find(a => a.id === tx.accountId);
+      if (oldAcc) {
+        oldAcc.balance = Number(((Number(oldAcc.balance) || 0) - (Number(tx.amount) || 0)).toFixed(2));
+        await dbPut(STORE_NAMES.accounts, oldAcc);
+      }
+      tx.accountId = accountId; tx.date = dateVal; tx.label = labelVal;
+      tx.amount = signedAmt; tx.isProExpense = isPro; tx.isExceptional = isExcep;
+      await dbPut(STORE_NAMES.transactions, tx);
+      const newAcc = state.accounts.find(a => a.id === accountId);
+      if (newAcc) {
+        newAcc.balance = Number(((Number(newAcc.balance) || 0) + signedAmt).toFixed(2));
+        await dbPut(STORE_NAMES.accounts, newAcc);
+      }
+    }
+    closeModal();
+    showToast('Opération modifiée.', 'success');
+  } else {
+    const tx = {
+      id: 'tx_' + Date.now(), accountId, date: dateVal, label: labelVal, amount: signedAmt,
+      cleared: false, reconciled: false, isProExpense: isPro, isExceptional: isExcep
+    };
+    state.transactions.push(tx);
+    await dbPut(STORE_NAMES.transactions, tx);
+    const acc = state.accounts.find(a => a.id === accountId);
+    if (acc) {
+      acc.balance = Number(((Number(acc.balance) || 0) + signedAmt).toFixed(2));
+      await dbPut(STORE_NAMES.accounts, acc);
+    }
+    showToast('Opération ajoutée.', 'success');
+    openAddTxModal(null);
+  }
+  await saveStateToDB();
+  renderAll();
+}
+
+/* ------------------------- Comptes ------------------------- */
+
+function openAccountModal(editAccId = null) {
+  const acc = editAccId ? state.accounts.find(a => a.id === editAccId) : null;
+  const checkingParents = state.accounts.filter(a => a.type === 'checking' && a.id !== editAccId);
+  const parentOpts = checkingParents.map(p => `<option value="${p.id}" ${acc && acc.parentAccountId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-slate-900">${acc ? 'Modifier le compte' : 'Nouveau compte / Carte CB'}</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <form onsubmit="submitAccountForm(event, ${acc ? `'${acc.id}'` : 'null'})" class="space-y-3 text-sm">
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom du compte</label>
+      <input type="text" id="accNameInput" value="${acc ? escapeHtml(acc.name) : ''}" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
+        <select id="accTypeInput" onchange="document.getElementById('cbFieldsWrap').classList.toggle('hidden', this.value !== 'card')" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+          <option value="checking" ${!acc || acc.type === 'checking' ? 'selected' : ''}>Compte Courant</option>
+          <option value="card" ${acc && acc.type === 'card' ? 'selected' : ''}>Carte CB (rattachée)</option>
+          <option value="savings" ${acc && acc.type === 'savings' ? 'selected' : ''}>Épargne / Livret</option></select></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Solde actuel (€)</label>
+        <input type="number" step="0.01" id="accBalanceInput" value="${acc ? acc.balance : 0}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" /></div>
+      </div>
+      <div id="cbFieldsWrap" class="${acc && acc.type === 'card' ? '' : 'hidden'} grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte parent</label>
+        <select id="accParentInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${parentOpts}</select></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jour régul.</label>
+        <input type="number" min="1" max="31" id="accSettleDayInput" value="${acc ? (acc.settlementDay || 28) : 28}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Couleur</label>
+      <div class="flex items-center gap-2 flex-wrap">
+        ${ACCOUNT_COLORS.map(c => `<button type="button" onclick="document.getElementById('accColorInput').value='${c}'" class="w-7 h-7 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300 cursor-pointer" style="background:${c}"></button>`).join('')}
+        <input type="color" id="accColorInput" value="${acc ? (acc.color || '#0f172a') : ACCOUNT_COLORS[state.accounts.length % ACCOUNT_COLORS.length]}" class="h-8 w-14 rounded border border-slate-200 cursor-pointer ml-1" />
+      </div></div>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+        ${acc ? `<button type="button" onclick="deleteCurrentAccount('${acc.id}')" class="text-xs text-rose-600 hover:underline font-semibold">Supprimer le compte</button>` : '<span></span>'}
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Enregistrer</button>
+        </div>
+      </div>
+    </form>`);
+}
+
+async function submitAccountForm(event, editAccId) {
+  event.preventDefault();
+  pushUndoSnapshot(editAccId ? 'Modification compte' : 'Création compte');
+  const name = document.getElementById('accNameInput').value.trim();
+  const type = document.getElementById('accTypeInput').value;
+  const balance = parseFloat(document.getElementById('accBalanceInput').value) || 0;
+  const parentAccountId = type === 'card' ? (document.getElementById('accParentInput')?.value || '') : '';
+  const settlementDay = Number(document.getElementById('accSettleDayInput')?.value) || 28;
+  const color = document.getElementById('accColorInput').value || '#0f172a';
+
+  if (editAccId) {
+    const acc = state.accounts.find(a => a.id === editAccId);
+    if (acc) {
+      Object.assign(acc, { name, type, balance, parentAccountId, settlementDay, color });
+      await dbPut(STORE_NAMES.accounts, acc);
+    }
+  } else {
+    const newId = 'acc_' + Date.now();
+    const newAcc = {
+      id: newId, name, type, balance, parentAccountId, settlementDay, color,
+      lastReconcileDate: `${state.currentMonth}-01`, lastReconcileBalance: balance
+    };
+    state.accounts.push(newAcc);
+    await dbPut(STORE_NAMES.accounts, newAcc);
+    state.reconciliationsDb = normalizeReconciliationsDb(state.accounts, state.reconciliationsDb);
+    const recRecord = state.reconciliationsDb[newId];
+    await dbPut(STORE_NAMES.reconciliations, recRecord);
+  }
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Compte enregistré.', 'success');
+}
+
+async function deleteCurrentAccount(accId) {
+  if (state.accounts.length <= 1) { showToast('Impossible de supprimer le dernier compte.', 'error'); return; }
+  pushUndoSnapshot('Suppression compte');
+  state.accounts = state.accounts.filter(a => a.id !== accId);
+  state.transactions = state.transactions.filter(t => t.accountId !== accId);
+  if (state.reconciliationsDb) delete state.reconciliationsDb[accId];
+  if (state.selectedAccountId === accId) state.selectedAccountId = 'all';
+  await dbDelete(STORE_NAMES.accounts, accId);
+  await dbDelete(STORE_NAMES.reconciliations, accId);
+  // Supprimer aussi les transactions de ce compte dans IndexedDB
+  const accountTxs = await dbGetAll(STORE_NAMES.transactions);
+  for (const tx of accountTxs) {
+    if (tx.accountId === accId) await dbDelete(STORE_NAMES.transactions, tx.id);
+  }
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Compte supprimé.', 'success');
+}
+
+/* ------------------------- Échéances récurrentes ------------------------- */
+
+function openRecurringModal(type, editRecId = null) {
+  const rec = editRecId ? state.recurring.find(r => r.id === editRecId) : null;
+  const accOpts = state.accounts.map(a => `<option value="${a.id}" ${rec && rec.accountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+  const titles = { income: 'Revenu prévu', saving: 'Placement / Épargne', fixed: 'Prélèvement fixe' };
+
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-slate-900">${rec ? 'Modifier' : 'Ajouter'} — ${titles[type] || 'Échéance'}</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <form onsubmit="submitRecurringForm(event, '${type}', ${rec ? `'${rec.id}'` : 'null'})" class="space-y-3 text-sm">
+      <div class="relative"><label class="block text-xs font-semibold text-slate-600 mb-1">Libellé (MAJUSCULES)</label>
+      <input type="text" id="recLabelInput" value="${rec ? escapeHtml(rec.label) : ''}" oninput="handleLabelInput(this, 'recLabelSuggestions')" onkeydown="handleLabelKeydown(event, this, 'recLabelSuggestions')" autocomplete="off" required class="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase font-medium" />
+      <div id="recLabelSuggestions" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-40 overflow-y-auto"></div></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+        <input type="number" step="0.01" min="0.01" id="recAmountInput" value="${rec ? rec.amount : ''}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jour du mois</label>
+        <input type="number" min="1" max="31" id="recDayInput" value="${rec ? rec.day : 5}" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte</label>
+      <select id="recAccountInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accOpts}</select></div>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+        ${rec ? `<button type="button" onclick="deleteRecurring('${rec.id}')" class="text-xs text-rose-600 hover:underline font-semibold">Supprimer</button>` : '<span></span>'}
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Enregistrer</button>
+        </div>
+      </div>
+    </form>`);
+}
+
+async function submitRecurringForm(event, type, editRecId) {
+  if (event) event.preventDefault();
+  const label = normalizeUpper(document.getElementById('recLabelInput').value).trim();
+  const amount = Math.abs(parseFloat(document.getElementById('recAmountInput').value) || 0);
+  const day = Math.max(1, Math.min(31, Number(document.getElementById('recDayInput').value) || 1));
+  const accountId = document.getElementById('recAccountInput').value;
+
+  pushUndoSnapshot(editRecId ? `Modification ${label}` : `Ajout ${label}`);
+  if (editRecId) {
+    const rec = state.recurring.find(r => r.id === editRecId);
+    if (rec) {
+      Object.assign(rec, { label, amount, day, accountId });
+      await dbPut(STORE_NAMES.recurring, rec);
+    }
+  } else {
+    const rec = { id: 'rec_' + Date.now(), type, label, amount, day, accountId, integratedMonths: {}, manuallyRemovedMonths: {} };
+    state.recurring.push(rec);
+    await dbPut(STORE_NAMES.recurring, rec);
+  }
+  if (state.autoInsertEnabled) await runAutoInsertCheck();
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Échéance enregistrée.', 'success');
+}
+
+async function deleteRecurring(recId) {
+  pushUndoSnapshot('Suppression échéance');
+  state.recurring = state.recurring.filter(r => r.id !== recId);
+  await dbDelete(STORE_NAMES.recurring, recId);
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Échéance supprimée.', 'success');
+}
+
+/* ------------------------- Virements ------------------------- */
+
+function openTransferModal() {
+  const accOpts = state.accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+  const todayIso = lastUsedTxDate || buildMonthIsoDate(state.currentMonth, new Date().getDate());
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-slate-900">Virement ponctuel</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <form onsubmit="submitOneTimeTransfer(event)" class="space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte source</label>
+        <select id="trFromInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accOpts}</select></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte destination</label>
+        <select id="trToInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accOpts}</select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+        <input type="date" id="trDateInput" value="${todayIso}" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+        <input type="number" step="0.01" min="0.01" id="trAmountInput" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Exécuter</button>
+      </div>
+    </form>`);
+}
+
+async function submitOneTimeTransfer(event) {
+  event.preventDefault();
+  const fromId = document.getElementById('trFromInput').value;
+  const toId = document.getElementById('trToInput').value;
+  if (fromId === toId) { showToast('Sélectionnez deux comptes différents.', 'error'); return; }
+  const dateVal = document.getElementById('trDateInput').value;
+  const amt = Math.abs(parseFloat(document.getElementById('trAmountInput').value) || 0);
+  const fromAcc = state.accounts.find(a => a.id === fromId);
+  const toAcc = state.accounts.find(a => a.id === toId);
+  if (!fromAcc || !toAcc) return;
+
+  pushUndoSnapshot('Virement compte à compte');
+  const label = normalizeUpper(`VIR ${fromAcc.name} -> ${toAcc.name}`);
+  const groupId = 'trg_' + Date.now();
+  const tx1 = { id: 'tx_' + Date.now() + '_1', accountId: fromAcc.id, date: dateVal, label, amount: -amt, cleared: false, reconciled: false, isProExpense: false, isExceptional: false, transferGroupId: groupId };
+  const tx2 = { id: 'tx_' + Date.now() + '_2', accountId: toAcc.id, date: dateVal, label, amount: amt, cleared: false, reconciled: false, isProExpense: false, isExceptional: false, transferGroupId: groupId };
+  state.transactions.push(tx1, tx2);
+  await dbPut(STORE_NAMES.transactions, tx1);
+  await dbPut(STORE_NAMES.transactions, tx2);
+  fromAcc.balance = Number(((Number(fromAcc.balance) || 0) - amt).toFixed(2));
+  toAcc.balance = Number(((Number(toAcc.balance) || 0) + amt).toFixed(2));
+  await dbPut(STORE_NAMES.accounts, fromAcc);
+  await dbPut(STORE_NAMES.accounts, toAcc);
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Virement effectué.', 'success');
+}
+
+function openPeriodicTransferModal(editTrId = null) {
+  const tr = editTrId ? state.periodicTransfers.find(t => t.id === editTrId) : null;
+  const accOptsFrom = state.accounts.map(a => `<option value="${a.id}" ${tr && tr.fromAccountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+  const accOptsTo = state.accounts.map(a => `<option value="${a.id}" ${tr && tr.toAccountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-slate-900">${tr ? 'Modifier le virement périodique' : 'Nouveau virement périodique'}</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <form onsubmit="submitPeriodicTransferForm(event, ${tr ? `'${tr.id}'` : 'null'})" class="space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte source</label>
+        <select id="ptrFromInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accOptsFrom}</select></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte destination</label>
+        <select id="ptrToInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accOptsTo}</select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+        <input type="number" step="0.01" min="0.01" id="ptrAmountInput" value="${tr ? tr.amount : ''}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jour du mois</label>
+        <input type="number" min="1" max="31" id="ptrDayInput" value="${tr ? tr.day : 5}" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+        <input type="checkbox" id="ptrSavingInput" ${!tr || tr.isSaving ? 'checked' : ''} class="rounded border-slate-300 text-indigo-600" />
+        <span>Compter comme Placement / Épargne</span>
+      </label>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+        ${tr ? `<button type="button" onclick="deletePeriodicTransfer('${tr.id}')" class="text-xs text-rose-600 hover:underline font-semibold">Supprimer</button>` : '<span></span>'}
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Enregistrer</button>
+        </div>
+      </div>
+    </form>`);
+}
+
+async function submitPeriodicTransferForm(event, editTrId) {
+  event.preventDefault();
+  const fromAccountId = document.getElementById('ptrFromInput').value;
+  const toAccountId = document.getElementById('ptrToInput').value;
+  if (fromAccountId === toAccountId) { showToast('Sélectionnez deux comptes différents.', 'error'); return; }
+  const amount = Math.abs(parseFloat(document.getElementById('ptrAmountInput').value) || 0);
+  const day = Math.max(1, Math.min(31, Number(document.getElementById('ptrDayInput').value) || 1));
+  const isSaving = document.getElementById('ptrSavingInput').checked;
+
+  pushUndoSnapshot('Enregistrement virement périodique');
+  if (editTrId) {
+    const tr = state.periodicTransfers.find(t => t.id === editTrId);
+    if (tr) {
+      Object.assign(tr, { fromAccountId, toAccountId, amount, day, isSaving });
+      await dbPut(STORE_NAMES.transfers, tr);
+    }
+  } else {
+    const tr = { id: 'tr_' + Date.now(), fromAccountId, toAccountId, amount, day, isSaving, integratedMonths: {}, manuallyRemovedMonths: {} };
+    state.periodicTransfers.push(tr);
+    await dbPut(STORE_NAMES.transfers, tr);
+  }
+  if (state.autoInsertEnabled) await runAutoInsertCheck();
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Virement périodique enregistré.', 'success');
+}
+
+async function deletePeriodicTransfer(trId) {
+  pushUndoSnapshot('Suppression virement périodique');
+  state.periodicTransfers = state.periodicTransfers.filter(t => t.id !== trId);
+  await dbDelete(STORE_NAMES.transfers, trId);
+  closeModal();
+  await saveStateToDB();
+  renderAll();
+  showToast('Virement périodique supprimé.', 'success');
+}
+
+/* ------------------------- Imprévus ------------------------- */
+
+function openUnplannedModal() {
+  const sum = computePeriodSummary();
+  const checkingIds = new Set(state.accounts.filter(a => a.type === 'checking').map(a => a.id));
+  const excludedSet = new Set(state.excludedUnplannedIds || []);
+
+  const list = sum.periodTxs
+    .filter(t => !t.sourceRecId && !isTransferTransaction(t) && !t.isProExpense)
+    .filter(t => checkingIds.has(t.accountId) || t.isExceptional)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  const rowsHtml = list.length
+    ? list.map(tx => {
+        const acc = state.accounts.find(a => a.id === tx.accountId);
+        const amt = Number(tx.amount) || 0;
+        const isExcluded = excludedSet.has(tx.id);
+        return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isExcluded ? 'opacity-60' : ''} text-xs">
+          <div><div class="font-bold ${isExcluded ? 'line-through' : ''}">${escapeHtml(tx.label)}</div>
+          <div class="text-[11px] text-slate-500">${formatDateFR(tx.date)} · ${acc ? escapeHtml(acc.name) : ''}</div></div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold ${amt >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatEuro(amt)}</span>
+            <button onclick="openAddTxModal('${tx.id}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-indigo-600">Modifier</button>
+            <button onclick="toggleUnplannedInclusion('${tx.id}', ${!isExcluded})" class="px-2 py-1 rounded-lg bg-white border border-slate-200 ${isExcluded ? 'text-emerald-600' : 'text-rose-600'}">${isExcluded ? 'Inclure' : 'Suppr.'}</button>
+          </div></div>`;
+      }).join('')
+    : '<p class="text-xs text-slate-400 italic py-4 text-center">Aucune opération imprévue.</p>';
+
+  openModal(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-base font-bold text-slate-900">Imprévus & Opérations exceptionnelles</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <div class="space-y-2 max-h-80 overflow-y-auto">${rowsHtml}</div>
+    <div class="flex justify-end pt-3 mt-3 border-t border-slate-100">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Fermer</button>
+    </div>`);
+}
+
+async function toggleUnplannedInclusion(txId, include) {
+  pushUndoSnapshot(include ? 'Réintégration imprévus' : 'Retrait imprévus');
+  if (!Array.isArray(state.excludedUnplannedIds)) state.excludedUnplannedIds = [];
+  if (include) {
+    state.excludedUnplannedIds = state.excludedUnplannedIds.filter(id => id !== txId);
+  } else if (!state.excludedUnplannedIds.includes(txId)) {
+    state.excludedUnplannedIds.push(txId);
+  }
+  await saveStateToDB();
+  renderAll();
+  openUnplannedModal();
+}
+'use strict';
+
+/* ==========================================================================
+   BudgetFocus v5.0 — Import : Microsoft Money (QIF, OFX, CSV)
+   ========================================================================== */
+
+function openImportModal() {
+  const accOpts = state.accounts.map(a => `<option value="${a.id}" ${state.selectedAccountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-slate-900">Importer un fichier MS Money</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+    </div>
+    <div class="space-y-3 text-sm">
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Compte cible</label>
+      <select id="impAccountInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">${accOpts}</select></div>
+      <div><label class="block text-xs font-semibold text-slate-600 mb-1">Fichier (.qif, .ofx, .csv)</label>
+      <input type="file" id="impFileInput" accept=".qif,.ofx,.csv,.txt" class="w-full text-xs border border-slate-200 rounded-xl p-2" /></div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Annuler</button>
+        <button type="button" onclick="processMsMoneyImport()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Importer</button>
+      </div>
+    </div>`);
+}
+
+async function processMsMoneyImport() {
+  const accId = document.getElementById('impAccountInput').value;
+  const file = document.getElementById('impFileInput')?.files?.[0];
+  if (!file) { showToast('Veuillez choisir un fichier.', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    pushUndoSnapshot(`Import MS Money (${file.name})`);
+    const text = String(e.target.result || '');
+    const ext = file.name.toLowerCase();
+    let parsedTxs = [];
+    if (ext.endsWith('.qif')) parsedTxs = parseQif(text);
+    else if (ext.endsWith('.ofx')) parsedTxs = parseOfx(text);
+    else parsedTxs = parseCsv(text);
+
+    const acc = state.accounts.find(a => a.id === accId);
+    for (let idx = 0; idx < parsedTxs.length; idx++) {
+      const item = parsedTxs[idx];
+      const cleanLabel = normalizeUpper(item.label || 'OPERATION IMPORTEE').trim();
+      const tx = {
+        id: `tx_imp_${Date.now()}_${idx}`, accountId: accId, date: item.date,
+        label: cleanLabel, amount: item.amount, cleared: Boolean(item.cleared),
+        reconciled: false, isProExpense: isKnownProLabel(cleanLabel), isExceptional: false
+      };
+      state.transactions.push(tx);
+      await dbPut(STORE_NAMES.transactions, tx);
+      if (acc) {
+        acc.balance = Number(((Number(acc.balance) || 0) + item.amount).toFixed(2));
+      }
+    }
+    if (acc) await dbPut(STORE_NAMES.accounts, acc);
+    closeModal();
+    await saveStateToDB();
+    renderAll();
+    showToast(`${parsedTxs.length} opération(s) importée(s).`, 'success');
+  };
+  reader.readAsText(file, 'ISO-8859-1');
+}
+
+function parseQifDate(raw) {
+  const m = String(raw || '').trim().match(/^(\d{1,2})[\/\-'](\d{1,2})[\/\-'](\d{2,4})$/);
+  if (!m) return buildMonthIsoDate(state.currentMonth, 1);
+  let y = m[3].length === 2 ? '20' + m[3] : m[3];
+  return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+function parseQif(text) {
+  const blocks = text.split('^');
+  const out = [];
+  blocks.forEach(b => {
+    const lines = b.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let date = '', amount = null, payee = '', memo = '', cleared = false;
+    lines.forEach(line => {
+      const code = line[0];
+      const val = line.slice(1).trim();
+      if (code === 'D') date = parseQifDate(val);
+      else if (code === 'T') amount = parseFloat(val.replace(/\s/g, '').replace(',', '.'));
+      else if (code === 'P') payee = val;
+      else if (code === 'M') memo = val;
+      else if (code === 'C') cleared = val.toUpperCase() === 'X' || val.toUpperCase() === 'R' || val === '*';
+    });
+    if (amount !== null && !isNaN(amount)) {
+      out.push({ date: date || buildMonthIsoDate(state.currentMonth, 1), label: [payee, memo].filter(Boolean).join(' - ') || 'OPERATION QIF', amount, cleared });
+    }
+  });
+  return out;
+}
+
+function parseOfx(text) {
+  const out = [];
+  const blocks = text.split(/<STMTTRN>/i).slice(1);
+  blocks.forEach(b => {
+    const dt = (b.match(/<DTPOSTED>(\d{8})/i) || [])[1];
+    const amtStr = (b.match(/<TRNAMT>([^\r\n<]+)/i) || [])[1];
+    const name = (b.match(/<NAME>([^\r\n<]+)/i) || [])[1] || '';
+    const memo = (b.match(/<MEMO>([^\r\n<]+)/i) || [])[1] || '';
+    const amount = parseFloat((amtStr || '').replace(',', '.'));
+    if (!isNaN(amount)) {
+      const date = dt ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}` : buildMonthIsoDate(state.currentMonth, 1);
+      out.push({ date, label: [name.trim(), memo.trim()].filter(Boolean).join(' - ') || 'OPERATION OFX', amount, cleared: false });
+    }
+  });
+  return out;
+}
+
+function parseCsv(text) {
+  const out = [];
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  lines.forEach(line => {
+    const sep = line.includes(';') ? ';' : ',';
+    const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+    if (cols.length < 3) return;
+    const dateMatch = cols[0].match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!dateMatch) return;
+    const date = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
+    const amount = parseFloat(cols[cols.length - 1].replace(/\s/g, '').replace(',', '.'));
+    if (!isNaN(amount)) {
+      out.push({ date, label: cols[1] || 'OPERATION CSV', amount, cleared: false });
+    }
+  });
+  return out;
+}
+'use strict';
+
+/* ==========================================================================
+   BudgetFocus v5.0 — Main : Initialisation
+   ========================================================================== */
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'
+    && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    undoLastOperation();
+  }
+});
+
+window.onload = async function () {
+  try {
+    await initDB();
+    await recoverFromLegacyStorage(true);
+    state = await loadStateFromDB();
+    if (state.lastUsedTxDate) lastUsedTxDate = state.lastUsedTxDate;
+    if (state.autoInsertEnabled) await runAutoInsertCheck();
+    await saveStateToDB();
+    renderAll();
+  } catch (e) {
+    console.error('Erreur initialisation:', e);
+    showToast('Erreur d\'initialisation de la base de données', 'error');
+  }
+};
+
+window.addEventListener('beforeunload', () => {
+  saveStateToDB();
+});
+  </script>
+</body>
+</html>
