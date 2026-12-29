@@ -620,8 +620,8 @@ code {
         </div>
         <div class="card">
           <h3>Import depuis Money</h3>
-          <p>Importez un JSON Money avec une liste <code>comptes</code> ou <code>accounts</code> et, facultativement, <code>operations</code>. Les montants signés sont acceptés.</p>
-          <form id="import-money-form" class="inline-form"><label>Fichier Money JSON<input type="file" id="money-file" accept=".json,application/json" required></label><button type="submit" class="button secondary">Importer les comptes Money</button></form>
+          <p>Importez un fichier <strong>QIF Money</strong> avec ses blocs <code>!Account</code> et ses opérations, ou un JSON Money avec <code>comptes</code> ou <code>accounts</code>.</p>
+          <form id="import-money-form" class="inline-form"><label>Fichier Money QIF ou JSON<input type="file" id="money-file" accept=".qif,.json,application/json,text/plain" required></label><label>Dates QIF<select id="money-qif-date-order"><option value="auto">Automatique</option><option value="dmy">JJ/MM/AAAA</option><option value="mdy">MM/JJ/AAAA</option></select></label><button type="submit" class="button secondary">Importer les comptes Money</button></form>
         </div>
         <form id="settings-form" class="card form-grid">
           <h3 class="full">Paramètres par défaut</h3>
@@ -1198,6 +1198,105 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return added;
   }
 
+  function moneyQIFToState(text, dateOrder = 'auto') {
+    const state = createEmptyState();
+    const normalized = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const hasAccountHeaders = /(^|\n)!Account\s*($|\n)/.test(normalized);
+    const blocks = hasAccountHeaders ? normalized.split(/(?=^!Account\s*$)/m).filter(block => block.trim()) : [normalized];
+    const ensureAccount = (name, type) => {
+      const normalizedName = normalizeHeader(name) || 'compte money';
+      let account = state.accounts.find(item => normalizeHeader(item.name) === normalizedName);
+      if (!account) {
+        const normalizedType = normalizeHeader(type);
+        const accountType = /ccard|carte|credit card/.test(normalizedType) ? 'card'
+          : /invst|placement|investment/.test(normalizedType) ? 'placement'
+            : /cash|liquid/.test(normalizedType) ? 'cash' : 'bank';
+        account = {
+          id: uid(),
+          name: name || 'Compte Money',
+          type: accountType,
+          initialBalance: 0,
+          initialDate: todayISO(),
+          linkedAccountId: null,
+          debitDate: null
+        };
+        state.accounts.push(account);
+      }
+      return account;
+    };
+    blocks.forEach((block, index) => {
+      const lines = block.split('\n');
+      let accountName = '';
+      let accountType = '';
+      let start = 0;
+      if (lines[0]?.trim() === '!Account') {
+        let done = false;
+        for (let lineIndex = 1; lineIndex < lines.length; lineIndex += 1) {
+          const line = lines[lineIndex].trim();
+          if (!line) {
+            start = lineIndex + 1;
+            continue;
+          }
+          if (line === '!') {
+            start = lineIndex + 1;
+            done = true;
+            break;
+          }
+          if (line.startsWith('!')) {
+            start = lineIndex;
+            done = true;
+            break;
+          }
+          const field = line.charAt(0);
+          const value = line.slice(1).trim();
+          if (field === 'N') {
+            accountName = value;
+            start = lineIndex + 1;
+            continue;
+          }
+          if (field === 'T' && parseAmountValue(value) === null) {
+            accountType = value;
+            start = lineIndex + 1;
+            continue;
+          }
+          if (field === 'D' && !parseQIFDate(value, dateOrder)) {
+            start = lineIndex + 1;
+            continue;
+          }
+          start = lineIndex;
+          done = true;
+          break;
+        }
+        if (!done) start = lines.length;
+      }
+      const transactionText = lines.slice(start).join('\n');
+      const typeMatch = transactionText.match(/!Type:([^\n]+)/i);
+      const qifType = typeMatch?.[1]?.trim() || accountType || 'Bank';
+      const name = accountName || (hasAccountHeaders ? `Compte ${index + 1}` : `Compte ${qifType}`);
+      const account = ensureAccount(name, qifType);
+      const temporaryId = uid();
+      const operations = qifToOperations(transactionText, temporaryId, uid(), dateOrder);
+      operations.forEach(operation => {
+        if (operation.fromAccountId === temporaryId) operation.fromAccountId = account.id;
+        if (operation.toAccountId === temporaryId) operation.toAccountId = account.id;
+        operation.source = 'money';
+        operation.reconciled = true;
+        operation.externalId = null;
+        operation.importBatchId = null;
+        state.operations.push(operation);
+      });
+    });
+    state.accounts.forEach(account => {
+      const dates = state.operations
+        .filter(operation => operation.fromAccountId === account.id || operation.toAccountId === account.id)
+        .map(operation => operation.date)
+        .filter(Boolean)
+        .sort();
+      if (dates.length) account.initialDate = addDays(dates[0], -1);
+    });
+    return state;
+  }
+
   function moneyToState(data) {
     const state = createEmptyState();
     const sourceAccounts = Array.isArray(data.comptes) ? data.comptes : Array.isArray(data.accounts) ? data.accounts : [];
@@ -1374,6 +1473,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     operationFingerprint,
     addImportedOperations,
     moneyToState,
+    moneyQIFToState,
     findMatches,
     applyMatches
   };
@@ -1869,9 +1969,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const file = byId('money-file').files[0];
       if (!file) return;
       try {
-        const imported = moneyToState(JSON.parse(await readBlobText(file)));
+        const text = await readBlobText(file);
+        const isQIF = file.name.toLowerCase().endsWith('.qif') || /(^|\n)!(Type:|Account)/i.test(text.replace(/^\uFEFF/, ''));
+        const imported = isQIF ? moneyQIFToState(text, byId('money-qif-date-order').value) : moneyToState(JSON.parse(text));
         if (!imported.accounts.length) {
-          alert('Aucun compte Money lisible. Vérifiez le format JSON.');
+          alert(`Aucun compte Money lisible. Vérifiez le format ${isQIF ? 'QIF' : 'JSON'}.`);
           return;
         }
         if (!confirm(`Importer ${imported.accounts.length} compte(s) et ${imported.operations.length} opération(s) Money ?`)) return;

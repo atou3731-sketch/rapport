@@ -29,9 +29,9 @@ Pour les classeurs, le premier onglet est lu. Les colonnes suivantes sont reconn
 
 Les dates `JJ/MM/AAAA`, `AAAA-MM-JJ` et les dates Excel sont acceptées. Les doublons sont ignorés lors d’un nouvel import.
 
-## Format JSON Money
+## Import Money
 
-L’import Money accepte les clés françaises ou anglaises. Exemple :
+L’import Money accepte les fichiers **QIF** avec des blocs `!Account` (`N` pour le nom, `T` pour le type) suivis des transactions `!Type:...`. Il accepte aussi un JSON Money avec les clés françaises ou anglaises. Exemple JSON :
 
 ```json
 {
@@ -55,7 +55,21 @@ L’import Money accepte les clés françaises ou anglaises. Exemple :
 }
 ```
 
-Un virement peut préciser `compteDestination`. Les champs `professionnel`, `rembourse`, `montantRembourse` et `dateRemboursement` sont également reconnus.
+Exemple QIF Money :
+
+```qif
+!Account
+NCompte courant
+TBank
+!
+!Type:Bank
+D05/01/2025
+T-700,00
+PLoyer
+^
+```
+
+Un virement peut préciser `compteDestination` dans le JSON. Les champs `professionnel`, `rembourse`, `montantRembourse` et `dateRemboursement` sont également reconnus.
 
 ## Tests
 

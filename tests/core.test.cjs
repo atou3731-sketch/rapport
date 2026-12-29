@@ -255,6 +255,50 @@ test('le rapprochement propose puis fusionne une prévision avec le relevé', ()
   assert.equal(api.balanceAt(state, 'bank', '2025-06-10', 'reelle'), 300);
 });
 
+test('l’import Money QIF recree les comptes et leurs operations', () => {
+  const imported = api.moneyQIFToState(`!Account
+NCompte courant
+TBank
+!
+!Type:Bank
+D05/06/2025
+T-700,50
+PLoyer
+LLogement
+^
+D06/06/2025
+T1200
+PSalaire
+^
+!Account
+NCarte bleue
+TCCard
+!
+!Type:CCard
+D07/06/2025
+T-25,00
+PCourses
+^
+`, 'auto');
+  assert.equal(imported.accounts.length, 2);
+  assert.equal(imported.operations.length, 3);
+  const bank = imported.accounts.find(account => account.name === 'Compte courant');
+  const card = imported.accounts.find(account => account.name === 'Carte bleue');
+  assert.equal(bank.type, 'bank');
+  assert.equal(card.type, 'card');
+  assert.equal(imported.operations.filter(operation => operation.fromAccountId === bank.id || operation.toAccountId === bank.id).length, 2);
+  assert.equal(imported.operations.filter(operation => operation.fromAccountId === card.id).length, 1);
+  assert.equal(api.balanceAt(imported, bank.id, '2025-06-10', 'reelle'), 499.5);
+  assert.equal(api.balanceAt(imported, card.id, '2025-06-10', 'reelle'), -25);
+  assert.ok(imported.operations.every(operation => operation.source === 'money' && operation.reconciled));
+  const withoutHeaders = api.moneyQIFToState('!Type:Bank\nD01/01/2025\nT-10\nPAchat\n^\n', 'auto');
+  assert.equal(withoutHeaders.accounts.length, 1);
+  assert.equal(withoutHeaders.operations.length, 1);
+  const withoutTerminator = api.moneyQIFToState('!Account\nNCompte sans separateur\nTBank\n!Type:Bank\nD01/01/2025\nT-10\nPAchat\n^\n', 'auto');
+  assert.equal(withoutTerminator.accounts[0].name, 'Compte sans separateur');
+  assert.equal(withoutTerminator.operations.length, 1);
+});
+
 test('l’import Money mappe les comptes, les signes et les remboursements', () => {
   const imported = api.moneyToState({
     comptes: [{ id: 'c1', nom: 'Courant', type: 'bank', soldeInitial: '1 000,00', dateSoldeInitial: '01/01/2025' }],
