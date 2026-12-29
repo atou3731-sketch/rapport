@@ -8,17 +8,18 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 
 - Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
 - Hiérarchie visuelle **compte bancaire → carte bleue**, avec des sous-onglets **Opérations** et **Échéancier** dans chaque compte.
-- Opérations manuelles dans le sous-onglet de chaque compte : comptes débité et crédité préremplis avec le compte actif, modification des opérations réelles, historique **Annuler / Refaire** (boutons et `Ctrl+Z` / `Ctrl+Y`), date conservée après validation, boutons et touches `+`/`−`, suggestions cliquables en majuscules pour toute initiale, libellé automatique **VIREMENT DE COMPTE VERS COMPTE** pour les virements et transformation en échéance.
+- Opérations manuelles dans le sous-onglet de chaque compte : comptes débité et crédité préremplis avec le compte actif, modification des opérations réelles, historique **Annuler / Refaire** (boutons et `Ctrl+Z` / `Ctrl+Y`), date conservée après validation, boutons et touches `+`/`−`, suggestions cliquables en majuscules pour toute initiale, libellé automatique **VIREMENT DU [compte débité] VERS [compte crédité]** pour les virements et transformation en échéance.
 - Dates affichées au format **JJ/MM/AAAA**, également utilisé par défaut pour les imports QIF.
 - Case **Opération exceptionnelle** disponible pour les dépenses et recettes, ainsi que pour les placements d’un compte courant vers un compte de placement ; les autres virements sont exclus. Le comparatif distingue les opérations programmées, réelles modifiées et exceptionnelles.
 - Tableaux triés par date croissante.
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
 - Génération automatique des prévisions pour les prélèvements, revenus, placements et virements. Par défaut, chaque opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable et une valeur vide retombe sur 3 jours.
+- Dans l’échéancier, le bouton **Intégrer** force une prévision dans le livre de compte à sa date d’échéance et conserve ses valeurs programmées pour le comparatif.
 - Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
 - Import de relevés QIF (ainsi que XLS, XLSX et CSV), propositions de rapprochement à valider et rapprochement bancaire automatique avec soldes, pointage et écart vert à zéro.
 - Opérations professionnelles avec remboursement daté et montant.
 - Synthèse **« du … au … »** toujours visible en pleine largeur, avec le mois en cours par défaut. Les formules du **solde prévisionnel** (revenus prévus − prélèvements fixes − placements réguliers) et du **solde réel** (revenus réels − prélèvements réels − placements réels − opérations exceptionnelles) sont dans un cadre à gauche ; un camembert dans un cadre à droite compare le **réel en rouge**, les **placements en jaune** et le **solde prévisionnel en vert**.
-- Interface compacte et neutre avec navigation horizontale, polices réduites, tableaux ajustés à la largeur et boutons **vert clair et texte vert foncé** pour une meilleure lisibilité.
+- Interface compacte et soignée avec navigation horizontale, cartes et tableaux harmonisés, espaces resserrés, polices réduites et boutons **vert clair et texte vert foncé** pour une meilleure lisibilité.
 - Import de comptes et opérations depuis Money en QIF ou JSON et export/sauvegarde JSON.
 
 ## Relevés bancaires

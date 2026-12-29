@@ -73,7 +73,9 @@ test('les suggestions de libellés sont en majuscules et filtrées par initiale'
   const items = [{ label: 'loyer' }, { label: 'Dépense carte' }, { label: 'Salaire' }, { label: 'dépenses' }];
   assert.deepEqual(api.labelSuggestions(items, 'd'), ['DÉPENSE CARTE', 'DÉPENSES']);
   assert.deepEqual(api.labelSuggestions(items, ''), []);
-  assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'Courant' }, { id: 'b', name: 'Épargne' }] }, 'a', 'b'), 'VIREMENT DE COMPTE VERS COMPTE');
+  assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'CRCA' }, { id: 'b', name: 'BPVF' }] }, 'a', 'b'), 'VIREMENT DU CRCA VERS BPVF');
+  assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'Courant' }, { id: 'b', name: 'Épargne' }] }, 'a', 'b'), 'VIREMENT DU COURANT VERS ÉPARGNE');
+  assert.equal(api.automaticTransferLabel({ accounts: [] }, 'a', 'b'), 'VIREMENT DE COMPTE VERS COMPTE');
 });
 
 test('les échéances sont anticipées, générées une seule fois et exclues du réel', () => {
@@ -271,6 +273,39 @@ test('le calendrier affiche les operations et les echeances sans doublon', () =>
   state.recurrences[0].nextDate = '2025-06-10';
   const withoutDuplicate = api.calendarEntries(state, 'bank', '2025-06-01');
   assert.ok(!withoutDuplicate.some(entry => entry.type === 'recurrence' && entry.date === '2025-06-10'));
+});
+
+test('une prévision peut être forcée dans le livre de compte à son échéance', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    id: 'forecast',
+    date: '2025-06-07',
+    dueDate: '2025-06-10',
+    label: 'Loyer',
+    amount: 700,
+    programmedAmount: 700,
+    programmedDate: '2025-06-07',
+    programmedDueDate: '2025-06-10',
+    fromAccountId: 'bank',
+    status: 'prevue',
+    source: 'echeancier',
+    recurrenceId: 'rent',
+    reconciled: false
+  }));
+  const entries = api.calendarEntries(state, 'bank', '2025-06-01');
+  assert.ok(entries.length >= 2);
+  assert.ok(entries.every(entry => entry.id === 'forecast'));
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-10', 'reelle'), 1000);
+  assert.equal(api.integrateOperation(state, 'forecast'), true);
+  const integrated = state.operations.find(operation => operation.id === 'forecast');
+  assert.equal(integrated.status, 'reelle');
+  assert.equal(integrated.date, '2025-06-10');
+  assert.equal(integrated.programmedDate, '2025-06-07');
+  assert.equal(integrated.programmedDueDate, '2025-06-10');
+  assert.equal(integrated.reconciled, true);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-10', 'reelle'), 300);
+  assert.equal(api.integrateOperation(state, 'forecast'), false);
 });
 
 test('une opération peut être transformée en échéance récurrente', () => {

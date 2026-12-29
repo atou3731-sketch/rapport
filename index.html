@@ -947,14 +947,14 @@ code {
 }
 
 :root {
-  --background: #f5f7f8;
+  --background: #f3f6f4;
   --surface: #ffffff;
   --text: #24313a;
   --muted: #64748b;
-  --border: #d9e2e8;
+  --border: #d5e1d8;
   --primary: #3b9b62;
   --primary-dark: #236b45;
-  --shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  --shadow: 0 3px 12px rgba(23, 53, 42, 0.06);
 }
 
 body {
@@ -964,10 +964,11 @@ body {
 
 .app-header {
   gap: 16px;
-  padding: 12px 20px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--border);
   background: #ffffff;
   color: var(--text);
+  box-shadow: 0 1px 4px rgba(23, 53, 42, 0.04);
 }
 
 .app-header h1 {
@@ -988,22 +989,27 @@ body {
 .layout {
   display: block;
   width: 100%;
-  padding: 14px 20px 20px;
+  padding: 12px 20px 16px;
 }
 
 .sidebar {
   position: static;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 14px;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
 }
 
 .nav-button {
-  padding: 7px 10px;
+  padding: 6px 9px;
   border: 1px solid transparent;
-  border-radius: 7px;
-  font-size: 12px;
+  border-radius: 6px;
+  font-size: 11px;
 }
 
 .nav-button:hover,
@@ -1011,6 +1017,7 @@ body {
   background: #e8f3ec;
   color: var(--primary-dark);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px #d0e6d7;
 }
 
 main {
@@ -1019,8 +1026,8 @@ main {
 
 .section-heading {
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .section-heading > div {
@@ -1028,11 +1035,12 @@ main {
 }
 
 .section-heading h2 {
-  font-size: 18px;
+  color: #1f4d38;
+  font-size: 17px;
 }
 
 .section-heading h3 {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .section-heading p {
@@ -1041,16 +1049,16 @@ main {
 
 .card,
 .subcard {
-  margin-bottom: 12px;
-  padding: 12px;
-  border-radius: 10px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 12px;
   box-shadow: var(--shadow);
 }
 
 .card h3,
 .subcard h3 {
-  margin-bottom: 8px;
-  font-size: 14px;
+  margin-bottom: 6px;
+  font-size: 13px;
 }
 
 .card p,
@@ -1060,7 +1068,7 @@ main {
 
 .form-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .form-grid label,
@@ -1073,8 +1081,10 @@ main {
 input,
 select {
   min-width: 0;
-  padding: 6px 8px;
+  padding: 5px 7px;
+  border-color: #cbd8d0;
   border-radius: 6px;
+  background: #fbfdfc;
   font-size: 12px;
 }
 
@@ -1090,14 +1100,19 @@ button:focus-visible {
 }
 
 .button {
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.button:hover {
+  box-shadow: 0 2px 5px rgba(23, 53, 42, 0.08);
 }
 
 .button.small {
-  padding: 4px 7px;
+  padding: 3px 6px;
   font-size: 11px;
 }
 
@@ -1200,13 +1215,24 @@ table {
 
 th,
 td {
-  padding: 6px 7px;
+  padding: 5px 6px;
   overflow-wrap: anywhere;
 }
 
 th {
+  background: #f0f5f2;
+  color: #52665b;
   font-size: 9px;
+  font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+tbody tr:nth-child(even) td {
+  background: #fbfdfc;
+}
+
+tbody tr:hover td {
+  background: #f3f8f4;
 }
 
 td .button {
@@ -1255,8 +1281,9 @@ td .button {
 
 .account-tab {
   min-width: 110px;
-  padding: 7px 9px;
+  padding: 6px 8px;
   border-radius: 7px;
+  background: #f8faf9;
   font-size: 11px;
 }
 
@@ -1313,8 +1340,11 @@ td .button {
 }
 
 .calendar-nav {
-  margin-bottom: 6px;
-  font-size: 11px;
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #f0f5f2;
+  font-size: 10px;
 }
 
 .calendar-weekdays,
@@ -1323,24 +1353,40 @@ td .button {
 }
 
 .calendar-day {
-  min-height: 64px;
+  min-height: 52px;
   padding: 3px;
   border-radius: 5px;
+  background: #ffffff;
+}
+
+.calendar-day.today {
+  background: #edf7f0;
 }
 
 .calendar-date {
   margin-bottom: 2px;
-  font-size: 10px;
+  font-size: 9px;
 }
 
 .calendar-entry {
   margin-bottom: 2px;
-  padding: 1px 2px;
+  padding: 2px 3px;
+  border-radius: 4px;
   font-size: 9px;
 }
 
+.calendar-entry .calendar-integrate {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 1px 3px;
+  font-size: 8px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
 footer {
-  padding: 8px 20px 16px;
+  padding: 6px 20px 12px;
   font-size: 10px;
 }
 
@@ -1424,7 +1470,7 @@ svg {
   }
 
   .calendar-day {
-    min-height: 54px;
+    min-height: 46px;
   }
 
   .calendar-entry small {
@@ -2009,8 +2055,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return [...new Set(labels)].slice(0, 50);
   }
 
-  function automaticTransferLabel() {
-    return 'VIREMENT DE COMPTE VERS COMPTE';
+  function automaticTransferLabel(state, fromAccountId, toAccountId) {
+    const from = state?.accounts?.find(account => account.id === fromAccountId);
+    const to = state?.accounts?.find(account => account.id === toAccountId);
+    const fromName = String(from?.name || '').trim().toUpperCase();
+    const toName = String(to?.name || '').trim().toUpperCase();
+    if (!fromName || !toName) return 'VIREMENT DE COMPTE VERS COMPTE';
+    return `VIREMENT DU ${fromName} VERS ${toName}`;
   }
 
   function parseDateValue(value) {
@@ -2518,6 +2569,18 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return count;
   }
 
+  function integrateOperation(state, operationId) {
+    const operation = state.operations.find(item => item.id === operationId);
+    if (!operation || operation.status !== 'prevue') return false;
+    if (operation.programmedAmount === null || operation.programmedAmount === undefined) operation.programmedAmount = operation.amount;
+    if (!operation.programmedDate) operation.programmedDate = operation.date;
+    if (!operation.programmedDueDate) operation.programmedDueDate = operation.dueDate || operation.date;
+    operation.date = operation.dueDate || operation.date;
+    operation.status = 'reelle';
+    operation.reconciled = true;
+    return true;
+  }
+
   function calculateReconciliationDifference(initialBalance, finalBalance, effects) {
     const pointed = (effects || []).reduce((total, effect) => total + Number(effect || 0), 0);
     return roundMoney((Number(finalBalance) || 0) - (Number(initialBalance) || 0) - pointed);
@@ -2656,6 +2719,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const entries = [];
     state.operations.filter(operation => operation.fromAccountId === accountId || operation.toAccountId === accountId).forEach(operation => {
       if (operation.date >= start && operation.date <= end) entries.push({
+        id: operation.id,
         date: operation.date,
         type: 'operation',
         label: operation.label,
@@ -2663,6 +2727,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         status: operation.status
       });
       if (operation.status === 'prevue' && operation.dueDate && operation.dueDate !== operation.date && operation.dueDate >= start && operation.dueDate <= end) entries.push({
+        id: operation.id,
         date: operation.dueDate,
         type: 'due',
         label: operation.label,
@@ -2718,7 +2783,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     calendarDays,
     calendarEntries,
     findMatches,
-    applyMatches
+    applyMatches,
+    integrateOperation
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2849,7 +2915,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
     const cells = days.map(date => {
       const dayEntries = entriesByDate[date] || [];
-      const visible = dayEntries.slice(0, 3).map(entry => `<div class="calendar-entry ${entry.type} ${entry.status}"><span>${entry.type === 'operation' ? '' : 'Échéance : '}${escapeHTML(entry.label)}</span><small>${formatCurrency(entry.amount)}</small></div>`).join('');
+      const visible = dayEntries.slice(0, 3).map(entry => {
+        const integrate = entry.status === 'prevue' ? `<button type="button" class="button small calendar-integrate" data-action="integrate-operation" data-id="${escapeHTML(entry.id)}" title="Forcer l’intégration au livre de compte" aria-label="Intégrer ${escapeHTML(entry.label)} au livre de compte">Intégrer</button>` : '';
+        return `<div class="calendar-entry ${entry.type} ${entry.status}"><span>${entry.type === 'operation' ? '' : 'Échéance : '}${escapeHTML(entry.label)}</span><small>${formatCurrency(entry.amount)}</small>${integrate}</div>`;
+      }).join('');
       const more = dayEntries.length > 3 ? `<small>+ ${dayEntries.length - 3} autre(s)</small>` : '';
       const classes = [date.slice(0, 7) !== calendarCursor.slice(0, 7) ? 'muted' : '', date === todayISO() ? 'today' : ''].filter(Boolean).join(' ');
       return `<div class="calendar-day ${classes}"><span class="calendar-date">${Number(date.slice(-2))}</span><div class="calendar-entries">${visible}${more}</div></div>`;
@@ -3663,6 +3732,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         const current = parseISO(calendarCursor) ? calendarCursor : `${todayISO().slice(0, 7)}-01`;
         calendarCursor = addMonths(current, action === 'calendar-prev' ? -1 : 1);
         renderAccountView();
+      }
+      if (action === 'integrate-operation') {
+        const operation = state.operations.find(item => item.id === id);
+        if (!operation || !integrateOperation(state, id)) return;
+        activeAccountId = operation.fromAccountId || operation.toAccountId || activeAccountId;
+        activeAccountPanel = 'calendar';
+        refresh();
+        showSection('accounts');
       }
       if (action === 'new-operation-for-account') {
         const account = state.accounts.find(item => item.id === id);
