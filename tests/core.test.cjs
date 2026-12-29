@@ -303,6 +303,12 @@ test('la synthèse calcule les soldes prévisionnel et réel par catégorie', ()
   assert.equal(synthesis.realBalance, 830);
 });
 
+test('le camembert utilise le réel en rouge, les placements en jaune et la prévision en vert', () => {
+  const values = api.synthesisPieValues({ realBalance: -100, actualPlacements: 300, projectedBalance: 1000 });
+  assert.deepEqual(values.map(item => item.value), [100, 300, 1000]);
+  assert.deepEqual(values.map(item => item.color), ['#dc2626', '#eab308', '#16a34a']);
+});
+
 test('la synthèse compare les opérations programmées, réelles et exceptionnelles', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
