@@ -895,6 +895,8 @@ code {
       <p>Comptes, échéances, relevés et trésorerie — données stockées dans ce navigateur.</p>
     </div>
     <div class="header-actions">
+      <button type="button" id="undo-button" class="button secondary" data-action="undo" disabled>Annuler</button>
+      <button type="button" id="redo-button" class="button secondary" data-action="redo" disabled>Refaire</button>
       <button type="button" class="button secondary" data-action="export-json">Exporter JSON</button>
     </div>
   </header>
@@ -915,8 +917,8 @@ code {
             <p>Comparez le solde réel au solde prévisionnel sur la plage choisie.</p>
           </div>
           <form id="dashboard-range" class="inline-form">
-            <label>Du <input type="date" id="dashboard-start" required></label>
-            <label>Au <input type="date" id="dashboard-end" required></label>
+            <label>Du <input type="date" lang="fr" title="Format JJ/MM/AAAA" id="dashboard-start" required></label>
+            <label>Au <input type="date" lang="fr" title="Format JJ/MM/AAAA" id="dashboard-end" required></label>
             <button type="submit" class="button">Actualiser</button>
           </form>
         </div>
@@ -943,10 +945,10 @@ code {
           <label>Nom<input type="text" id="account-name" required placeholder="Compte courant"></label>
           <label>Type<select id="account-type"><option value="bank">Compte bancaire</option><option value="card">Carte bleue</option><option value="cash">Liquidités</option><option value="placement">Placement</option></select></label>
           <label>Solde initial (€)<input type="text" inputmode="decimal" id="account-initial-balance" value="0" required></label>
-          <label>Date du solde<input type="date" id="account-initial-date" required></label>
+          <label>Date du solde<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="account-initial-date" required></label>
           <div id="account-card-fields" class="form-grid full" hidden>
             <label>Compte bancaire lié<select id="account-linked-account"></select></label>
-            <label>Prochaine date de débit<input type="date" id="account-debit-date"></label>
+            <label>Prochaine date de débit<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="account-debit-date"></label>
           </div>
           <div class="form-actions"><button type="submit" class="button">Enregistrer le compte</button><button type="button" class="button secondary" data-action="reset-account-form">Effacer le formulaire</button></div>
         </form>
@@ -959,21 +961,22 @@ code {
       <section id="section-operations" class="page-section" hidden>
         <div class="section-heading"><div><h2>Saisie rapide d’une opération</h2><p>La validation vous ramènera dans les opérations du compte concerné.</p></div></div>
         <form id="operation-form" class="card form-grid">
-          <label>Date<div class="date-input-group"><button type="button" class="button small date-step" data-action="operation-date-minus" aria-label="Reculer d’un jour">−</button><input type="date" id="operation-date" required><button type="button" class="button small date-step" data-action="operation-date-plus" aria-label="Avancer d’un jour">+</button></div><small>Utilisez aussi + ou − au clavier.</small></label>
+          <input type="hidden" id="operation-id">
+          <label>Date<div class="date-input-group"><button type="button" class="button small date-step" data-action="operation-date-minus" aria-label="Reculer d’un jour">−</button><input type="date" lang="fr" title="Format JJ/MM/AAAA" id="operation-date" required><button type="button" class="button small date-step" data-action="operation-date-plus" aria-label="Avancer d’un jour">+</button></div><small>Utilisez aussi + ou − au clavier.</small></label>
           <label>Libellé<input type="text" id="operation-label" autocomplete="off" required placeholder="Saisissez une initiale pour voir vos libellés"><div id="operation-label-suggestions" class="label-suggestions" hidden></div></label>
           <label>Direction<select id="operation-direction"><option value="expense">Dépense</option><option value="income">Recette</option><option value="transfer">Virement entre comptes</option></select></label>
           <label>Montant (€)<input type="text" inputmode="decimal" id="operation-amount" required placeholder="0,00"></label>
           <label id="operation-from-group">Compte débité<select id="operation-from-account"></select></label>
           <label id="operation-to-group">Compte crédité<select id="operation-to-account"></select></label>
           <label>Catégorie<input type="text" id="operation-category" placeholder="Logement, alimentation…"></label>
-          <label class="checkbox full"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle (hors échéancier)</label>
+          <label class="checkbox full" id="operation-exceptional-label"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle</label><small class="full" id="operation-exceptional-help">Réservé aux placements d’un compte courant vers un compte de placement.</small>
           <div id="operation-professional-fields" class="full">
             <label class="checkbox"><input type="checkbox" id="operation-professional"> Opération professionnelle</label>
             <div id="reimbursement-fields" class="form-grid full" hidden>
               <label class="checkbox"><input type="checkbox" id="operation-reimbursed"> Remboursement reçu</label>
               <div id="reimbursement-details" class="form-grid full" hidden>
                 <label>Montant remboursé (€)<input type="text" inputmode="decimal" id="operation-reimbursement-amount"></label>
-                <label>Date du remboursement<input type="date" id="operation-reimbursement-date"></label>
+                <label>Date du remboursement<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="operation-reimbursement-date"></label>
               </div>
             </div>
           </div>
@@ -996,14 +999,14 @@ code {
           <label>Base<select id="recurrence-kind"><option value="prelevement">Prélèvement fixe</option><option value="revenu">Revenu prévu</option><option value="placement">Placement régulier</option><option value="virement">Virement périodique</option></select></label>
           <label>Montant (€)<input type="text" inputmode="decimal" id="recurrence-amount" required placeholder="0,00"></label>
           <label>Fréquence<select id="recurrence-frequency"><option value="hebdomadaire">Hebdomadaire</option><option value="mensuelle">Mensuelle</option><option value="annuelle">Annuelle</option></select></label>
-          <label>Prochaine échéance<input type="date" id="recurrence-next-date" required></label>
+          <label>Prochaine échéance<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="recurrence-next-date" required></label>
           <label hidden>Jours avant échéance<input type="number" min="0" max="365" id="recurrence-anticipation-days" value="3" required></label>
           <label id="recurrence-from-group"><span id="recurrence-from-label">Compte débité</span><select id="recurrence-from-account"></select></label>
           <label id="recurrence-to-group"><span id="recurrence-to-label">Compte destination</span><select id="recurrence-to-account"></select></label>
           <div class="form-actions full"><button type="submit" class="button">Enregistrer la base</button></div>
         </form>
         <div class="card inline-form horizon-form" hidden>
-          <label>Générer les prévisions jusqu’au <input type="date" id="horizon-date"></label>
+          <label>Générer les prévisions jusqu’au <input type="date" lang="fr" title="Format JJ/MM/AAAA" id="horizon-date"></label>
           <button type="button" class="button" data-action="generate-recurrences">Générer les échéances</button>
         </div>
         <div id="recurrences-container"></div>
@@ -1014,7 +1017,7 @@ code {
         <form id="card-form" class="card form-grid">
           <label>Compte carte<select id="card-account" required></select></label>
           <label>Compte bancaire débité<select id="card-bank-account" required></select></label>
-          <label>Prochaine date de débit<input type="date" id="card-debit-date" required></label>
+          <label>Prochaine date de débit<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="card-debit-date" required></label>
           <div class="form-actions"><button type="submit" class="button">Lier la carte</button></div>
         </form>
         <div class="card table-wrap"><table><thead><tr><th>Carte</th><th>Compte débité</th><th>Prochain débit</th><th>Dépenses à débiter</th><th>Actions</th></tr></thead><tbody id="cards-body"></tbody></table></div>
@@ -1025,7 +1028,7 @@ code {
         <form id="bank-reconciliation-form" class="card form-grid">
           <h3 class="full">Rapprochement bancaire automatique</h3>
           <label>Compte<select id="reconciliation-account" required></select></label>
-          <label>Date du rapprochement<input type="date" id="reconciliation-date" required></label>
+          <label>Date du rapprochement<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="reconciliation-date" required></label>
           <label>Solde initial (€)<input type="text" inputmode="decimal" id="reconciliation-initial" required></label>
           <label>Solde final (€)<input type="text" inputmode="decimal" id="reconciliation-final" required placeholder="Solde du relevé"></label>
           <div class="full reconciliation-summary"><span>Écart à justifier</span><strong id="reconciliation-difference">—</strong><small id="reconciliation-initial-note"></small></div>
@@ -1035,7 +1038,7 @@ code {
         <form id="statement-form" class="card form-grid">
           <label>Fichier de relevé QIF<input type="file" id="statement-file" accept=".qif,.xls,.xlsx,.csv" required></label>
           <label>Compte bancaire concerné<select id="statement-account" required></select></label>
-          <label>Format des dates QIF<select id="qif-date-order"><option value="auto">Automatique</option><option value="dmy">JJ/MM/AAAA</option><option value="mdy">MM/JJ/AAAA</option></select></label>
+          <label>Format des dates QIF<select id="qif-date-order"><option value="dmy" selected>JJ/MM/AAAA</option><option value="auto">Automatique</option><option value="mdy">MM/JJ/AAAA</option></select></label>
           <div class="form-actions"><button type="submit" class="button">Importer le relevé</button></div>
         </form>
         <div class="card">
@@ -1060,7 +1063,7 @@ code {
         <div class="card">
           <h3>Import depuis Money</h3>
           <p>Importez un fichier <strong>QIF Money</strong> avec ses blocs <code>!Account</code> et ses opérations, ou un JSON Money avec <code>comptes</code> ou <code>accounts</code>.</p>
-          <form id="import-money-form" class="inline-form"><label>Fichier Money QIF ou JSON<input type="file" id="money-file" accept=".qif,.json,application/json,text/plain" required></label><label>Dates QIF<select id="money-qif-date-order"><option value="auto">Automatique</option><option value="dmy">JJ/MM/AAAA</option><option value="mdy">MM/JJ/AAAA</option></select></label><button type="submit" class="button secondary">Importer les comptes Money</button></form>
+          <form id="import-money-form" class="inline-form"><label>Fichier Money QIF ou JSON<input type="file" id="money-file" accept=".qif,.json,application/json,text/plain" required></label><label>Dates QIF<select id="money-qif-date-order"><option value="dmy" selected>JJ/MM/AAAA</option><option value="auto">Automatique</option><option value="mdy">MM/JJ/AAAA</option></select></label><button type="submit" class="button secondary">Importer les comptes Money</button></form>
         </div>
         <form id="settings-form" class="card form-grid">
           <h3 class="full">Paramètres par défaut</h3>
@@ -1165,6 +1168,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
     date.setUTCDate(Math.min(day, lastDay));
     return toISO(date);
+  }
+
+  function formatDate(value) {
+    const date = parseISO(value);
+    if (!date) return String(value ?? '');
+    return `${String(date.getUTCDate()).padStart(2, '0')}/${String(date.getUTCMonth() + 1).padStart(2, '0')}/${date.getUTCFullYear()}`;
   }
 
   function diffDays(from, to) {
@@ -1597,7 +1606,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return operations;
   }
 
-  function parseQIFDate(value, order = 'auto') {
+  function parseQIFDate(value, order = 'dmy') {
     const text = String(value ?? '').trim();
     const iso = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
     if (iso) return parseDateValue(`${iso[1]}-${iso[2]}-${iso[3]}`);
@@ -1631,7 +1640,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return toISO(date);
   }
 
-  function qifToOperations(text, accountId, batchId = uid(), dateOrder = 'auto') {
+  function qifToOperations(text, accountId, batchId = uid(), dateOrder = 'dmy') {
     const operations = [];
     let current = null;
     let qifType = 'Bank';
@@ -1719,7 +1728,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return added;
   }
 
-  function moneyQIFToState(text, dateOrder = 'auto') {
+  function moneyQIFToState(text, dateOrder = 'dmy') {
     const state = createEmptyState();
     const normalized = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     const hasAccountHeaders = /(^|\n)!Account\s*($|\n)/.test(normalized);
@@ -1992,6 +2001,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     ];
   }
 
+  function isExceptionalPlacement(state, operation) {
+    if (!operation.exceptional || !operation.fromAccountId || !operation.toAccountId) return false;
+    const from = state.accounts.find(account => account.id === operation.fromAccountId);
+    const to = state.accounts.find(account => account.id === operation.toAccountId);
+    return from?.type === 'bank' && to?.type === 'placement';
+  }
+
   function treasurySynthesis(state, start, end) {
     const inRange = date => date && (!start || date >= start) && (!end || date <= end);
     const result = {
@@ -2016,13 +2032,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     state.operations.filter(operation => operation.status === 'reelle').forEach(operation => {
       if (!inRange(operation.date)) return;
       const amount = Math.abs(roundMoney(operation.amount));
-      if (operation.exceptional) {
+      const from = state.accounts.find(account => account.id === operation.fromAccountId);
+      const to = state.accounts.find(account => account.id === operation.toAccountId);
+      if (isExceptionalPlacement(state, operation)) {
         result.exceptional += amount;
         return;
       }
+      if (operation.exceptional) return;
       const kind = operation.recurrenceId ? recurrenceKind(operation.recurrenceId) : null;
-      const from = state.accounts.find(account => account.id === operation.fromAccountId);
-      const to = state.accounts.find(account => account.id === operation.toAccountId);
       if (kind === 'revenu' || (!kind && operation.toAccountId && !operation.fromAccountId)) result.actualIncome += amount;
       else if (kind === 'prelevement' || (!kind && operation.fromAccountId && !operation.toAccountId)) result.actualDebits += amount;
       else if (kind === 'placement' || (!kind && operation.fromAccountId && operation.toAccountId && (from?.type === 'placement' || to?.type === 'placement'))) result.actualPlacements += amount;
@@ -2062,7 +2079,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!inRange(operation.date)) return;
       rows.push({
         id: operation.id,
-        kind: operation.exceptional ? 'exceptionnelle' : 'reelle',
+        kind: isExceptionalPlacement(state, operation) ? 'exceptionnelle' : 'reelle',
         label: operation.label,
         accountId: operation.fromAccountId || operation.toAccountId,
         programmedDate: null,
@@ -2071,7 +2088,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         actualAmount: operation.amount,
         amountDifference: null,
         dateChanged: false,
-        exceptional: Boolean(operation.exceptional)
+        exceptional: isExceptionalPlacement(state, operation)
       });
     });
     return rows.sort((first, second) => String(first.actualDate || first.programmedDate).localeCompare(String(second.actualDate || second.programmedDate)));
@@ -2118,6 +2135,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     FREQUENCY_LABELS,
     uid,
     todayISO,
+    formatDate,
     addDays,
     addMonths,
     diffDays,
@@ -2147,6 +2165,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     calculateReconciliationDifference,
     reconciliationEffect,
     reconciliationOperations,
+    isExceptionalPlacement,
     synthesisPieValues,
     treasurySynthesis,
     treasuryComparison,
@@ -2165,6 +2184,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   let activeAccountPanel = 'operations';
   let calendarCursor = null;
   let reconciliationContext = { accountId: null, date: null, loadedInitial: 0, initialConfirmed: false, lastDate: null, checked: new Set() };
+  let undoStack = [];
+  let redoStack = [];
+  let lastPersistedState = null;
   const byId = id => document.getElementById(id);
   const escapeHTML = value => String(value ?? '').replace(/[&<>'"]/g, character => ({
     '&': '&amp;',
@@ -2177,6 +2199,56 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   const formatCurrency = value => currency.format(Number(value) || 0);
   const accountName = id => state.accounts.find(account => account.id === id)?.name || 'Compte supprimé';
 
+  function snapshotState(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function updateHistoryButtons() {
+    const undoButton = byId('undo-button');
+    const redoButton = byId('redo-button');
+    if (undoButton) undoButton.disabled = undoStack.length === 0;
+    if (redoButton) redoButton.disabled = redoStack.length === 0;
+  }
+
+  function recordHistory() {
+    if (!lastPersistedState) {
+      updateHistoryButtons();
+      return;
+    }
+    const current = snapshotState(state);
+    if (JSON.stringify(current) === JSON.stringify(lastPersistedState)) {
+      updateHistoryButtons();
+      return;
+    }
+    undoStack.push(lastPersistedState);
+    if (undoStack.length > 50) undoStack.shift();
+    redoStack = [];
+    lastPersistedState = current;
+    updateHistoryButtons();
+  }
+
+  function undoAction() {
+    if (!undoStack.length) return;
+    redoStack.push(snapshotState(state));
+    state = undoStack.pop();
+    lastPersistedState = snapshotState(state);
+    saveState();
+    resetOperationForm();
+    renderAll();
+    updateHistoryButtons();
+  }
+
+  function redoAction() {
+    if (!redoStack.length) return;
+    undoStack.push(snapshotState(state));
+    state = redoStack.pop();
+    lastPersistedState = snapshotState(state);
+    saveState();
+    resetOperationForm();
+    renderAll();
+    updateHistoryButtons();
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -2187,6 +2259,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function saveState() {
+    recordHistory();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
@@ -2284,7 +2357,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const operationRows = operations.length ? operations.map(operation => {
       const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId === account.id ? '−' : '+';
       const counterpart = operation.fromAccountId === account.id ? (operation.toAccountId ? accountName(operation.toAccountId) : 'Extérieur') : (operation.fromAccountId ? accountName(operation.fromAccountId) : 'Extérieur');
-      return `<tr><td>${escapeHTML(operation.date)}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
+      return `<tr><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Aucune opération pour ce compte.</td></tr>';
     const subtab = (id, label) => `<button type="button" role="tab" aria-selected="${activeAccountPanel === id}" class="account-subtab ${activeAccountPanel === id ? 'active' : ''}" data-action="account-panel" data-panel="${id}">${label}</button>`;
     const operationForm = byId('operation-form');
@@ -2299,14 +2372,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const today = todayISO();
     const accounts = chronologicalAccounts();
     byId('accounts-body').innerHTML = accounts.length ? accounts.map(account => {
-      const linked = `${relationshipLinks(account)}${account.type === 'card' ? `<br><small>Débit ${escapeHTML(account.debitDate || 'non défini')}</small>` : ''}`;
-      return `<tr><td><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></td><td>${linked}</td><td>${formatCurrency(account.initialBalance)}<br><small>${escapeHTML(account.initialDate)}</small></td><td>${formatCurrency(balanceAt(state, account.id, today, 'reelle'))}</td><td>${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</td><td><button type="button" class="button small" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button> <button type="button" class="button small danger" data-action="delete-account" data-id="${escapeHTML(account.id)}">Supprimer</button></td></tr>`;
+      const linked = `${relationshipLinks(account)}${account.type === 'card' ? `<br><small>Débit ${escapeHTML(formatDate(account.debitDate || 'non défini'))}</small>` : ''}`;
+      return `<tr><td><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></td><td>${linked}</td><td>${formatCurrency(account.initialBalance)}<br><small>${escapeHTML(formatDate(account.initialDate))}</small></td><td>${formatCurrency(balanceAt(state, account.id, today, 'reelle'))}</td><td>${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</td><td><button type="button" class="button small" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button> <button type="button" class="button small danger" data-action="delete-account" data-id="${escapeHTML(account.id)}">Supprimer</button></td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Ajoutez votre premier compte.</td></tr>';
   }
 
   function operationRowActions(operation) {
+    const canEdit = operation.status === 'reelle' && !operation.recurrenceId;
     const canConvert = !operation.recurrenceId && operation.source !== 'echeancier' && operation.source !== 'carte';
-    return `${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
+    return `${canEdit ? `<button type="button" class="button small secondary" data-action="edit-operation" data-id="${escapeHTML(operation.id)}">Modifier</button> ` : ''}${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
   }
 
   function operationBadges(operation) {
@@ -2333,8 +2407,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('operations-body').innerHTML = operations.length ? operations.map(operation => {
       const accounts = operation.fromAccountId && operation.toAccountId ? `${escapeHTML(accountName(operation.fromAccountId))} → ${escapeHTML(accountName(operation.toAccountId))}` : escapeHTML(accountName(operation.fromAccountId || operation.toAccountId));
       const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId ? '−' : '+';
-      const reimbursement = operation.reimbursement ? `<br><small>Remboursement : ${formatCurrency(operation.reimbursement.amount)} le ${escapeHTML(operation.reimbursement.date)}</small>` : '';
-      return `<tr><td>${escapeHTML(operation.date)}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(operation.dueDate)}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
+      const reimbursement = operation.reimbursement ? `<br><small>Remboursement : ${formatCurrency(operation.reimbursement.amount)} le ${escapeHTML(formatDate(operation.reimbursement.date))}</small>` : '';
+      return `<tr><td>${escapeHTML(formatDate(operation.date))}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(formatDate(operation.dueDate))}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Aucune opération.</td></tr>';
   }
 
@@ -2346,7 +2420,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function renderRecurrences() {
     byId('recurrences-container').innerHTML = Object.entries(KIND_LABELS).map(([kind, label]) => {
       const recurrences = state.recurrences.filter(recurrence => recurrence.kind === kind).sort((first, second) => first.nextDate.localeCompare(second.nextDate));
-      return `<section class="subcard"><h3>${escapeHTML(label)}</h3>${recurrences.length ? `<div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Comptes</th><th>Montant</th><th>Récurrence</th><th>Prochaine échéance</th><th>Actions</th></tr></thead><tbody>${recurrences.map(recurrence => `<tr><td><strong>${escapeHTML(recurrence.label)}</strong><br>${recurrence.active ? '<span class="badge reconciled">Active</span>' : '<span class="badge">Inactive</span>'}</td><td>${recurrenceAccounts(recurrence)}</td><td>${formatCurrency(recurrence.amount)}</td><td>${escapeHTML(FREQUENCY_LABELS[recurrence.frequency])}</td><td>${escapeHTML(recurrence.nextDate)}</td><td><button type="button" class="button small" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">Modifier</button> <button type="button" class="button small" data-action="toggle-recurrence" data-id="${escapeHTML(recurrence.id)}">${recurrence.active ? 'Désactiver' : 'Activer'}</button> <button type="button" class="button small danger" data-action="delete-recurrence" data-id="${escapeHTML(recurrence.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucun élément.</p>'}</section>`;
+      return `<section class="subcard"><h3>${escapeHTML(label)}</h3>${recurrences.length ? `<div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Comptes</th><th>Montant</th><th>Récurrence</th><th>Prochaine échéance</th><th>Actions</th></tr></thead><tbody>${recurrences.map(recurrence => `<tr><td><strong>${escapeHTML(recurrence.label)}</strong><br>${recurrence.active ? '<span class="badge reconciled">Active</span>' : '<span class="badge">Inactive</span>'}</td><td>${recurrenceAccounts(recurrence)}</td><td>${formatCurrency(recurrence.amount)}</td><td>${escapeHTML(FREQUENCY_LABELS[recurrence.frequency])}</td><td>${escapeHTML(formatDate(recurrence.nextDate))}</td><td><button type="button" class="button small" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">Modifier</button> <button type="button" class="button small" data-action="toggle-recurrence" data-id="${escapeHTML(recurrence.id)}">${recurrence.active ? 'Désactiver' : 'Activer'}</button> <button type="button" class="button small danger" data-action="delete-recurrence" data-id="${escapeHTML(recurrence.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucun élément.</p>'}</section>`;
     }).join('');
   }
 
@@ -2354,7 +2428,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const cards = state.accounts.filter(account => account.type === 'card').sort((first, second) => String(first.debitDate || '9999-12-31').localeCompare(String(second.debitDate || '9999-12-31')));
     byId('cards-body').innerHTML = cards.length ? cards.map(card => {
       const outstanding = Math.max(0, -balanceAt(state, card.id, todayISO(), 'reelle'));
-      return `<tr><td><strong>${escapeHTML(card.name)}</strong></td><td>${escapeHTML(accountName(card.linkedAccountId))}</td><td>${escapeHTML(card.debitDate || 'Non définie')}</td><td>${formatCurrency(outstanding)}</td><td><button type="button" class="button small" data-action="generate-card-debit" data-id="${escapeHTML(card.id)}">Générer le débit</button></td></tr>`;
+      return `<tr><td><strong>${escapeHTML(card.name)}</strong></td><td>${escapeHTML(accountName(card.linkedAccountId))}</td><td>${escapeHTML(formatDate(card.debitDate || 'Non définie'))}</td><td>${formatCurrency(outstanding)}</td><td><button type="button" class="button small" data-action="generate-card-debit" data-id="${escapeHTML(card.id)}">Générer le débit</button></td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Ajoutez un compte de type Carte bleue.</td></tr>';
   }
 
@@ -2392,7 +2466,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const position = y(value);
       return `<line x1="${margin.left}" y1="${position}" x2="${width - margin.right}" y2="${position}" stroke="#e2e8f0"/><text x="${margin.left - 8}" y="${position + 4}" text-anchor="end" font-size="11">${escapeHTML(formatCurrency(value))}</text>`;
     }).join('');
-    const labels = [0, Math.floor((days.length - 1) / 2), days.length - 1].filter((value, index, array) => array.indexOf(value) === index).map(index => `<text x="${x(index)}" y="${height - 15}" text-anchor="middle" font-size="12">${escapeHTML(days[index])}</text>`).join('');
+    const labels = [0, Math.floor((days.length - 1) / 2), days.length - 1].filter((value, index, array) => array.indexOf(value) === index).map(index => `<text x="${x(index)}" y="${height - 15}" text-anchor="middle" font-size="12">${escapeHTML(formatDate(days[index]))}</text>`).join('');
     byId('treasury-chart').innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Comparaison de la trésorerie réelle et prévisionnelle">${grid}<line x1="${margin.left}" y1="${y(0)}" x2="${width - margin.right}" y2="${y(0)}" stroke="#94a3b8" stroke-dasharray="4 4"/><path d="${chartPath(projected, x, y)}" fill="none" stroke="#0f766e" stroke-width="3"/><path d="${chartPath(real, x, y)}" fill="none" stroke="#16a34a" stroke-width="3"/>${labels}</svg>`;
   }
 
@@ -2420,14 +2494,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const end = byId('dashboard-end').value;
     renderChart(start, end);
     const synthesis = treasurySynthesis(state, start, end);
-    byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${start} au ${end}` : 'Synthèse de trésorerie';
+    byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
     byId('dashboard-summary').innerHTML = `
       <div class="synthesis-line"><span>Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong></span><span>−</span><span>Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong></span><span>−</span><span>Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong></span><span>=</span><strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></div>
       <div class="synthesis-line"><span>Revenus réels <strong>${formatCurrency(synthesis.actualIncome)}</strong></span><span>−</span><span>Prélèvements réels <strong>${formatCurrency(synthesis.actualDebits)}</strong></span><span>−</span><span>Placements réels <strong>${formatCurrency(synthesis.actualPlacements)}</strong></span><span>−</span><span>Opérations exceptionnelles <strong>${formatCurrency(synthesis.exceptional)}</strong></span><span>=</span><strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong></div>`;
     renderSynthesisPie(synthesis);
     const comparison = treasuryComparison(state, start, end);
     const typeLabels = { programmee: 'Programmée', rapprochee: 'Réelle rapprochée', exceptionnelle: 'Exceptionnelle', reelle: 'Réelle' };
-    byId('comparison-body').innerHTML = comparison.length ? comparison.map(row => `<tr><td><span class="badge ${row.kind === 'programmee' ? 'preview' : row.kind === 'exceptionnelle' ? 'professional' : 'reconciled'}">${escapeHTML(typeLabels[row.kind] || row.kind)}</span></td><td><strong>${escapeHTML(row.label)}</strong><br><small>${escapeHTML(accountName(row.accountId))}</small></td><td>${row.programmedDate ? `${escapeHTML(row.programmedDate)}<br>${formatCurrency(row.programmedAmount)}` : '—'}</td><td>${row.actualDate ? `${escapeHTML(row.actualDate)}<br>${formatCurrency(row.actualAmount)}${row.dateChanged ? '<br><small>Date modifiée</small>' : ''}` : '—'}</td><td>${row.amountDifference === null ? '—' : formatCurrency(row.amountDifference)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Aucune opération sur cette plage.</td></tr>';
+    byId('comparison-body').innerHTML = comparison.length ? comparison.map(row => `<tr><td><span class="badge ${row.kind === 'programmee' ? 'preview' : row.kind === 'exceptionnelle' ? 'professional' : 'reconciled'}">${escapeHTML(typeLabels[row.kind] || row.kind)}</span></td><td><strong>${escapeHTML(row.label)}</strong><br><small>${escapeHTML(accountName(row.accountId))}</small></td><td>${row.programmedDate ? `${escapeHTML(formatDate(row.programmedDate))}<br>${formatCurrency(row.programmedAmount)}` : '—'}</td><td>${row.actualDate ? `${escapeHTML(formatDate(row.actualDate))}<br>${formatCurrency(row.actualAmount)}${row.dateChanged ? '<br><small>Date modifiée</small>' : ''}` : '—'}</td><td>${row.amountDifference === null ? '—' : formatCurrency(row.amountDifference)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Aucune opération sur cette plage.</td></tr>';
   }
 
   function currentReconciliationEffects() {
@@ -2457,7 +2531,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return;
     }
     const operations = reconciliationOperations(state, reconciliationContext.accountId, reconciliationContext.date, reconciliationContext.lastDate);
-    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th></tr></thead><tbody>${operations.map(operation => `<tr><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(operation.date)}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td>${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
+    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th></tr></thead><tbody>${operations.map(operation => `<tr><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td>${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
   }
 
   function loadReconciliationContext() {
@@ -2486,7 +2560,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     };
     byId('reconciliation-initial').value = initial;
     byId('reconciliation-final').value = sameDate ? sameDate.finalBalance : '';
-    byId('reconciliation-initial-note').textContent = previous || sameDate ? `Dernier relevé enregistré le ${lastDate} · solde ${formatCurrency(initial)}` : `Solde initial du compte · ${account.initialDate}`;
+    byId('reconciliation-initial-note').textContent = previous || sameDate ? `Dernier relevé enregistré le ${formatDate(lastDate)} · solde ${formatCurrency(initial)}` : `Solde initial du compte · ${formatDate(account.initialDate)}`;
     renderReconciliationOperations();
     updateReconciliationDifference();
   }
@@ -2529,12 +2603,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       updateReconciliationDifference();
     }
     const imported = state.operations.filter(operation => operation.source === 'import' && !operation.reconciled).sort((first, second) => first.date.localeCompare(second.date));
-    byId('imported-body').innerHTML = imported.length ? imported.map(operation => `<tr><td>${escapeHTML(operation.date)}</td><td>${escapeHTML(operation.label)}</td><td>${escapeHTML(accountName(operation.fromAccountId || operation.toAccountId))}</td><td>${formatCurrency(operation.amount)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Aucune opération importée en attente.</td></tr>';
+    byId('imported-body').innerHTML = imported.length ? imported.map(operation => `<tr><td>${escapeHTML(formatDate(operation.date))}</td><td>${escapeHTML(operation.label)}</td><td>${escapeHTML(accountName(operation.fromAccountId || operation.toAccountId))}</td><td>${formatCurrency(operation.amount)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Aucune opération importée en attente.</td></tr>';
     byId('matches-body').innerHTML = currentMatches.length ? currentMatches.map((match, index) => {
       const importedOperation = state.operations.find(operation => operation.id === match.importedId);
       const forecast = state.operations.find(operation => operation.id === match.forecastId);
       if (!importedOperation || !forecast) return '';
-      return `<tr><td><input type="checkbox" class="match-checkbox" data-index="${index}" checked aria-label="Confirmer le rapprochement"></td><td>${escapeHTML(importedOperation.label)}<br><small>${escapeHTML(importedOperation.date)} · ${formatCurrency(importedOperation.amount)}</small></td><td>${escapeHTML(forecast.label)}<br><small>Échéance ${escapeHTML(forecast.dueDate || forecast.date)} · ${formatCurrency(forecast.amount)}</small></td><td>${match.dateDelta} j · similarité ${match.labelScore}</td></tr>`;
+      return `<tr><td><input type="checkbox" class="match-checkbox" data-index="${index}" checked aria-label="Confirmer le rapprochement"></td><td>${escapeHTML(importedOperation.label)}<br><small>${escapeHTML(formatDate(importedOperation.date))} · ${formatCurrency(importedOperation.amount)}</small></td><td>${escapeHTML(forecast.label)}<br><small>Échéance ${escapeHTML(formatDate(forecast.dueDate || forecast.date))} · ${formatCurrency(forecast.amount)}</small></td><td>${match.dateDelta} j · similarité ${match.labelScore}</td></tr>`;
     }).join('') : '<tr><td colspan="4" class="empty">Cliquez sur « Détecter les rapprochements ».</td></tr>';
     byId('confirm-matches').disabled = currentMatches.length === 0;
   }
@@ -2588,6 +2662,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     updateLabelSuggestions(byId('operation-label'));
   }
 
+  function updateExceptionalAvailability() {
+    const direction = byId('operation-direction').value;
+    const from = state.accounts.find(account => account.id === byId('operation-from-account').value);
+    const to = state.accounts.find(account => account.id === byId('operation-to-account').value);
+    const allowed = direction === 'transfer' && from?.type === 'bank' && to?.type === 'placement';
+    const checkbox = byId('operation-exceptional');
+    checkbox.disabled = !allowed;
+    if (!allowed) checkbox.checked = false;
+    byId('operation-exceptional-help').textContent = allowed ? 'Placement exceptionnel autorisé pour ce virement.' : 'Réservé aux placements d’un compte courant vers un compte de placement.';
+  }
+
   function updateOperationDirectionFields() {
     const direction = byId('operation-direction').value;
     const fromGroup = byId('operation-from-group');
@@ -2607,6 +2692,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('reimbursement-details').hidden = !reimbursed;
     byId('operation-reimbursement-amount').required = reimbursed;
     byId('operation-reimbursement-date').required = reimbursed;
+    updateExceptionalAvailability();
   }
 
   function updateRecurrenceKindFields() {
@@ -2650,6 +2736,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function resetOperationForm() {
     byId('operation-form').reset();
+    byId('operation-id').value = '';
     byId('operation-label-suggestions').innerHTML = '';
     byId('operation-label-suggestions').hidden = true;
     byId('operation-date').value = todayISO();
@@ -2711,6 +2798,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         stepOperationDate(event.key === '-' || event.code === 'NumpadSubtract' ? -1 : 1);
       }
     });
+    document.addEventListener('keydown', event => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redoAction();
+        else undoAction();
+      }
+      if (key === 'y') {
+        event.preventDefault();
+        redoAction();
+      }
+    });
     ['operation-label', 'recurrence-label'].forEach(id => {
       const input = byId(id);
       input.addEventListener('input', handleLabelInput);
@@ -2723,8 +2823,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       updateOperationDirectionFields();
       updateTransferLabel();
     });
-    byId('operation-from-account').addEventListener('change', updateTransferLabel);
-    byId('operation-to-account').addEventListener('change', updateTransferLabel);
+    byId('operation-from-account').addEventListener('change', () => {
+      updateTransferLabel();
+      updateExceptionalAvailability();
+    });
+    byId('operation-to-account').addEventListener('change', () => {
+      updateTransferLabel();
+      updateExceptionalAvailability();
+    });
     byId('operation-professional').addEventListener('change', updateReimbursementFields);
     byId('operation-reimbursed').addEventListener('change', updateReimbursementFields);
     byId('recurrence-kind').addEventListener('change', updateRecurrenceKindFields);
@@ -2768,8 +2874,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         alert('Saisissez un montant supérieur à zéro.');
         return;
       }
+      const operationId = byId('operation-id').value;
       const operation = {
-        id: uid(),
+        id: operationId || uid(),
         date: byId('operation-date').value || todayISO(),
         dueDate: null,
         label: byId('operation-label').value.trim() || 'Opération manuelle',
@@ -2789,6 +2896,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         importBatchId: null,
         reconciled: true
       };
+      const exceptionalRequested = byId('operation-exceptional').checked;
+      const fromAccount = state.accounts.find(account => account.id === operation.fromAccountId);
+      const toAccount = state.accounts.find(account => account.id === operation.toAccountId);
+      const exceptionalAllowed = direction === 'transfer' && fromAccount?.type === 'bank' && toAccount?.type === 'placement';
+      if (exceptionalRequested && !exceptionalAllowed) {
+        alert('Seuls les placements d’un compte courant vers un compte de placement peuvent être exceptionnels.');
+        return;
+      }
+      operation.exceptional = exceptionalAllowed && exceptionalRequested;
       if (direction === 'transfer') operation.label = automaticTransferLabel(state, operation.fromAccountId, operation.toAccountId);
       if (!operation.fromAccountId && !operation.toAccountId) {
         alert('Choisissez au moins un compte.');
@@ -2804,7 +2920,22 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           date: byId('operation-reimbursement-date').value || operation.date
         };
       }
-      state.operations.push(operation);
+      const existingIndex = operationId ? state.operations.findIndex(item => item.id === operationId) : -1;
+      if (existingIndex >= 0) {
+        const existing = state.operations[existingIndex];
+        state.operations[existingIndex] = {
+          ...existing,
+          ...operation,
+          source: existing.source,
+          externalId: existing.externalId,
+          importBatchId: existing.importBatchId,
+          reconciled: existing.reconciled,
+          recurrenceId: existing.recurrenceId,
+          programmedAmount: existing.programmedAmount,
+          programmedDate: existing.programmedDate,
+          programmedDueDate: existing.programmedDueDate
+        };
+      } else state.operations.push(operation);
       const enteredDate = operation.date;
       resetOperationForm();
       byId('operation-date').value = enteredDate;
@@ -2985,6 +3116,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!button) return;
       const id = button.dataset.id;
       const action = button.dataset.action;
+      if (action === 'undo') undoAction();
+      if (action === 'redo') redoAction();
       if (action === 'select-label-suggestion') {
         const input = byId(button.dataset.target);
         input.value = button.dataset.value;
@@ -3043,6 +3176,31 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           byId('reconciliation-initial-note').textContent = 'Solde initial confirmé.';
           updateReconciliationDifference();
         }
+      }
+      if (action === 'edit-operation') {
+        const operation = state.operations.find(item => item.id === id);
+        if (!operation || operation.recurrenceId || operation.status !== 'reelle') return;
+        resetOperationForm();
+        byId('operation-id').value = operation.id;
+        byId('operation-date').value = operation.date;
+        byId('operation-label').value = operation.label;
+        byId('operation-direction').value = operation.fromAccountId && operation.toAccountId ? 'transfer' : operation.fromAccountId ? 'expense' : 'income';
+        byId('operation-amount').value = operation.amount;
+        byId('operation-from-account').value = operation.fromAccountId || '';
+        byId('operation-to-account').value = operation.toAccountId || '';
+        byId('operation-category').value = operation.category || '';
+        byId('operation-professional').checked = operation.professional;
+        byId('operation-reimbursed').checked = Boolean(operation.reimbursement);
+        byId('operation-reimbursement-amount').value = operation.reimbursement?.amount || '';
+        byId('operation-reimbursement-date').value = operation.reimbursement?.date || operation.date;
+        byId('operation-exceptional').checked = operation.exceptional;
+        updateOperationDirectionFields();
+        updateTransferLabel();
+        activeAccountId = operation.fromAccountId || operation.toAccountId;
+        activeAccountPanel = 'operations';
+        showSection('accounts');
+        renderAccountTabs();
+        scrollToElement(byId('operation-form'));
       }
       if (action === 'operation-to-recurrence') {
         const recurrence = convertOperationToRecurrence(state, id);
@@ -3173,6 +3331,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     updateRecurrenceKindFields();
     refresh(true);
     showSection('dashboard');
+    lastPersistedState = snapshotState(state);
+    undoStack = [];
+    redoStack = [];
+    updateHistoryButtons();
   }
 
   document.addEventListener('DOMContentLoaded', initialize);

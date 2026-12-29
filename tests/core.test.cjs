@@ -65,6 +65,8 @@ test('les calculs de dates gèrent les fins de mois et les années bissextiles',
   assert.equal(api.addMonths('2024-01-31', 1), '2024-02-29');
   assert.equal(api.addMonths('2025-06-10', 1), '2025-07-10');
   assert.equal(api.diffDays('2025-06-07', '2025-06-10'), 3);
+  assert.equal(api.formatDate('2025-06-05'), '05/06/2025');
+  assert.equal(api.parseQIFDate('05/06/2025'), '2025-06-05');
 });
 
 test('les suggestions de libellés sont en majuscules et filtrées par initiale', () => {
@@ -303,7 +305,7 @@ test('la synthèse calcule les soldes prévisionnel et réel par catégorie', ()
     makeOperation({ id: 'a-income', date: '2025-06-30', amount: 1900, toAccountId: 'bank', source: 'reconciliee', recurrenceId: 'income', programmedAmount: 2000, programmedDueDate: '2025-06-30' }),
     makeOperation({ id: 'a-debit', date: '2025-06-12', amount: 720, fromAccountId: 'bank', source: 'reconciliee', recurrenceId: 'debit', programmedAmount: 700, programmedDueDate: '2025-06-10' }),
     makeOperation({ id: 'a-placement', date: '2025-06-15', amount: 300, fromAccountId: 'bank', toAccountId: 'placement', source: 'reconciliee', recurrenceId: 'placement', programmedAmount: 300, programmedDueDate: '2025-06-15' }),
-    makeOperation({ id: 'exception', date: '2025-06-23', amount: 50, fromAccountId: 'bank', exceptional: true })
+    makeOperation({ id: 'exception', date: '2025-06-23', amount: 50, fromAccountId: 'bank', toAccountId: 'placement', exceptional: true })
   );
   const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
   assert.equal(synthesis.predictedIncome, 2000);
@@ -326,6 +328,7 @@ test('le camembert utilise le réel en rouge, les placements en jaune et la pré
 test('la synthèse compare les opérations programmées, réelles et exceptionnelles', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
+  state.accounts.push(makeAccount('placement', 'placement', 0));
   state.operations.push(makeOperation({
     id: 'reconciled',
     date: '2025-06-12',
@@ -339,12 +342,25 @@ test('la synthèse compare les opérations programmées, réelles et exceptionne
     programmedDate: '2025-06-07',
     programmedDueDate: '2025-06-10'
   }));
-  state.operations.push(makeOperation({ id: 'exception', date: '2025-06-15', label: 'Réparation', amount: 50, fromAccountId: 'bank', exceptional: true }));
+  state.operations.push(makeOperation({ id: 'exception', date: '2025-06-15', label: 'Réparation', amount: 50, fromAccountId: 'bank', toAccountId: 'placement', exceptional: true }));
   const rows = api.treasuryComparison(state, '2025-06-01', '2025-06-30');
   assert.equal(rows.length, 2);
   assert.equal(rows[0].amountDifference, 20);
   assert.equal(rows[0].dateChanged, true);
   assert.equal(rows[1].kind, 'exceptionnelle');
+});
+
+test('seuls les placements d’un compte courant vers un placement peuvent être exceptionnels', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push(makeAccount('placement', 'placement', 0));
+  state.accounts.push(makeAccount('other-bank'));
+  const eligible = makeOperation({ fromAccountId: 'bank', toAccountId: 'placement', exceptional: true });
+  assert.equal(api.isExceptionalPlacement(state, eligible), true);
+  assert.equal(api.isExceptionalPlacement(state, makeOperation({ fromAccountId: 'bank', toAccountId: 'other-bank', exceptional: true })), false);
+  assert.equal(api.isExceptionalPlacement(state, makeOperation({ fromAccountId: 'bank', exceptional: true })), false);
+  state.operations.push(makeOperation({ id: 'invalid-exception', date: '2025-06-15', amount: 25, fromAccountId: 'bank', toAccountId: 'other-bank', exceptional: true }));
+  assert.equal(api.treasurySynthesis(state, '2025-06-01', '2025-06-30').exceptional, 0);
 });
 
 test('l’import QIF lit les transactions, les catégories et les formats de dates', () => {
