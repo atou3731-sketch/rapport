@@ -685,15 +685,15 @@ function renderTabs() {
       <span class="text-sm">🏠</span> Vue globale
     </button>`;
 
-  // Un onglet par compte principal (non-CB)
-  const primaryAccounts = state.accounts.filter(a => a.type !== 'card');
-  primaryAccounts.forEach(acc => {
+  // Un onglet par compte (y compris les cartes CB)
+  state.accounts.forEach(acc => {
     const isActive = activeTab === acc.id;
+    const isCard = acc.type === 'card';
     tabsHtml += `
       <button onclick="switchTab('${acc.id}')"
         class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${isActive ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
-        <span class="w-2 h-2 rounded-full shrink-0" style="background:${acc.color || '#0f172a'}"></span>
-        ${escapeHtml(acc.name)}
+        <span class="w-2 h-2 rounded-full shrink-0" style="background:${acc.color || (isCard ? '#e11d48' : '#0f172a')}"></span>
+        ${isCard ? '💳 ' : ''}${escapeHtml(acc.name)}
       </button>`;
   });
 
@@ -844,37 +844,36 @@ function renderAccountView(tabId) {
 
   const accColor = selectedAcc ? selectedAcc.color : '#0f172a';
   const accName = isAll ? 'Vue globale' : selectedAcc.name;
+  const accType = selectedAcc ? (selectedAcc.type === 'card' ? 'Carte CB' : selectedAcc.type === 'savings' ? 'Épargne' : 'Courant') : '';
 
   let html = `
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-      <!-- En-tête du compte -->
-      <div class="xl:col-span-12 bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex items-center justify-between" style="border-left: 4px solid ${accColor}">
-        <div class="flex items-center gap-3">
-          <span class="w-3 h-3 rounded-full" style="background:${accColor}"></span>
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">${escapeHtml(accName)}</h2>
-            <p class="text-[11px] text-slate-500">${isAll ? 'Tous les comptes consolidés' : 'Solde actuel'}</p>
-          </div>
+      <!-- En-tête compact -->
+      <div class="xl:col-span-12 bg-white rounded-xl border border-slate-200 px-3 py-2 shadow-sm flex items-center justify-between" style="border-left: 4px solid ${accColor}">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${accColor}"></span>
+          <span class="text-sm font-bold text-slate-900">${escapeHtml(accName)}</span>
+          ${accType ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${accType}</span>` : ''}
         </div>
-        <div class="text-right">
-          <div class="text-lg font-bold ${currentBalance >= 0 ? 'text-slate-900' : 'text-rose-600'}">${formatEuro(currentBalance)}</div>
-          ${!isAll ? `<button onclick="openAccountModal('${selectedAcc.id}')" class="text-[11px] text-indigo-600 hover:underline">Modifier le compte</button>` : ''}
+        <div class="flex items-center gap-3">
+          <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900' : 'text-rose-600'}">${formatEuro(currentBalance)}</span>
+          ${!isAll ? `<button onclick="openAccountModal('${selectedAcc.id}')" class="text-[11px] text-indigo-600 hover:underline">Éditer</button>` : ''}
         </div>
       </div>
 
       <!-- Colonne gauche : Opérations -->
       <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Opérations récentes</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Opérations</h3>
           <div class="flex items-center gap-2">
             <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer">
               <input type="checkbox" ${state.showReconciled ? 'checked' : ''} onchange="toggleShowReconciled(this.checked)" class="rounded border-slate-300" />
               Rapprochées
             </label>
-            <button onclick="openAddTxModal()" class="px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-medium">+ Ajouter</button>
+            <button onclick="openAddTxModal()" class="px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-medium">+</button>
           </div>
         </div>
-        <div class="space-y-1 max-h-[400px] overflow-y-auto custom-scroll pr-1">
+        <div class="space-y-0.5 max-h-[400px] overflow-y-auto custom-scroll pr-1">
   `;
 
   if (!accountTxs.length) {
@@ -885,20 +884,18 @@ function renderAccountView(tabId) {
       const amt = Number(tx.amount) || 0;
       const isFromDb = Boolean(tx.sourceRecId || tx.sourceTrId);
       return `
-        <div class="flex items-center justify-between gap-2 p-2 rounded-lg ${tx.reconciled ? 'bg-slate-50 text-slate-400' : 'bg-slate-50/50 hover:bg-slate-100'} text-xs">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              ${isAll && acc ? `<span class="inline-flex items-center gap-1 px-1 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-600"><span class="w-1 h-1 rounded-full" style="background:${acc.color}"></span>${escapeHtml(acc.name)}</span>` : ''}
-              <span class="font-medium text-slate-800">${escapeHtml(tx.label)}</span>
-              ${isFromDb ? '<span class="px-1 py-0.5 rounded text-[9px] bg-sky-50 text-sky-600">Base</span>' : ''}
-              ${tx.reconciled ? '<span class="px-1 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-700">✓ Rapproché</span>' : ''}
-            </div>
-            <div class="text-[10px] text-slate-500 mt-0.5">${formatDateFR(tx.date)}</div>
+        <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded ${tx.reconciled ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'} text-xs">
+          <div class="min-w-0 flex-1 flex items-center gap-2">
+            <span class="text-[10px] text-slate-500 whitespace-nowrap">${formatDateFR(tx.date)}</span>
+            ${isAll && acc ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${acc.color}"></span>` : ''}
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(tx.label)}</span>
+            ${isFromDb ? '<span class="text-[9px] text-sky-600">◉</span>' : ''}
+            ${tx.reconciled ? '<span class="text-[9px] text-emerald-600">✓</span>' : ''}
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
             <span class="font-bold ${amt >= 0 ? 'text-emerald-700' : 'text-slate-900'}">${formatEuro(amt)}</span>
-            <button onclick="openAddTxModal('${tx.id}')" class="text-[10px] text-indigo-600 hover:underline px-1">✎</button>
-            <button onclick="deleteTx('${tx.id}')" class="text-[10px] text-rose-600 hover:underline px-1">✕</button>
+            <button onclick="openAddTxModal('${tx.id}')" class="text-[10px] text-indigo-600 hover:underline px-0.5">✎</button>
+            <button onclick="deleteTx('${tx.id}')" class="text-[10px] text-rose-600 hover:underline px-0.5">✕</button>
           </div>
         </div>`;
     }).join('');
@@ -910,62 +907,58 @@ function renderAccountView(tabId) {
   html += `
       <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances à venir</h3>
-          <span class="text-[10px] text-slate-500">30 jours · ${upcomingEvents.length} événement(s)</span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances (30j)</h3>
+          <span class="text-[10px] text-slate-500">${upcomingEvents.length}</span>
         </div>
 
-        <!-- Mini calendrier -->
-        <div class="grid grid-cols-7 gap-0.5 text-center mb-3">
+        <!-- Mini calendrier compact -->
+        <div class="grid grid-cols-7 gap-0.5 text-center mb-2">
   `;
 
   const dayHeaders = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   dayHeaders.forEach(d => {
-    html += `<div class="text-[9px] font-bold text-slate-400 uppercase py-0.5">${d}</div>`;
+    html += `<div class="text-[8px] font-bold text-slate-400 uppercase py-0.5">${d}</div>`;
   });
 
   calendarDays.forEach(day => {
     const hasEvents = day.events.length > 0;
     const totalAmount = day.events.reduce((s, e) => s + e.amount, 0);
     html += `
-      <div class="aspect-square rounded-md p-0.5 text-[9px] flex flex-col items-center justify-center ${day.isToday ? 'bg-slate-900 text-white font-bold' : hasEvents ? 'bg-amber-50 border border-amber-300' : 'bg-slate-50'}" title="${day.events.map(e => e.label).join(', ')}">
+      <div class="aspect-square rounded p-0.5 text-[8px] flex flex-col items-center justify-center ${day.isToday ? 'bg-slate-900 text-white font-bold' : hasEvents ? 'bg-amber-100 border border-amber-300' : ''}" title="${day.events.map(e => e.label).join(', ')}">
         <span class="font-semibold leading-none">${day.day}</span>
-        ${hasEvents ? `<span class="text-[7px] leading-none ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}€</span>` : ''}
+        ${hasEvents ? `<span class="text-[7px] leading-none ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}</span>` : ''}
       </div>
     `;
   });
 
   html += `</div>`;
 
-  // Liste détaillée des événements
+  // Liste compacte des événements
   html += `
-        <div class="pt-2 border-t border-slate-100">
-          <h4 class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Détail (${upcomingEvents.length})</h4>
-          <div class="space-y-1 max-h-64 overflow-y-auto custom-scroll pr-1">
+        <div class="pt-1.5 border-t border-slate-100">
+          <div class="space-y-0.5 max-h-48 overflow-y-auto custom-scroll pr-1">
   `;
 
   if (!upcomingEvents.length) {
-    html += `<p class="text-[11px] text-slate-400 italic py-2 text-center">Aucune échéance à venir.</p>`;
+    html += `<p class="text-[11px] text-slate-400 italic py-2 text-center">Aucune échéance.</p>`;
   } else {
     html += upcomingEvents.map(event => {
       const eventColor = event.amount >= 0 ? 'text-emerald-700' : 'text-rose-600';
-      let typeBadge, typeLabel;
+      let dotColor;
       if (event.type === 'recurring') {
-        if (event.recType === 'income') { typeBadge = 'bg-emerald-100 text-emerald-700'; typeLabel = 'Revenu'; }
-        else if (event.recType === 'saving') { typeBadge = 'bg-indigo-100 text-indigo-700'; typeLabel = 'Placement'; }
-        else { typeBadge = 'bg-rose-100 text-rose-700'; typeLabel = 'Prélèvement'; }
+        if (event.recType === 'income') dotColor = 'bg-emerald-500';
+        else if (event.recType === 'saving') dotColor = 'bg-indigo-500';
+        else dotColor = 'bg-rose-500';
       } else {
-        typeBadge = 'bg-sky-100 text-sky-700';
-        typeLabel = 'Virement';
+        dotColor = 'bg-sky-500';
       }
       return `
-        <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 text-[11px]">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1 flex-wrap">
-              <span class="font-medium text-slate-800 truncate">${escapeHtml(event.label)}</span>
-              <span class="px-1 py-0.5 rounded text-[9px] font-semibold ${typeBadge}">${typeLabel}</span>
-              ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓ intégré</span>' : ''}
-            </div>
-            <div class="text-[10px] text-slate-500">${formatDateFR(event.date)}${isAll && event.accountName ? ' · ' + escapeHtml(event.accountName) : ''}</div>
+        <div class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-50 text-[11px]">
+          <div class="min-w-0 flex-1 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span>
+            <span class="text-slate-500 whitespace-nowrap">${formatDateFR(event.date)}</span>
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(event.label)}</span>
+            ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓</span>' : ''}
           </div>
           <span class="font-bold ${eventColor} shrink-0">${formatEuro(event.amount)}</span>
         </div>`;
