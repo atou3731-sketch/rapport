@@ -1,151 +1,97 @@
 'use strict';
 
 /* ==========================================================================
-   BudgetFocus v5.0 — Render : Interface à onglets
+   BudgetFocus v5.0 — Render : Interface avec onglets dynamiques par compte
    ========================================================================== */
-
-const TABS = [
-  { id: 'accounts', label: 'Comptes', icon: '🏦' },
-  { id: 'transactions', label: 'Opérations', icon: '📝' },
-  { id: 'recurring', label: 'Échéances', icon: '📅' },
-  { id: 'reconcile', label: 'Rapprochement', icon: '✅' }
-];
 
 function renderTabs() {
   const container = document.getElementById('tabsContainer');
   if (!container) return;
-  const activeTab = state.activeTab || 'synthesis';
-  container.innerHTML = TABS.map(tab => `
-    <button onclick="switchTab('${tab.id}')"
-      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === tab.id ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
-      <span class="text-sm">${tab.icon}</span> ${tab.label}
+  const activeTab = state.activeTab || 'all';
+
+  let tabsHtml = '';
+
+  // Onglet "Tous les comptes"
+  tabsHtml += `
+    <button onclick="switchTab('all')"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">🏠</span> Vue globale
+    </button>`;
+
+  // Un onglet par compte principal (non-CB)
+  const primaryAccounts = state.accounts.filter(a => a.type !== 'card');
+  primaryAccounts.forEach(acc => {
+    const isActive = activeTab === acc.id;
+    tabsHtml += `
+      <button onclick="switchTab('${acc.id}')"
+        class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${isActive ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background:${acc.color || '#0f172a'}"></span>
+        ${escapeHtml(acc.name)}
+      </button>`;
+  });
+
+  // Onglets fixes
+  tabsHtml += `
+    <button onclick="switchTab('recurring')"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === 'recurring' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">📅</span> Échéances
     </button>
-  `).join('');
+    <button onclick="switchTab('reconcile')"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === 'reconcile' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">✅</span> Rapprochement
+    </button>`;
+
+  container.innerHTML = tabsHtml;
 }
 
 function switchTab(tabId) {
   state.activeTab = tabId;
+  if (tabId === 'all') {
+    state.selectedAccountId = 'all';
+  } else if (tabId !== 'recurring' && tabId !== 'reconcile') {
+    state.selectedAccountId = tabId;
+  }
   saveStateToDB();
   renderAll();
 }
 
 function renderTabContent() {
-  const activeTab = state.activeTab || 'accounts';
-  const contentContainer = document.getElementById('tabContent');
-  if (!contentContainer) return;
+  const activeTab = state.activeTab || 'all';
 
-  // Masquer tous les contenus d'onglets
   document.querySelectorAll('[data-tab-content]').forEach(el => el.classList.add('hidden'));
 
-  // Afficher le contenu de l'onglet actif
-  const activeContent = document.querySelector(`[data-tab-content="${activeTab}"]`);
-  if (activeContent) activeContent.classList.remove('hidden');
-
-  // Rendre le contenu spécifique
-  if (activeTab === 'accounts') renderAccountsTab();
-  else if (activeTab === 'transactions') renderTransactionsTab();
-  else if (activeTab === 'recurring') renderRecurringTab();
-  else if (activeTab === 'reconcile') renderReconcileTab();
+  if (activeTab === 'recurring') {
+    const el = document.querySelector('[data-tab-content="recurring"]');
+    if (el) { el.classList.remove('hidden'); renderRecurringTab(); }
+  } else if (activeTab === 'reconcile') {
+    const el = document.querySelector('[data-tab-content="reconcile"]');
+    if (el) { el.classList.remove('hidden'); renderReconcileTab(); }
+  } else {
+    // Vue compte (all ou ID de compte)
+    const el = document.querySelector('[data-tab-content="account"]');
+    if (el) { el.classList.remove('hidden'); renderAccountView(activeTab); }
+  }
 }
 
-function renderSynthesisTab() {
-  const el = document.getElementById('synthesisContent');
+function renderAccountView(tabId) {
+  const el = document.getElementById('accountViewContent');
   if (!el) return;
-  const sum = computePeriodSummary();
 
-  const accountsPills = state.accounts.map(acc => {
-    const bal = Number(acc.balance) || 0;
-    const balColor = bal >= 0 ? 'text-slate-800' : 'text-rose-600';
-    return `<button onclick="selectAccount('${acc.id}')" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white text-xs transition">
-      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${acc.color || '#0f172a'}"></span>
-      <span class="font-medium text-slate-700">${escapeHtml(acc.name)}</span>
-      <span class="font-bold ${balColor}">${formatEuro(bal)}</span>
-    </button>`;
-  }).join('');
+  const isAll = tabId === 'all';
+  const selectedAcc = isAll ? null : state.accounts.find(a => a.id === tabId);
+  if (!isAll && !selectedAcc) return;
 
-  const unpSignedStr = `${sum.unplannedAndExcepNet >= 0 ? '+' : '−'} ${formatEuro(Math.abs(sum.unplannedAndExcepNet))}`;
-  const unpColor = sum.unplannedAndExcepNet >= 0 ? 'text-emerald-700' : 'text-amber-700';
-
-  el.innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Synthèse</h2>
-        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${sum.resteAVivre >= 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
-          Reste à vivre : ${formatEuro(sum.resteAVivre)}
-        </span>
-      </div>
-      <div class="flex flex-wrap items-center gap-1">${accountsPills}</div>
-    </div>
-
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-2">
-      <div class="xl:col-span-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 text-[11px]">
-        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
-          <span class="block text-[9px] uppercase font-semibold text-slate-400">Revenus prévus</span>
-          <span class="font-bold text-emerald-700 text-xs">${formatEuro(sum.plannedIncome)}</span>
-        </div>
-        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
-          <span class="block text-[9px] uppercase font-semibold text-slate-400">− Placements</span>
-          <span class="font-bold text-indigo-700 text-xs">− ${formatEuro(sum.plannedSavings)}</span>
-        </div>
-        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
-          <span class="block text-[9px] uppercase font-semibold text-slate-400">− Prélèvements</span>
-          <span class="font-bold text-rose-700 text-xs">− ${formatEuro(sum.plannedFixed)}</span>
-        </div>
-        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
-          <span class="block text-[9px] uppercase font-semibold text-slate-400">− Dépenses excep.</span>
-          <span class="font-bold text-amber-700 text-xs">− ${formatEuro(sum.exceptionalExpenses)}</span>
-        </div>
-        <div class="bg-white rounded-lg p-1.5 border border-slate-200 text-right">
-          <span class="block text-[9px] uppercase font-semibold text-slate-400">Solde prévisionnel</span>
-          <span class="font-bold text-xs">${formatEuro(sum.totalLine1)}</span>
-        </div>
-        <button type="button" onclick="openUnplannedModal()" class="text-left rounded-lg p-1.5 bg-amber-50/90 hover:bg-amber-100/80 border border-amber-200/90 transition cursor-pointer">
-          <span class="block text-[9px] uppercase font-semibold text-amber-800 underline decoration-dotted">± Imprévus</span>
-          <span class="font-bold ${unpColor} text-xs">${unpSignedStr}</span>
-        </button>
-        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
-          <span class="block text-[9px] uppercase font-semibold text-sky-700">Revenus actualisés</span>
-          <span class="font-bold text-emerald-700 text-xs">${formatEuro(sum.actualScheduledIncome)}</span>
-        </div>
-        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
-          <span class="block text-[9px] uppercase font-semibold text-sky-700">− Placements</span>
-          <span class="font-bold text-indigo-600 text-xs">− ${formatEuro(sum.actualSavings)}</span>
-        </div>
-        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
-          <span class="block text-[9px] uppercase font-semibold text-sky-700">− Prélèv.</span>
-          <span class="font-bold text-rose-600 text-xs">− ${formatEuro(sum.actualFixed)}</span>
-        </div>
-        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
-          <span class="block text-[9px] uppercase font-semibold text-sky-700">− Encours CB</span>
-          <span class="font-bold text-rose-600 text-xs">− ${formatEuro(sum.encoursCB)}</span>
-        </div>
-        <div class="bg-white rounded-lg p-1.5 border border-sky-300 text-right">
-          <span class="block text-[9px] uppercase font-semibold text-sky-700">Solde réel</span>
-          <span class="font-bold text-xs">${formatEuro(sum.totalLine2)}</span>
-        </div>
-      </div>
-      <div class="xl:col-span-2 bg-slate-50/80 rounded-lg p-1.5 border border-slate-200/80">
-        <div class="text-[9px] uppercase font-bold tracking-wider text-slate-600 mb-0.5">Évolution</div>
-        ${buildBalanceEvolutionSvg(sum)}
-      </div>
-    </div>
-  `;
-}
-
-function renderAccountsTab() {
-  const el = document.getElementById('accountsContent');
-  if (!el) return;
   const totalAll = state.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
-  const selectedAcc = state.selectedAccountId === 'all' ? null : state.accounts.find(a => a.id === state.selectedAccountId);
+  const currentBalance = isAll ? totalAll : (Number(selectedAcc.balance) || 0);
 
-  // Opérations du compte sélectionné
+  // Opérations du compte (ou toutes si "all")
   const accountTxs = state.transactions
-    .filter(t => state.selectedAccountId === 'all' || t.accountId === state.selectedAccountId)
+    .filter(t => isAll || t.accountId === tabId)
     .filter(t => state.showReconciled || !t.reconciled)
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-    .slice(0, 20);
+    .slice(0, 30);
 
-  // Échéances à venir (30 prochains jours)
+  // Calcul des échéances à venir (30 jours) pour ce compte
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const upcomingDays = 30;
@@ -153,7 +99,10 @@ function renderAccountsTab() {
   upcomingEnd.setDate(today.getDate() + upcomingDays);
 
   const upcomingEvents = [];
+
+  // Échéances récurrentes
   state.recurring.forEach(rec => {
+    if (!isAll && rec.accountId !== tabId) return;
     for (let i = 0; i <= upcomingDays; i++) {
       const checkDate = new Date(today);
       checkDate.setDate(today.getDate() + i);
@@ -161,25 +110,28 @@ function renderAccountsTab() {
       const dueIso = buildMonthIsoDate(checkYm, rec.day);
       const dueDate = new Date(`${dueIso}T00:00:00`);
       if (dueDate >= today && dueDate <= upcomingEnd) {
-        const isIntegrated = rec.integratedMonths && rec.integratedMonths[checkYm];
         const isRemoved = rec.manuallyRemovedMonths && rec.manuallyRemovedMonths[checkYm];
         if (!isRemoved) {
+          const acc = state.accounts.find(a => a.id === rec.accountId);
           upcomingEvents.push({
             date: dueIso,
             type: 'recurring',
             label: rec.label,
             amount: rec.type === 'income' ? Math.abs(Number(rec.amount) || 0) : -Math.abs(Number(rec.amount) || 0),
             accountId: rec.accountId,
+            accountName: acc ? acc.name : '',
             recType: rec.type,
-            integrated: isIntegrated
+            integrated: rec.integratedMonths && rec.integratedMonths[checkYm]
           });
         }
-        break; // Une seule occurrence par mois
+        break;
       }
     }
   });
 
+  // Virements périodiques
   state.periodicTransfers.forEach(tr => {
+    if (!isAll && tr.fromAccountId !== tabId && tr.toAccountId !== tabId) return;
     for (let i = 0; i <= upcomingDays; i++) {
       const checkDate = new Date(today);
       checkDate.setDate(today.getDate() + i);
@@ -189,12 +141,15 @@ function renderAccountsTab() {
       if (dueDate >= today && dueDate <= upcomingEnd) {
         const isRemoved = tr.manuallyRemovedMonths && tr.manuallyRemovedMonths[checkYm];
         if (!isRemoved) {
+          const fromAcc = state.accounts.find(a => a.id === tr.fromAccountId);
+          const toAcc = state.accounts.find(a => a.id === tr.toAccountId);
+          const isOut = tr.fromAccountId === tabId || isAll;
           upcomingEvents.push({
             date: dueIso,
             type: 'transfer',
-            label: `VIR ${tr.fromAccountId} → ${tr.toAccountId}`,
-            amount: -Math.abs(Number(tr.amount) || 0),
-            accountId: tr.fromAccountId,
+            label: `VIR ${fromAcc?.name || '?'} → ${toAcc?.name || '?'}`,
+            amount: isOut ? -Math.abs(Number(tr.amount) || 0) : Math.abs(Number(tr.amount) || 0),
+            accountId: isOut ? tr.fromAccountId : tr.toAccountId,
             integrated: tr.integratedMonths && tr.integratedMonths[checkYm]
           });
         }
@@ -215,74 +170,44 @@ function renderAccountsTab() {
     calendarDays.push({
       date: dateIso,
       day: d.getDate(),
-      month: d.getMonth() + 1,
       isToday: i === 0,
       events: dayEvents
     });
   }
 
+  const accColor = selectedAcc ? selectedAcc.color : '#0f172a';
+  const accName = isAll ? 'Vue globale' : selectedAcc.name;
+
   let html = `
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-      <!-- Colonne gauche : Comptes -->
-      <div class="xl:col-span-3 space-y-3">
-        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Comptes</h2>
-            <button onclick="openAccountModal()" class="text-[11px] font-medium text-indigo-600">+ Ajouter</button>
-          </div>
-          <div class="space-y-1.5">
-            <div onclick="selectAccount('all')" class="cursor-pointer rounded-lg p-2 border transition flex items-center justify-between ${state.selectedAccountId === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'}">
-              <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full ${state.selectedAccountId === 'all' ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
-                <span class="text-xs font-bold">Tous les comptes</span>
-              </div>
-              <span class="text-xs font-bold">${formatEuro(totalAll)}</span>
-            </div>
-  `;
-
-  const primaryAccounts = state.accounts.filter(a => a.type !== 'card');
-  primaryAccounts.forEach(acc => {
-    const selected = state.selectedAccountId === acc.id;
-    const childrenCards = state.accounts.filter(c => c.type === 'card' && c.parentAccountId === acc.id);
-    html += `
-      <div onclick="selectAccount('${acc.id}')" class="cursor-pointer rounded-lg p-2 border transition ${selected ? 'bg-white border-slate-900 ring-1 ring-slate-900/10' : 'bg-white hover:border-slate-300 border-slate-200'}" style="border-left: 3px solid ${acc.color || '#0f172a'}">
-        <div class="flex items-center justify-between">
+      <!-- En-tête du compte -->
+      <div class="xl:col-span-12 bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex items-center justify-between" style="border-left: 4px solid ${accColor}">
+        <div class="flex items-center gap-3">
+          <span class="w-3 h-3 rounded-full" style="background:${accColor}"></span>
           <div>
-            <div class="text-xs font-bold text-slate-900">${escapeHtml(acc.name)}</div>
-            <div class="text-[10px] text-slate-500">${acc.type === 'savings' ? 'Épargne' : 'Courant'}</div>
-          </div>
-          <div class="text-right">
-            <div class="text-xs font-bold">${formatEuro(acc.balance)}</div>
-            <button onclick="event.stopPropagation(); openAccountModal('${acc.id}')" class="text-[10px] text-indigo-600 hover:underline">Éditer</button>
+            <h2 class="text-sm font-bold text-slate-900">${escapeHtml(accName)}</h2>
+            <p class="text-[11px] text-slate-500">${isAll ? 'Tous les comptes consolidés' : 'Solde actuel'}</p>
           </div>
         </div>
-        ${childrenCards.map(cb => `
-          <div onclick="event.stopPropagation(); selectAccount('${cb.id}')" class="mt-1 ml-2 pl-2 border-l-2 border-slate-300 rounded p-1.5 cursor-pointer ${state.selectedAccountId === cb.id ? 'bg-indigo-50' : 'bg-slate-50'}">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] text-slate-600">↳ ${escapeHtml(cb.name)}</span>
-              <span class="text-[10px] font-bold">${formatEuro(cb.balance)}</span>
-            </div>
-          </div>
-        `).join('')}
+        <div class="text-right">
+          <div class="text-lg font-bold ${currentBalance >= 0 ? 'text-slate-900' : 'text-rose-600'}">${formatEuro(currentBalance)}</div>
+          ${!isAll ? `<button onclick="openAccountModal('${selectedAcc.id}')" class="text-[11px] text-indigo-600 hover:underline">Modifier le compte</button>` : ''}
+        </div>
       </div>
-    `;
-  });
 
-  html += `</div></div>`;
-
-  // Colonne centrale : Opérations du compte
-  html += `
-      <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <!-- Colonne gauche : Opérations -->
+      <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">
-            ${selectedAcc ? escapeHtml(selectedAcc.name) : 'Toutes les opérations'}
-          </h2>
-          <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer">
-            <input type="checkbox" ${state.showReconciled ? 'checked' : ''} onchange="toggleShowReconciled(this.checked)" class="rounded border-slate-300" />
-            Rapprochées
-          </label>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Opérations récentes</h3>
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer">
+              <input type="checkbox" ${state.showReconciled ? 'checked' : ''} onchange="toggleShowReconciled(this.checked)" class="rounded border-slate-300" />
+              Rapprochées
+            </label>
+            <button onclick="openAddTxModal()" class="px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-medium">+ Ajouter</button>
+          </div>
         </div>
-        <div class="space-y-1 max-h-96 overflow-y-auto custom-scroll pr-1">
+        <div class="space-y-1 max-h-[400px] overflow-y-auto custom-scroll pr-1">
   `;
 
   if (!accountTxs.length) {
@@ -295,17 +220,18 @@ function renderAccountsTab() {
       return `
         <div class="flex items-center justify-between gap-2 p-2 rounded-lg ${tx.reconciled ? 'bg-slate-50 text-slate-400' : 'bg-slate-50/50 hover:bg-slate-100'} text-xs">
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <span class="font-medium text-slate-800 truncate">${escapeHtml(tx.label)}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${isAll && acc ? `<span class="inline-flex items-center gap-1 px-1 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-600"><span class="w-1 h-1 rounded-full" style="background:${acc.color}"></span>${escapeHtml(acc.name)}</span>` : ''}
+              <span class="font-medium text-slate-800">${escapeHtml(tx.label)}</span>
               ${isFromDb ? '<span class="px-1 py-0.5 rounded text-[9px] bg-sky-50 text-sky-600">Base</span>' : ''}
-              ${tx.reconciled ? '<span class="px-1 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-700">✓</span>' : ''}
+              ${tx.reconciled ? '<span class="px-1 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-700">✓ Rapproché</span>' : ''}
             </div>
-            <div class="text-[10px] text-slate-500">${formatDateFR(tx.date)} ${state.selectedAccountId === 'all' && acc ? '· ' + escapeHtml(acc.name) : ''}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${formatDateFR(tx.date)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <span class="font-bold ${amt >= 0 ? 'text-emerald-700' : 'text-slate-900'}">${formatEuro(amt)}</span>
-            <button onclick="openAddTxModal('${tx.id}')" class="text-[10px] text-indigo-600 hover:underline">✎</button>
-            <button onclick="deleteTx('${tx.id}')" class="text-[10px] text-rose-600 hover:underline">✕</button>
+            <button onclick="openAddTxModal('${tx.id}')" class="text-[10px] text-indigo-600 hover:underline px-1">✎</button>
+            <button onclick="deleteTx('${tx.id}')" class="text-[10px] text-rose-600 hover:underline px-1">✕</button>
           </div>
         </div>`;
     }).join('');
@@ -315,62 +241,64 @@ function renderAccountsTab() {
 
   // Colonne droite : Calendrier des échéances
   html += `
-      <div class="xl:col-span-4 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances à venir (30j)</h2>
-          <span class="text-[10px] text-slate-500">${upcomingEvents.length} événement(s)</span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances à venir</h3>
+          <span class="text-[10px] text-slate-500">30 jours · ${upcomingEvents.length} événement(s)</span>
         </div>
-        <div class="grid grid-cols-7 gap-1 text-center">
+
+        <!-- Mini calendrier -->
+        <div class="grid grid-cols-7 gap-0.5 text-center mb-3">
   `;
 
-  // En-têtes des jours
   const dayHeaders = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   dayHeaders.forEach(d => {
-    html += `<div class="text-[9px] font-bold text-slate-400 uppercase py-1">${d}</div>`;
+    html += `<div class="text-[9px] font-bold text-slate-400 uppercase py-0.5">${d}</div>`;
   });
 
-  // Jours du calendrier
   calendarDays.forEach(day => {
     const hasEvents = day.events.length > 0;
     const totalAmount = day.events.reduce((s, e) => s + e.amount, 0);
     html += `
-      <div class="aspect-square rounded-lg p-1 text-[10px] flex flex-col items-center justify-center ${day.isToday ? 'bg-slate-900 text-white font-bold' : hasEvents ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50'}">
-        <span class="font-semibold">${day.day}</span>
-        ${hasEvents ? `<span class="text-[8px] ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}€</span>` : ''}
+      <div class="aspect-square rounded-md p-0.5 text-[9px] flex flex-col items-center justify-center ${day.isToday ? 'bg-slate-900 text-white font-bold' : hasEvents ? 'bg-amber-50 border border-amber-300' : 'bg-slate-50'}" title="${day.events.map(e => e.label).join(', ')}">
+        <span class="font-semibold leading-none">${day.day}</span>
+        ${hasEvents ? `<span class="text-[7px] leading-none ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}€</span>` : ''}
       </div>
     `;
   });
 
   html += `</div>`;
 
-  // Liste détaillée des événements à venir
+  // Liste détaillée des événements
   html += `
-        <div class="mt-3 pt-2 border-t border-slate-100">
-          <h3 class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Détail des échéances</h3>
-          <div class="space-y-1 max-h-48 overflow-y-auto custom-scroll pr-1">
+        <div class="pt-2 border-t border-slate-100">
+          <h4 class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Détail (${upcomingEvents.length})</h4>
+          <div class="space-y-1 max-h-64 overflow-y-auto custom-scroll pr-1">
   `;
 
   if (!upcomingEvents.length) {
     html += `<p class="text-[11px] text-slate-400 italic py-2 text-center">Aucune échéance à venir.</p>`;
   } else {
-    html += upcomingEvents.slice(0, 15).map(event => {
-      const acc = state.accounts.find(a => a.id === event.accountId);
+    html += upcomingEvents.map(event => {
       const eventColor = event.amount >= 0 ? 'text-emerald-700' : 'text-rose-600';
-      const typeBadge = event.type === 'recurring'
-        ? (event.recType === 'income' ? 'bg-emerald-100 text-emerald-700' : event.recType === 'saving' ? 'bg-indigo-100 text-indigo-700' : 'bg-rose-100 text-rose-700')
-        : 'bg-sky-100 text-sky-700';
-      const typeLabel = event.type === 'recurring'
-        ? (event.recType === 'income' ? 'Revenu' : event.recType === 'saving' ? 'Placement' : 'Prélèvement')
-        : 'Virement';
+      let typeBadge, typeLabel;
+      if (event.type === 'recurring') {
+        if (event.recType === 'income') { typeBadge = 'bg-emerald-100 text-emerald-700'; typeLabel = 'Revenu'; }
+        else if (event.recType === 'saving') { typeBadge = 'bg-indigo-100 text-indigo-700'; typeLabel = 'Placement'; }
+        else { typeBadge = 'bg-rose-100 text-rose-700'; typeLabel = 'Prélèvement'; }
+      } else {
+        typeBadge = 'bg-sky-100 text-sky-700';
+        typeLabel = 'Virement';
+      }
       return `
         <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 text-[11px]">
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1 flex-wrap">
               <span class="font-medium text-slate-800 truncate">${escapeHtml(event.label)}</span>
               <span class="px-1 py-0.5 rounded text-[9px] font-semibold ${typeBadge}">${typeLabel}</span>
-              ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓</span>' : ''}
+              ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓ intégré</span>' : ''}
             </div>
-            <div class="text-[10px] text-slate-500">${formatDateFR(event.date)} ${acc ? '· ' + escapeHtml(acc.name) : ''}</div>
+            <div class="text-[10px] text-slate-500">${formatDateFR(event.date)}${isAll && event.accountName ? ' · ' + escapeHtml(event.accountName) : ''}</div>
           </div>
           <span class="font-bold ${eventColor} shrink-0">${formatEuro(event.amount)}</span>
         </div>`;
@@ -379,83 +307,6 @@ function renderAccountsTab() {
 
   html += `</div></div></div></div>`;
 
-  el.innerHTML = html;
-}
-
-function renderTransactionsTab() {
-  const el = document.getElementById('transactionsContent');
-  if (!el) return;
-
-  const isAll = state.selectedAccountId === 'all';
-  const selectedAcc = isAll ? null : state.accounts.find(a => a.id === state.selectedAccountId);
-
-  const filtered = state.transactions
-    .filter(t => isAll || t.accountId === state.selectedAccountId)
-    .filter(t => state.showReconciled || !t.reconciled)
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-  let html = `
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-bold text-slate-800">${isAll ? 'Toutes les opérations' : `Opérations — ${selectedAcc?.name || ''}`}</h2>
-          <p class="text-xs text-slate-500">${filtered.length} opération(s)</p>
-        </div>
-        <div class="flex items-center gap-3 text-xs">
-          <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer select-none">
-            <input type="checkbox" ${state.showReconciled ? 'checked' : ''} onchange="toggleShowReconciled(this.checked)" class="rounded border-slate-300" />
-            Afficher les rapprochées
-          </label>
-          <button onclick="openAddTxModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium">+ Ajouter</button>
-        </div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              ${!isAll ? '<th class="py-2.5 px-3 w-16 text-center">Pointé</th>' : ''}
-              <th class="py-2.5 px-3">Date</th>
-              <th class="py-2.5 px-3">Libellé</th>
-              <th class="py-2.5 px-3 text-center">Pro</th>
-              <th class="py-2.5 px-3 text-center">Excep.</th>
-              <th class="py-2.5 px-3 text-right">Montant</th>
-              <th class="py-2.5 px-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 text-sm">
-  `;
-
-  if (!filtered.length) {
-    html += `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Aucune opération.</td></tr>`;
-  } else {
-    html += filtered.map(tx => {
-      const acc = state.accounts.find(a => a.id === tx.accountId);
-      const amt = Number(tx.amount) || 0;
-      const isFromDb = Boolean(tx.sourceRecId || tx.sourceTrId);
-      return `
-        <tr class="${tx.reconciled ? 'bg-slate-50/80 text-slate-400' : 'hover:bg-slate-50/70'} transition">
-          ${!isAll ? `<td class="py-2.5 px-3 text-center"><input type="checkbox" ${tx.cleared || tx.reconciled ? 'checked' : ''} ${!reconcileModeActive || tx.reconciled ? 'disabled' : ''} onchange="toggleTxCleared('${tx.id}', this.checked)" class="rounded border-slate-300 text-indigo-600" /></td>` : ''}
-          <td class="py-2.5 px-3 whitespace-nowrap text-xs font-medium text-slate-600">${formatDateFR(tx.date)}</td>
-          <td class="py-2.5 px-3">
-            <div class="flex items-center gap-2 flex-wrap">
-              ${isAll && acc ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700"><span class="w-1.5 h-1.5 rounded-full" style="background:${acc.color || '#0f172a'}"></span>${escapeHtml(acc.name)}</span>` : ''}
-              <span class="font-medium text-slate-800">${escapeHtml(tx.label)}</span>
-              <span class="px-1.5 py-0.2 rounded text-[9px] font-medium border ${isFromDb ? 'bg-sky-50/70 text-sky-600 border-sky-200/70' : 'bg-slate-50 text-slate-400 border-slate-200/70'}">${isFromDb ? 'Base' : 'Saisie'}</span>
-              ${tx.reconciled ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Rapproché</span>' : ''}
-            </div>
-          </td>
-          <td class="py-2.5 px-3 text-center"><input type="checkbox" ${tx.isProExpense ? 'checked' : ''} onchange="toggleTxFlag('${tx.id}', 'isProExpense', this.checked)" class="rounded border-slate-300 text-amber-600" /></td>
-          <td class="py-2.5 px-3 text-center"><input type="checkbox" ${tx.isExceptional ? 'checked' : ''} onchange="toggleTxFlag('${tx.id}', 'isExceptional', this.checked)" class="rounded border-slate-300 text-rose-600" /></td>
-          <td class="py-2.5 px-3 text-right whitespace-nowrap ${amt >= 0 ? 'text-emerald-700 font-bold' : 'text-slate-900 font-semibold'}">${formatEuro(amt)}</td>
-          <td class="py-2.5 px-3 text-right whitespace-nowrap">
-            <button onclick="openAddTxModal('${tx.id}')" class="text-xs text-indigo-600 hover:underline mr-2">Modifier</button>
-            <button onclick="deleteTx('${tx.id}')" class="text-xs text-rose-600 hover:underline">Suppr.</button>
-          </td>
-        </tr>`;
-    }).join('');
-  }
-
-  html += `</tbody></table></div></div>`;
   el.innerHTML = html;
 }
 
@@ -473,12 +324,12 @@ function renderRecurringTab() {
     const acc = state.accounts.find(a => a.id === rec.accountId);
     const isIntegrated = rec.integratedMonths && rec.integratedMonths[ym];
     return `
-      <div class="p-3 rounded-xl border ${isIntegrated ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2 text-xs">
+      <div class="p-2.5 rounded-lg border ${isIntegrated ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2 text-xs">
         <label class="flex items-center gap-2 cursor-pointer flex-1">
           <input type="checkbox" ${isIntegrated ? 'checked' : ''} onchange="toggleRecurringIntegration('${rec.id}', this.checked)" class="rounded border-slate-300" />
           <div>
             <div class="font-semibold text-slate-800 ${isIntegrated ? 'line-through text-slate-400' : ''}">${escapeHtml(rec.label)}</div>
-            <div class="text-[11px] text-slate-500">${acc ? escapeHtml(acc.name) : ''} · le ${rec.day}</div>
+            <div class="text-[10px] text-slate-500">${acc ? escapeHtml(acc.name) : ''} · le ${rec.day}</div>
           </div>
         </label>
         <div class="flex items-center gap-2">
@@ -489,44 +340,44 @@ function renderRecurringTab() {
   };
 
   el.innerHTML = `
-    <div class="space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700">Revenus prévus</h3>
-          <button onclick="openRecurringModal('income')" class="text-xs font-semibold text-emerald-600">+ Ajouter</button>
+          <button onclick="openRecurringModal('income')" class="text-[11px] font-semibold text-emerald-600">+ Ajouter</button>
         </div>
-        <div class="space-y-2">${incomes.length ? incomes.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun revenu.</p>'}</div>
+        <div class="space-y-1.5">${incomes.length ? incomes.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun revenu.</p>'}</div>
       </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700">Placements & Épargne</h3>
-          <button onclick="openRecurringModal('saving')" class="text-xs font-semibold text-indigo-600">+ Ajouter</button>
+          <button onclick="openRecurringModal('saving')" class="text-[11px] font-semibold text-indigo-600">+ Ajouter</button>
         </div>
-        <div class="space-y-2">${savings.length ? savings.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun placement.</p>'}</div>
+        <div class="space-y-1.5">${savings.length ? savings.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun placement.</p>'}</div>
       </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700">Prélèvements fixes</h3>
-          <button onclick="openRecurringModal('fixed')" class="text-xs font-semibold text-rose-600">+ Ajouter</button>
+          <button onclick="openRecurringModal('fixed')" class="text-[11px] font-semibold text-rose-600">+ Ajouter</button>
         </div>
-        <div class="space-y-2">${fixed.length ? fixed.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun prélèvement.</p>'}</div>
+        <div class="space-y-1.5">${fixed.length ? fixed.map(renderRecItem).join('') : '<p class="text-xs text-slate-400 italic">Aucun prélèvement.</p>'}</div>
       </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700">Virements périodiques</h3>
-          <button onclick="openPeriodicTransferModal()" class="text-xs font-semibold text-sky-600">+ Ajouter</button>
+          <button onclick="openPeriodicTransferModal()" class="text-[11px] font-semibold text-sky-600">+ Ajouter</button>
         </div>
-        <div class="space-y-2">${transfers.length ? transfers.map(tr => {
+        <div class="space-y-1.5">${transfers.length ? transfers.map(tr => {
           const fromAcc = state.accounts.find(a => a.id === tr.fromAccountId);
           const toAcc = state.accounts.find(a => a.id === tr.toAccountId);
           const isIntegrated = tr.integratedMonths && tr.integratedMonths[ym];
           return `
-            <div class="p-3 rounded-xl border ${isIntegrated ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2 text-xs">
+            <div class="p-2.5 rounded-lg border ${isIntegrated ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2 text-xs">
               <label class="flex items-center gap-2 cursor-pointer flex-1">
                 <input type="checkbox" ${isIntegrated ? 'checked' : ''} onchange="togglePeriodicTransfer('${tr.id}', this.checked)" class="rounded border-slate-300" />
                 <div>
-                  <div class="font-semibold text-slate-800 ${isIntegrated ? 'line-through text-slate-400' : ''}">VIR ${fromAcc?.name || '?'} → ${toAcc?.name || '?'}</div>
-                  <div class="text-[11px] text-slate-500">le ${tr.day} ${tr.isSaving ? '· Placement' : ''}</div>
+                  <div class="font-semibold text-slate-800 ${isIntegrated ? 'line-through text-slate-400' : ''}">${fromAcc?.name || '?'} → ${toAcc?.name || '?'}</div>
+                  <div class="text-[10px] text-slate-500">le ${tr.day} ${tr.isSaving ? '· Placement' : ''}</div>
                 </div>
               </label>
               <div class="flex items-center gap-2">
@@ -545,13 +396,13 @@ function renderReconcileTab() {
   if (!el) return;
 
   if (state.selectedAccountId === 'all') {
-    el.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm text-center"><p class="text-sm text-slate-500">Sélectionnez un compte pour effectuer le rapprochement.</p></div>';
+    el.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm text-center"><p class="text-sm text-slate-500">Sélectionnez un compte dans les onglets pour effectuer le rapprochement.</p></div>';
     return;
   }
 
   const acc = state.accounts.find(a => a.id === state.selectedAccountId);
   if (!acc) {
-    el.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm text-center"><p class="text-sm text-slate-500">Compte introuvable.</p></div>';
+    el.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm text-center"><p class="text-sm text-slate-500">Compte introuvable.</p></div>';
     return;
   }
 
@@ -566,7 +417,7 @@ function renderReconcileTab() {
   const unreconciledTxs = state.transactions.filter(t => t.accountId === acc.id && !t.reconciled);
 
   el.innerHTML = `
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4" style="border-left: 4px solid ${acc.color || '#0f172a'}">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Rapprochement — ${escapeHtml(acc.name)}</h2>
         <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
@@ -612,7 +463,6 @@ function renderAll() {
   const labelDate = new Date(y, m - 1, 1);
   const monthLabel = document.getElementById('currentMonthLabel');
   if (monthLabel) monthLabel.textContent = labelDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  // Mise à jour des contrôles auto
   const autoCb = document.getElementById('autoInsertEnabledInput');
   if (autoCb) autoCb.checked = Boolean(state.autoInsertEnabled);
   const daysInput = document.getElementById('autoInsertDaysInput');

@@ -182,7 +182,7 @@ function createDefaultState() {
     periodStart: bounds.start,
     periodEnd: bounds.end,
     selectedAccountId: 'all',
-    activeTab: 'accounts',
+    activeTab: 'all',
     autoInsertEnabled: true,
     autoInsertDays: 3,
     showReconciled: false,
