@@ -1394,6 +1394,12 @@ svg {
   max-width: 100%;
 }
 
+.status-toggle[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: #e0f2e7;
+  color: var(--primary-dark);
+}
+
 .operation-balance {
   color: var(--text);
   font-weight: 600;
@@ -2780,6 +2786,41 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return true;
   }
 
+  function canToggleExceptional(state, operation) {
+    if (!operation) return false;
+    if (operation.exceptional) return true;
+    if (!operation.fromAccountId && !operation.toAccountId) return false;
+    if (operation.fromAccountId && operation.toAccountId) {
+      const from = state.accounts.find(account => account.id === operation.fromAccountId);
+      const to = state.accounts.find(account => account.id === operation.toAccountId);
+      return from?.type === 'bank' && to?.type === 'placement';
+    }
+    return true;
+  }
+
+  function toggleOperationStatus(state, operationId, status) {
+    const operation = state.operations.find(item => item.id === operationId);
+    if (!operation || operation.status !== 'reelle') return false;
+    if (status === 'exceptional') {
+      if (!canToggleExceptional(state, operation)) return false;
+      operation.exceptional = !operation.exceptional;
+      return true;
+    }
+    if (status === 'reimbursed') {
+      if (operation.reimbursement) {
+        operation.reimbursement = null;
+        return true;
+      }
+      const isTransfer = Boolean(operation.fromAccountId && operation.toAccountId);
+      const hasAccount = Boolean(operation.fromAccountId || operation.toAccountId);
+      if (!hasAccount || isTransfer) return false;
+      operation.professional = true;
+      operation.reimbursement = { amount: operation.amount, date: operation.date };
+      return true;
+    }
+    return false;
+  }
+
   function treasurySynthesis(state, start, end) {
     const inRange = date => date && (!start || date >= start) && (!end || date <= end);
     const result = {
@@ -2942,6 +2983,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     reconciliationOperations,
     isExceptionalPlacement,
     isExceptionalOperation,
+    toggleOperationStatus,
     synthesisPieValues,
     treasurySynthesis,
     treasuryComparison,
@@ -3205,7 +3247,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function operationRowActions(operation) {
     const canEdit = operation.status === 'reelle' && !operation.recurrenceId;
     const canConvert = !operation.recurrenceId && operation.source !== 'echeancier' && operation.source !== 'carte';
-    return `${canEdit ? `<button type="button" class="button small secondary" data-action="edit-operation" data-id="${escapeHTML(operation.id)}">Modifier</button> ` : ''}${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
+    const canToggleStatus = operation.status === 'reelle';
+    const exceptionalAction = canToggleStatus && canToggleExceptional(state, operation)
+      ? `<button type="button" class="button small secondary status-toggle" data-action="toggle-exceptional" data-id="${escapeHTML(operation.id)}" aria-pressed="${operation.exceptional}" title="${operation.exceptional ? 'Retirer le statut exceptionnel' : 'Marquer comme exceptionnel'}">${operation.exceptional ? 'Exceptionnel ✓' : 'Exceptionnel'}</button> `
+      : '';
+    const canReimburse = operation.reimbursement || (operation.fromAccountId && !operation.toAccountId) || (!operation.fromAccountId && operation.toAccountId);
+    const reimbursementAction = canToggleStatus && canReimburse
+      ? `<button type="button" class="button small secondary status-toggle" data-action="toggle-reimbursed" data-id="${escapeHTML(operation.id)}" aria-pressed="${Boolean(operation.reimbursement)}" title="${operation.reimbursement ? 'Retirer le remboursement' : 'Marquer comme remboursé'}">${operation.reimbursement ? 'Remboursé ✓' : 'Remboursé'}</button> `
+      : '';
+    return `${exceptionalAction}${reimbursementAction}${canEdit ? `<button type="button" class="button small secondary" data-action="edit-operation" data-id="${escapeHTML(operation.id)}">Modifier</button> ` : ''}${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
   }
 
   function operationBadges(operation) {
@@ -3940,6 +3990,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         activeAccountPanel = 'calendar';
         refresh();
         showSection('accounts');
+      }
+      if (action === 'toggle-exceptional' || action === 'toggle-reimbursed') {
+        const status = action === 'toggle-exceptional' ? 'exceptional' : 'reimbursed';
+        if (toggleOperationStatus(state, id, status)) refresh();
       }
       if (action === 'new-operation-for-account') {
         const account = state.accounts.find(item => item.id === id);

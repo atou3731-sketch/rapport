@@ -275,6 +275,34 @@ test('le calendrier affiche les operations et les echeances sans doublon', () =>
   assert.ok(!withoutDuplicate.some(entry => entry.type === 'recurrence' && entry.date === '2025-06-10'));
 });
 
+test('les statuts exceptionnel et remboursé sont modifiables depuis les opérations', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push(makeAccount('placement', 'placement', 0));
+  state.accounts.push(makeAccount('other-bank'));
+  const expense = makeOperation({ id: 'expense', fromAccountId: 'bank', status: 'reelle' });
+  state.operations.push(expense);
+  assert.equal(api.toggleOperationStatus(state, 'expense', 'exceptional'), true);
+  assert.equal(expense.exceptional, true);
+  assert.equal(api.toggleOperationStatus(state, 'expense', 'exceptional'), true);
+  assert.equal(expense.exceptional, false);
+  assert.equal(api.toggleOperationStatus(state, 'expense', 'reimbursed'), true);
+  assert.equal(expense.professional, true);
+  assert.deepEqual(expense.reimbursement, { amount: 100, date: '2025-06-01' });
+  assert.equal(api.toggleOperationStatus(state, 'expense', 'reimbursed'), true);
+  assert.equal(expense.reimbursement, null);
+  const transfer = makeOperation({ id: 'transfer', fromAccountId: 'bank', toAccountId: 'other-bank', status: 'reelle' });
+  state.operations.push(transfer);
+  assert.equal(api.toggleOperationStatus(state, 'transfer', 'exceptional'), false);
+  assert.equal(api.toggleOperationStatus(state, 'transfer', 'reimbursed'), false);
+  const placement = makeOperation({ id: 'placement', fromAccountId: 'bank', toAccountId: 'placement', status: 'reelle' });
+  state.operations.push(placement);
+  assert.equal(api.toggleOperationStatus(state, 'placement', 'exceptional'), true);
+  const forecast = makeOperation({ id: 'forecast', fromAccountId: 'bank', status: 'prevue' });
+  state.operations.push(forecast);
+  assert.equal(api.toggleOperationStatus(state, 'forecast', 'exceptional'), false);
+});
+
 test('le solde du compte est recalculé après chaque ligne d’opération', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank', 'bank', 1000));
