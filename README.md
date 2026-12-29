@@ -8,7 +8,7 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 
 - Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
 - Hiérarchie visuelle **compte bancaire → carte bleue**, avec des sous-onglets **Opérations** et **Échéancier** dans chaque compte.
-- Opérations manuelles dans le sous-onglet de chaque compte : modification des opérations réelles, historique **Annuler / Refaire** (boutons et `Ctrl+Z` / `Ctrl+Y`), date conservée après validation, boutons et touches `+`/`−`, suggestions cliquables en majuscules pour toute initiale, libellé automatique **VIREMENT DE COMPTE VERS COMPTE** pour les virements et transformation en échéance.
+- Opérations manuelles dans le sous-onglet de chaque compte : comptes débité et crédité préremplis avec le compte actif, modification des opérations réelles, historique **Annuler / Refaire** (boutons et `Ctrl+Z` / `Ctrl+Y`), date conservée après validation, boutons et touches `+`/`−`, suggestions cliquables en majuscules pour toute initiale, libellé automatique **VIREMENT DE COMPTE VERS COMPTE** pour les virements et transformation en échéance.
 - Dates affichées au format **JJ/MM/AAAA**, également utilisé par défaut pour les imports QIF.
 - Case **Opération exceptionnelle** réservée aux placements d’un compte courant vers un compte de placement, et comparatif dans la synthèse entre opérations programmées, réelles modifiées et exceptionnelles.
 - Tableaux triés par date croissante.
