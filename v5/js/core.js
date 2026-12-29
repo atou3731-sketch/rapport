@@ -4,7 +4,7 @@
    BudgetFocus v5.0 — Core : Constantes, état & utilitaires
    ========================================================================== */
 
-const DB_NAME = 'BudgetFocusDB';
+const DB_NAME = 'BudgetFocusDB_v5';
 const DB_VERSION = 1;
 const STORE_NAMES = {
   accounts: 'accounts',
