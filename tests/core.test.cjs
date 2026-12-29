@@ -483,11 +483,36 @@ test('une prévision peut être forcée dans le livre de compte à son échéanc
   const integrated = state.operations.find(operation => operation.id === 'forecast');
   assert.equal(integrated.status, 'reelle');
   assert.equal(integrated.date, '2025-06-10');
+  assert.equal(integrated.dueDate, '2025-06-10');
   assert.equal(integrated.programmedDate, '2025-06-07');
   assert.equal(integrated.programmedDueDate, '2025-06-10');
   assert.equal(integrated.reconciled, true);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-09', 'reelle'), 1000);
   assert.equal(api.balanceAt(state, 'bank', '2025-06-10', 'reelle'), 300);
+  const comparison = api.treasuryComparison(state, '2025-06-01', '2025-06-30').find(row => row.id === 'forecast');
+  assert.equal(comparison.programmedDate, '2025-06-10');
+  assert.equal(comparison.actualDate, '2025-06-10');
+  assert.equal(comparison.dateChanged, false);
   assert.equal(api.integrateOperation(state, 'forecast'), false);
+});
+
+test('l’intégration utilise l’échéance programmée si dueDate est absent', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    id: 'forecast',
+    date: '2025-06-07',
+    dueDate: null,
+    programmedDueDate: '2025-06-10',
+    fromAccountId: 'bank',
+    status: 'prevue',
+    source: 'echeancier'
+  }));
+  assert.equal(api.integrateOperation(state, 'forecast'), true);
+  const integrated = state.operations.find(operation => operation.id === 'forecast');
+  assert.equal(integrated.date, '2025-06-10');
+  assert.equal(integrated.dueDate, '2025-06-10');
+  assert.equal(integrated.programmedDueDate, '2025-06-10');
 });
 
 test('une opération peut être transformée en échéance récurrente', () => {
