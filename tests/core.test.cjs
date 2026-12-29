@@ -67,6 +67,12 @@ test('les calculs de dates gèrent les fins de mois et les années bissextiles',
   assert.equal(api.diffDays('2025-06-07', '2025-06-10'), 3);
 });
 
+test('les suggestions de libellés sont en majuscules et filtrées par initiale', () => {
+  const items = [{ label: 'loyer' }, { label: 'Dépense carte' }, { label: 'Salaire' }, { label: 'dépenses' }];
+  assert.deepEqual(api.labelSuggestions(items, 'd'), ['DÉPENSE CARTE', 'DÉPENSES']);
+  assert.deepEqual(api.labelSuggestions(items, ''), []);
+});
+
 test('les échéances sont anticipées, générées une seule fois et exclues du réel', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
@@ -91,6 +97,27 @@ test('les échéances sont anticipées, générées une seule fois et exclues du
   assert.equal(api.balanceAt(state, 'bank', '2025-06-07', 'projectee'), 300);
   assert.equal(api.generateRecurringOperations(state, '2025-08-31'), 0);
   assert.equal(state.operations.length, 3);
+});
+
+test('les revenus prévus créditent le compte choisi', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.recurrences.push({
+    id: 'salary',
+    label: 'Salaire',
+    kind: 'revenu',
+    amount: 2000,
+    frequency: 'mensuelle',
+    nextDate: '2025-06-30',
+    anticipationDays: 3,
+    fromAccountId: null,
+    toAccountId: 'bank',
+    active: true
+  });
+  assert.equal(api.generateRecurringOperations(state, '2025-06-30'), 1);
+  assert.equal(state.operations[0].fromAccountId, null);
+  assert.equal(state.operations[0].toAccountId, 'bank');
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-27', 'projectee'), 3000);
 });
 
 test('les remboursements professionnels sont comptés à leur propre date', () => {

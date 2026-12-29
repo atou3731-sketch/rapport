@@ -8,14 +8,15 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 
 - Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
 - Présentation par onglet de compte avec les opérations et un calendrier mensuel des opérations et échéances.
-- Opérations manuelles : dépenses, recettes et virements entre comptes.
+- Opérations manuelles : dépenses, recettes et virements entre comptes, date conservée après validation, boutons et touches `+`/`−`, suggestions de libellés en majuscules.
+- Tableaux triés par date croissante.
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
 - Génération automatique des prévisions sur l’horizon choisi. Par défaut, une opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable.
 - Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
 - Import de relevés QIF (ainsi que XLS, XLSX et CSV), puis propositions de rapprochement à valider.
 - Opérations professionnelles avec remboursement daté et montant.
-- Tableau de bord avec solde réel, solde prévisionnel et graphique de trésorerie sur une plage de dates.
-- Import de comptes et opérations depuis un JSON Money et export/sauvegarde JSON.
+- Synthèse de trésorerie toujours visible, avec le mois en cours par défaut, solde réel, solde prévisionnel et graphique sur une plage de dates.
+- Import de comptes et opérations depuis Money en QIF ou JSON et export/sauvegarde JSON.
 
 ## Relevés bancaires
 
