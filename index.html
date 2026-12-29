@@ -265,6 +265,32 @@ input[type="checkbox"] {
   margin-bottom: 18px;
 }
 
+.synthesis-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.synthesis-line:last-child {
+  margin-bottom: 0;
+}
+
+.synthesis-line strong {
+  color: var(--text);
+}
+
+.synthesis-line .synthesis-total {
+  margin-left: auto;
+  color: var(--primary-dark);
+  font-size: 18px;
+}
+
 .metric {
   display: flex;
   flex-direction: column;
@@ -823,7 +849,7 @@ code {
       <section id="section-dashboard" class="treasury-synthesis">
         <div class="section-heading">
           <div>
-            <h2>Synthèse de trésorerie</h2>
+            <h2 id="treasury-title">Synthèse de trésorerie</h2>
             <p>Comparez le solde réel au solde prévisionnel sur la plage choisie.</p>
           </div>
           <form id="dashboard-range" class="inline-form">
@@ -1889,6 +1915,49 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return state.operations.filter(operation => operation.status === 'reelle' && (operation.fromAccountId === accountId || operation.toAccountId === accountId) && operation.date <= date && (!lastDate || operation.date > lastDate)).sort((first, second) => first.date.localeCompare(second.date));
   }
 
+  function treasurySynthesis(state, start, end) {
+    const inRange = date => date && (!start || date >= start) && (!end || date <= end);
+    const result = {
+      predictedIncome: 0,
+      predictedDebits: 0,
+      predictedPlacements: 0,
+      actualIncome: 0,
+      actualDebits: 0,
+      actualPlacements: 0,
+      exceptional: 0
+    };
+    const recurrenceKind = recurrenceId => state.recurrences.find(recurrence => recurrence.id === recurrenceId)?.kind;
+    state.operations.filter(operation => operation.recurrenceId && operation.status === 'prevue' && (operation.source === 'echeancier' || operation.source === 'carte')).forEach(operation => {
+      const date = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
+      if (!inRange(date)) return;
+      const kind = recurrenceKind(operation.recurrenceId);
+      const amount = Math.abs(roundMoney(operation.programmedAmount ?? operation.amount));
+      if (kind === 'revenu') result.predictedIncome += amount;
+      if (kind === 'prelevement') result.predictedDebits += amount;
+      if (kind === 'placement') result.predictedPlacements += amount;
+    });
+    state.operations.filter(operation => operation.status === 'reelle').forEach(operation => {
+      if (!inRange(operation.date)) return;
+      const amount = Math.abs(roundMoney(operation.amount));
+      if (operation.exceptional) {
+        result.exceptional += amount;
+        return;
+      }
+      const kind = operation.recurrenceId ? recurrenceKind(operation.recurrenceId) : null;
+      const from = state.accounts.find(account => account.id === operation.fromAccountId);
+      const to = state.accounts.find(account => account.id === operation.toAccountId);
+      if (kind === 'revenu' || (!kind && operation.toAccountId && !operation.fromAccountId)) result.actualIncome += amount;
+      else if (kind === 'prelevement' || (!kind && operation.fromAccountId && !operation.toAccountId)) result.actualDebits += amount;
+      else if (kind === 'placement' || (!kind && operation.fromAccountId && operation.toAccountId && (from?.type === 'placement' || to?.type === 'placement'))) result.actualPlacements += amount;
+    });
+    Object.keys(result).forEach(key => {
+      result[key] = roundMoney(result[key]);
+    });
+    result.projectedBalance = roundMoney(result.predictedIncome - result.predictedDebits - result.predictedPlacements);
+    result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualPlacements - result.exceptional);
+    return result;
+  }
+
   function treasuryComparison(state, start, end) {
     const inRange = date => date && (!start || date >= start) && (!end || date <= end);
     const rows = [];
@@ -2000,6 +2069,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     calculateReconciliationDifference,
     reconciliationEffect,
     reconciliationOperations,
+    treasurySynthesis,
     treasuryComparison,
     calendarDays,
     calendarEntries,
@@ -2251,12 +2321,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const start = byId('dashboard-start').value;
     const end = byId('dashboard-end').value;
     renderChart(start, end);
-    const today = todayISO();
+    const synthesis = treasurySynthesis(state, start, end);
+    byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${start} au ${end}` : 'Synthèse de trésorerie';
     byId('dashboard-summary').innerHTML = `
-      <div class="metric"><span>Solde réel actuel</span><strong>${formatCurrency(totalBalanceAt(state, today, 'reelle'))}</strong></div>
-      <div class="metric"><span>Solde prévisionnel actuel</span><strong>${formatCurrency(totalBalanceAt(state, today, 'projectee'))}</strong></div>
-      <div class="metric"><span>Projection en fin de plage</span><strong>${formatCurrency(totalBalanceAt(state, end, 'projectee'))}</strong></div>
-      <div class="metric"><span>Opérations à rapprocher</span><strong>${state.operations.filter(operation => operation.source === 'import' && !operation.reconciled).length}</strong></div>`;
+      <div class="synthesis-line"><span>Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong></span><span>−</span><span>Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong></span><span>−</span><span>Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong></span><span>=</span><strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></div>
+      <div class="synthesis-line"><span>Revenus réels <strong>${formatCurrency(synthesis.actualIncome)}</strong></span><span>−</span><span>Prélèvements réels <strong>${formatCurrency(synthesis.actualDebits)}</strong></span><span>−</span><span>Placements réels <strong>${formatCurrency(synthesis.actualPlacements)}</strong></span><span>−</span><span>Opérations exceptionnelles <strong>${formatCurrency(synthesis.exceptional)}</strong></span><span>=</span><strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong></div>`;
     const comparison = treasuryComparison(state, start, end);
     const typeLabels = { programmee: 'Programmée', rapprochee: 'Réelle rapprochée', exceptionnelle: 'Exceptionnelle', reelle: 'Réelle' };
     byId('comparison-body').innerHTML = comparison.length ? comparison.map(row => `<tr><td><span class="badge ${row.kind === 'programmee' ? 'preview' : row.kind === 'exceptionnelle' ? 'professional' : 'reconciled'}">${escapeHTML(typeLabels[row.kind] || row.kind)}</span></td><td><strong>${escapeHTML(row.label)}</strong><br><small>${escapeHTML(accountName(row.accountId))}</small></td><td>${row.programmedDate ? `${escapeHTML(row.programmedDate)}<br>${formatCurrency(row.programmedAmount)}` : '—'}</td><td>${row.actualDate ? `${escapeHTML(row.actualDate)}<br>${formatCurrency(row.actualAmount)}${row.dateChanged ? '<br><small>Date modifiée</small>' : ''}` : '—'}</td><td>${row.amountDifference === null ? '—' : formatCurrency(row.amountDifference)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Aucune opération sur cette plage.</td></tr>';

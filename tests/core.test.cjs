@@ -273,6 +273,36 @@ test('une opération peut être transformée en échéance récurrente', () => {
   assert.ok(!state.operations.some(operation => operation.id === 'forecast'));
 });
 
+test('la synthèse calcule les soldes prévisionnel et réel par catégorie', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push(makeAccount('placement', 'placement', 0));
+  state.recurrences.push(
+    { id: 'income', label: 'Salaire', kind: 'revenu', amount: 2000, frequency: 'mensuelle', nextDate: '2025-06-30', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true },
+    { id: 'debit', label: 'Loyer', kind: 'prelevement', amount: 700, frequency: 'mensuelle', nextDate: '2025-06-10', anticipationDays: 3, fromAccountId: 'bank', toAccountId: null, active: true },
+    { id: 'placement', label: 'Investissement', kind: 'placement', amount: 300, frequency: 'mensuelle', nextDate: '2025-06-15', anticipationDays: 3, fromAccountId: 'bank', toAccountId: 'placement', active: true }
+  );
+  state.operations.push(
+    makeOperation({ id: 'p-income', date: '2025-06-27', dueDate: '2025-06-30', amount: 2000, toAccountId: 'bank', source: 'echeancier', status: 'prevue', recurrenceId: 'income', programmedAmount: 2000, programmedDueDate: '2025-06-30', reconciled: false }),
+    makeOperation({ id: 'p-debit', date: '2025-06-07', dueDate: '2025-06-10', amount: 700, fromAccountId: 'bank', source: 'echeancier', status: 'prevue', recurrenceId: 'debit', programmedAmount: 700, programmedDueDate: '2025-06-10', reconciled: false }),
+    makeOperation({ id: 'p-placement', date: '2025-06-12', dueDate: '2025-06-15', amount: 300, fromAccountId: 'bank', toAccountId: 'placement', source: 'echeancier', status: 'prevue', recurrenceId: 'placement', programmedAmount: 300, programmedDueDate: '2025-06-15', reconciled: false }),
+    makeOperation({ id: 'a-income', date: '2025-06-30', amount: 1900, toAccountId: 'bank', source: 'reconciliee', recurrenceId: 'income', programmedAmount: 2000, programmedDueDate: '2025-06-30' }),
+    makeOperation({ id: 'a-debit', date: '2025-06-12', amount: 720, fromAccountId: 'bank', source: 'reconciliee', recurrenceId: 'debit', programmedAmount: 700, programmedDueDate: '2025-06-10' }),
+    makeOperation({ id: 'a-placement', date: '2025-06-15', amount: 300, fromAccountId: 'bank', toAccountId: 'placement', source: 'reconciliee', recurrenceId: 'placement', programmedAmount: 300, programmedDueDate: '2025-06-15' }),
+    makeOperation({ id: 'exception', date: '2025-06-23', amount: 50, fromAccountId: 'bank', exceptional: true })
+  );
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 2000);
+  assert.equal(synthesis.predictedDebits, 700);
+  assert.equal(synthesis.predictedPlacements, 300);
+  assert.equal(synthesis.projectedBalance, 1000);
+  assert.equal(synthesis.actualIncome, 1900);
+  assert.equal(synthesis.actualDebits, 720);
+  assert.equal(synthesis.actualPlacements, 300);
+  assert.equal(synthesis.exceptional, 50);
+  assert.equal(synthesis.realBalance, 830);
+});
+
 test('la synthèse compare les opérations programmées, réelles et exceptionnelles', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
