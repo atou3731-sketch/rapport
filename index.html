@@ -326,6 +326,30 @@ input[type="checkbox"] {
   height: 220px;
 }
 
+.reconciliation-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f2f8f3;
+}
+
+.reconciliation-summary strong {
+  font-size: 20px;
+}
+
+.reconciliation-summary strong.zero {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #e7f6ec;
+  color: #157347;
+}
+
+.reconciliation-check {
+  accent-color: var(--primary);
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -417,6 +441,42 @@ code {
 
 .treasury-synthesis {
   margin-bottom: 24px;
+}
+
+.form-grid label {
+  position: relative;
+}
+
+.label-suggestions {
+  position: absolute;
+  z-index: 30;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.label-suggestion {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.label-suggestion:hover,
+.label-suggestion:focus {
+  background: #e0f2e7;
+  color: var(--primary-dark);
 }
 
 .date-input-group {
@@ -777,6 +837,11 @@ code {
           <div class="chart-legend"><span><i class="legend-real"></i>Réalité</span><span><i class="legend-preview"></i>Prévisions</span></div>
           <div id="treasury-chart" class="chart"></div>
         </div>
+        <div class="card">
+          <h3>Comparatif programmé / réel</h3>
+          <p>Montants et dates modifiés, opérations réelles et opérations exceptionnelles.</p>
+          <div class="table-wrap"><table><thead><tr><th>Type</th><th>Libellé</th><th>Programmé</th><th>Réel</th><th>Écart</th></tr></thead><tbody id="comparison-body"></tbody></table></div>
+        </div>
       </section>
 
       <section id="section-accounts" class="page-section">
@@ -802,16 +867,17 @@ code {
         </details>
       </section>
 
-      <section id="section-operations" class="page-section">
+      <section id="section-operations" class="page-section" hidden>
         <div class="section-heading"><div><h2>Saisie rapide d’une opération</h2><p>La validation vous ramènera dans les opérations du compte concerné.</p></div></div>
         <form id="operation-form" class="card form-grid">
           <label>Date<div class="date-input-group"><button type="button" class="button small date-step" data-action="operation-date-minus" aria-label="Reculer d’un jour">−</button><input type="date" id="operation-date" required><button type="button" class="button small date-step" data-action="operation-date-plus" aria-label="Avancer d’un jour">+</button></div><small>Utilisez aussi + ou − au clavier.</small></label>
-          <label>Libellé<input type="text" id="operation-label" list="operation-label-suggestions" autocomplete="off" required placeholder="Tapez D pour retrouver vos libellés"></label><datalist id="operation-label-suggestions"></datalist>
+          <label>Libellé<input type="text" id="operation-label" autocomplete="off" required placeholder="Saisissez une initiale pour voir vos libellés"><div id="operation-label-suggestions" class="label-suggestions" hidden></div></label>
           <label>Direction<select id="operation-direction"><option value="expense">Dépense</option><option value="income">Recette</option><option value="transfer">Virement entre comptes</option></select></label>
           <label>Montant (€)<input type="text" inputmode="decimal" id="operation-amount" required placeholder="0,00"></label>
           <label id="operation-from-group">Compte débité<select id="operation-from-account"></select></label>
           <label id="operation-to-group">Compte crédité<select id="operation-to-account"></select></label>
           <label>Catégorie<input type="text" id="operation-category" placeholder="Logement, alimentation…"></label>
+          <label class="checkbox full"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle (hors échéancier)</label>
           <div id="operation-professional-fields" class="full">
             <label class="checkbox"><input type="checkbox" id="operation-professional"> Opération professionnelle</label>
             <div id="reimbursement-fields" class="form-grid full" hidden>
@@ -837,7 +903,7 @@ code {
         <div class="section-heading"><div><h2>Échéances récurrentes</h2><p>Les bases alimentent les comptes automatiquement. La date prévisionnelle est calculée avant l’échéance.</p></div></div>
         <form id="recurrence-form" class="card form-grid">
           <input type="hidden" id="recurrence-id">
-          <label>Libellé<input type="text" id="recurrence-label" list="recurrence-label-suggestions" autocomplete="off" required placeholder="Tapez D pour retrouver vos libellés"></label><datalist id="recurrence-label-suggestions"></datalist>
+          <label>Libellé<input type="text" id="recurrence-label" autocomplete="off" required placeholder="Saisissez une initiale pour voir vos libellés"><div id="recurrence-label-suggestions" class="label-suggestions" hidden></div></label>
           <label>Base<select id="recurrence-kind"><option value="prelevement">Prélèvement fixe</option><option value="revenu">Revenu prévu</option><option value="placement">Placement régulier</option><option value="virement">Virement périodique</option></select></label>
           <label>Montant (€)<input type="text" inputmode="decimal" id="recurrence-amount" required placeholder="0,00"></label>
           <label>Fréquence<select id="recurrence-frequency"><option value="hebdomadaire">Hebdomadaire</option><option value="mensuelle">Mensuelle</option><option value="annuelle">Annuelle</option></select></label>
@@ -847,7 +913,7 @@ code {
           <label id="recurrence-to-group"><span id="recurrence-to-label">Compte destination</span><select id="recurrence-to-account"></select></label>
           <div class="form-actions full"><button type="submit" class="button">Enregistrer la base</button></div>
         </form>
-        <div class="card inline-form horizon-form">
+        <div class="card inline-form horizon-form" hidden>
           <label>Générer les prévisions jusqu’au <input type="date" id="horizon-date"></label>
           <button type="button" class="button" data-action="generate-recurrences">Générer les échéances</button>
         </div>
@@ -867,6 +933,16 @@ code {
 
       <section id="section-reconciliation" class="page-section">
         <div class="section-heading"><div><h2>Relevés & rapprochement</h2><p>Importez un relevé QIF (aussi XLS, XLSX ou CSV), puis validez les rapprochements proposés.</p></div></div>
+        <form id="bank-reconciliation-form" class="card form-grid">
+          <h3 class="full">Rapprochement bancaire automatique</h3>
+          <label>Compte<select id="reconciliation-account" required></select></label>
+          <label>Date du rapprochement<input type="date" id="reconciliation-date" required></label>
+          <label>Solde initial (€)<input type="text" inputmode="decimal" id="reconciliation-initial" required></label>
+          <label>Solde final (€)<input type="text" inputmode="decimal" id="reconciliation-final" required placeholder="Solde du relevé"></label>
+          <div class="full reconciliation-summary"><span>Écart à justifier</span><strong id="reconciliation-difference">—</strong><small id="reconciliation-initial-note"></small></div>
+          <div class="form-actions full"><button type="button" class="button secondary" data-action="confirm-reconciliation-initial">Confirmer le solde initial</button><button type="submit" class="button">Enregistrer le rapprochement</button></div>
+        </form>
+        <div class="card"><h3>Opérations à pointer</h3><p>Cochez les opérations justifiant l’écart. Le rapprochement devient vert lorsque l’écart est nul.</p><div id="reconciliation-operations"></div></div>
         <form id="statement-form" class="card form-grid">
           <label>Fichier de relevé QIF<input type="file" id="statement-file" accept=".qif,.xls,.xlsx,.csv" required></label>
           <label>Compte bancaire concerné<select id="statement-account" required></select></label>
@@ -1019,7 +1095,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       },
       accounts: [],
       operations: [],
-      recurrences: []
+      recurrences: [],
+      reconciliations: []
     };
   }
 
@@ -1047,6 +1124,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       dueDate: parseISO(operation.dueDate) ? String(operation.dueDate).slice(0, 10) : null,
       label: String(operation.label),
       amount: Math.abs(roundMoney(operation.amount || 0)),
+      programmedAmount: operation.programmedAmount !== null && operation.programmedAmount !== undefined ? Math.abs(roundMoney(operation.programmedAmount)) : null,
+      programmedDate: parseISO(operation.programmedDate) ? String(operation.programmedDate).slice(0, 10) : null,
+      programmedDueDate: parseISO(operation.programmedDueDate) ? String(operation.programmedDueDate).slice(0, 10) : null,
+      exceptional: Boolean(operation.exceptional),
       fromAccountId: operation.fromAccountId && accountIds.has(String(operation.fromAccountId)) ? String(operation.fromAccountId) : null,
       toAccountId: operation.toAccountId && accountIds.has(String(operation.toAccountId)) ? String(operation.toAccountId) : null,
       category: String(operation.category || ''),
@@ -1076,6 +1157,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       toAccountId: recurrence.toAccountId ? String(recurrence.toAccountId) : null,
       active: recurrence.active !== false
     })) : [];
+    state.reconciliations = Array.isArray(input.reconciliations) ? input.reconciliations.filter(reconciliation => reconciliation && reconciliation.accountId && reconciliation.date).map(reconciliation => ({
+      id: String(reconciliation.id || uid()),
+      accountId: String(reconciliation.accountId),
+      date: String(reconciliation.date).slice(0, 10),
+      initialBalance: roundMoney(reconciliation.initialBalance || 0),
+      finalBalance: roundMoney(reconciliation.finalBalance || 0),
+      checkedOperationIds: Array.isArray(reconciliation.checkedOperationIds) ? reconciliation.checkedOperationIds.map(String) : [],
+      difference: roundMoney(reconciliation.difference || 0)
+    })) : [];
     return state;
   }
 
@@ -1085,22 +1175,27 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return addMonths(value, 1);
   }
 
-  function generateRecurringOperations(state, horizon) {
+  function generateRecurringOperations(state, horizon, referenceDate = null) {
     let created = 0;
     state.recurrences.filter(recurrence => recurrence.active).forEach(recurrence => {
       let cursor = recurrence.nextDate;
-      if (!parseISO(cursor) || !parseISO(horizon)) return;
+      const anticipation = Number.isFinite(Number(recurrence.anticipationDays)) ? Number(recurrence.anticipationDays) : state.settings.anticipationDays;
+      const ruleHorizon = referenceDate ? addDays(referenceDate, anticipation) : horizon;
+      if (!parseISO(cursor) || !parseISO(ruleHorizon)) return;
       let guard = 0;
-      while (cursor <= horizon && guard < 240) {
+      while (cursor <= ruleHorizon && guard < 240) {
         const sourceKey = `recurrence:${recurrence.id}:${cursor}`;
         if (!state.operations.some(operation => operation.sourceKey === sourceKey)) {
-          const anticipation = Number.isFinite(Number(recurrence.anticipationDays)) ? Number(recurrence.anticipationDays) : state.settings.anticipationDays;
           state.operations.push({
             id: uid(),
             date: addDays(cursor, -anticipation),
             dueDate: cursor,
             label: recurrence.label,
             amount: Math.abs(roundMoney(recurrence.amount || 0)),
+            programmedAmount: Math.abs(roundMoney(recurrence.amount || 0)),
+            programmedDate: addDays(cursor, -anticipation),
+            programmedDueDate: cursor,
+            exceptional: false,
             fromAccountId: recurrence.fromAccountId || null,
             toAccountId: recurrence.toAccountId || null,
             category: recurrence.kind,
@@ -1123,6 +1218,50 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (guard > 0) recurrence.nextDate = cursor;
     });
     return created;
+  }
+
+  function limitRecurringOperationsToWindow(state, referenceDate) {
+    const removed = new Set();
+    const earliest = new Map();
+    state.operations.filter(operation => operation.status === 'prevue' && operation.source === 'echeancier' && operation.recurrenceId && operation.dueDate).forEach(operation => {
+      const recurrence = state.recurrences.find(item => item.id === operation.recurrenceId);
+      if (!recurrence) return;
+      const anticipation = Number.isFinite(Number(recurrence.anticipationDays)) ? Number(recurrence.anticipationDays) : state.settings.anticipationDays;
+      if (operation.dueDate <= addDays(referenceDate, anticipation)) return;
+      removed.add(operation.id);
+      const current = earliest.get(recurrence.id);
+      if (!current || operation.dueDate < current) earliest.set(recurrence.id, operation.dueDate);
+    });
+    if (!removed.size) return 0;
+    state.operations = state.operations.filter(operation => !removed.has(operation.id));
+    earliest.forEach((date, recurrenceId) => {
+      const recurrence = state.recurrences.find(item => item.id === recurrenceId);
+      if (recurrence && date < recurrence.nextDate) recurrence.nextDate = date;
+    });
+    return removed.size;
+  }
+
+  function convertOperationToRecurrence(state, operationId) {
+    const operation = state.operations.find(item => item.id === operationId);
+    if (!operation || operation.recurrenceId) return null;
+    const isTransfer = Boolean(operation.fromAccountId && operation.toAccountId);
+    const kind = isTransfer ? 'virement' : operation.fromAccountId ? 'prelevement' : 'revenu';
+    const forecast = operation.status === 'prevue';
+    const recurrence = {
+      id: uid(),
+      label: operation.label,
+      kind,
+      amount: Math.abs(roundMoney(operation.amount || 0)),
+      frequency: 'mensuelle',
+      nextDate: forecast ? (operation.dueDate || operation.date) : addMonths(operation.date, 1),
+      anticipationDays: forecast && operation.dueDate ? Math.max(0, diffDays(operation.date, operation.dueDate)) : state.settings.anticipationDays,
+      fromAccountId: operation.fromAccountId || null,
+      toAccountId: operation.toAccountId || null,
+      active: true
+    };
+    state.recurrences.push(recurrence);
+    if (forecast) state.operations = state.operations.filter(item => item.id !== operationId);
+    return recurrence;
   }
 
   function operationEffects(operation) {
@@ -1224,6 +1363,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!normalizedQuery) return [];
     const labels = items.map(item => String(item?.label || '').trim().toUpperCase()).filter(label => label && label.startsWith(normalizedQuery));
     return [...new Set(labels)].slice(0, 50);
+  }
+
+  function automaticTransferLabel(state, fromAccountId, toAccountId) {
+    const from = state.accounts.find(account => account.id === fromAccountId);
+    const to = state.accounts.find(account => account.id === toAccountId);
+    return from && to ? `VIREMENT ${from.name} → ${to.name}`.toUpperCase() : 'VIREMENT';
   }
 
   function parseDateValue(value) {
@@ -1711,6 +1856,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const imported = state.operations.find(operation => operation.id === match.importedId);
       const forecast = state.operations.find(operation => operation.id === match.forecastId);
       if (!imported || !forecast || imported.reconciled || forecast.status !== 'prevue') return;
+      if (forecast.programmedAmount === null || forecast.programmedAmount === undefined) forecast.programmedAmount = forecast.amount;
+      if (!forecast.programmedDate) forecast.programmedDate = forecast.date;
+      if (!forecast.programmedDueDate) forecast.programmedDueDate = forecast.dueDate || forecast.date;
+      forecast.exceptional = Boolean(forecast.exceptional || imported.exceptional);
       forecast.date = imported.date;
       forecast.label = imported.label;
       forecast.amount = imported.amount;
@@ -1725,6 +1874,61 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
     state.operations = state.operations.filter(operation => !removed.has(operation.id));
     return count;
+  }
+
+  function calculateReconciliationDifference(initialBalance, finalBalance, effects) {
+    const pointed = (effects || []).reduce((total, effect) => total + Number(effect || 0), 0);
+    return roundMoney((Number(finalBalance) || 0) - (Number(initialBalance) || 0) - pointed);
+  }
+
+  function reconciliationEffect(operation, accountId) {
+    return roundMoney(operationEffects(operation).filter(effect => effect.accountId === accountId).reduce((total, effect) => total + effect.amount, 0));
+  }
+
+  function reconciliationOperations(state, accountId, date, lastDate) {
+    return state.operations.filter(operation => operation.status === 'reelle' && (operation.fromAccountId === accountId || operation.toAccountId === accountId) && operation.date <= date && (!lastDate || operation.date > lastDate)).sort((first, second) => first.date.localeCompare(second.date));
+  }
+
+  function treasuryComparison(state, start, end) {
+    const inRange = date => date && (!start || date >= start) && (!end || date <= end);
+    const rows = [];
+    state.operations.filter(operation => operation.source === 'echeancier' || operation.source === 'carte' || operation.source === 'reconciliee').forEach(operation => {
+      const programmedDate = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
+      const actualDate = operation.status === 'reelle' ? operation.date : null;
+      if (!inRange(actualDate || programmedDate) && !inRange(programmedDate)) return;
+      const programmedAmount = operation.programmedAmount ?? operation.amount;
+      const actualAmount = operation.status === 'reelle' ? operation.amount : null;
+      rows.push({
+        id: operation.id,
+        kind: operation.status === 'reelle' ? 'rapprochee' : 'programmee',
+        label: operation.label,
+        accountId: operation.fromAccountId || operation.toAccountId,
+        programmedDate,
+        programmedAmount,
+        actualDate,
+        actualAmount,
+        amountDifference: actualAmount === null ? null : roundMoney(actualAmount - programmedAmount),
+        dateChanged: actualDate ? actualDate !== programmedDate : false,
+        exceptional: Boolean(operation.exceptional)
+      });
+    });
+    state.operations.filter(operation => operation.status === 'reelle' && operation.source !== 'echeancier' && operation.source !== 'carte' && operation.source !== 'reconciliee').forEach(operation => {
+      if (!inRange(operation.date)) return;
+      rows.push({
+        id: operation.id,
+        kind: operation.exceptional ? 'exceptionnelle' : 'reelle',
+        label: operation.label,
+        accountId: operation.fromAccountId || operation.toAccountId,
+        programmedDate: null,
+        programmedAmount: null,
+        actualDate: operation.date,
+        actualAmount: operation.amount,
+        amountDifference: null,
+        dateChanged: false,
+        exceptional: Boolean(operation.exceptional)
+      });
+    });
+    return rows.sort((first, second) => String(first.actualDate || first.programmedDate).localeCompare(String(second.actualDate || second.programmedDate)));
   }
 
   function calendarDays(cursor) {
@@ -1758,29 +1962,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         status: 'prevue'
       });
     });
-    state.recurrences.filter(recurrence => recurrence.active && (recurrence.fromAccountId === accountId || recurrence.toAccountId === accountId)).forEach(recurrence => {
-      let cursor = recurrence.nextDate;
-      if (!parseISO(cursor)) return;
-      let guard = 0;
-      while (cursor < start && guard < 240) {
-        cursor = nextOccurrence(cursor, recurrence.frequency);
-        guard += 1;
-      }
-      if (cursor < start) return;
-      guard = 0;
-      while (cursor <= end && guard < 240) {
-        const exists = state.operations.some(operation => operation.recurrenceId === recurrence.id && operation.dueDate === cursor);
-        if (!exists) entries.push({
-          date: cursor,
-          type: 'recurrence',
-          label: recurrence.label,
-          amount: recurrence.amount,
-          status: 'prevue'
-        });
-        cursor = nextOccurrence(cursor, recurrence.frequency);
-        guard += 1;
-      }
-    });
     return entries.sort((first, second) => first.date.localeCompare(second.date) || first.type.localeCompare(second.type));
   }
 
@@ -1798,12 +1979,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     normalizeState,
     nextOccurrence,
     generateRecurringOperations,
+    limitRecurringOperationsToWindow,
+    convertOperationToRecurrence,
     operationEffects,
     balanceAt,
     totalBalanceAt,
     generateCardDebit,
     normalizeHeader,
     labelSuggestions,
+    automaticTransferLabel,
     parseDateValue,
     parseAmountValue,
     rowsToOperations,
@@ -1813,6 +1997,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     addImportedOperations,
     moneyToState,
     moneyQIFToState,
+    calculateReconciliationDifference,
+    reconciliationEffect,
+    reconciliationOperations,
+    treasuryComparison,
     calendarDays,
     calendarEntries,
     findMatches,
@@ -1827,6 +2015,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   let activeAccountId = null;
   let activeAccountPanel = 'operations';
   let calendarCursor = null;
+  let reconciliationContext = { accountId: null, date: null, loadedInitial: 0, initialConfirmed: false, lastDate: null, checked: new Set() };
   const byId = id => document.getElementById(id);
   const escapeHTML = value => String(value ?? '').replace(/[&<>'"]/g, character => ({
     '&': '&amp;',
@@ -1873,6 +2062,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     setOptions('card-account', state.accounts.filter(account => account.type === 'card'), byId('card-account')?.value, 'Compte carte…');
     setOptions('card-bank-account', state.accounts, byId('card-bank-account')?.value, 'Compte bancaire…', account => account.type === 'bank');
     setOptions('statement-account', state.accounts, byId('statement-account')?.value, 'Compte crédité ou débité…', account => account.type === 'bank');
+    setOptions('reconciliation-account', state.accounts, byId('reconciliation-account')?.value, 'Compte bancaire…', account => account.type === 'bank');
   }
 
   function calendarMonthLabel(cursor) {
@@ -1933,7 +2123,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function renderAccountView() {
     const account = state.accounts.find(item => item.id === activeAccountId);
     if (!account) {
+      const operationForm = byId('operation-form');
       byId('account-view').innerHTML = '<p class="empty">Ajoutez un compte dans le gestionnaire ci-dessous pour afficher ses opérations et son échéancier.</p>';
+      if (operationForm) byId('section-operations').appendChild(operationForm);
       return;
     }
     const today = todayISO();
@@ -1943,13 +2135,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const operationRows = operations.length ? operations.map(operation => {
       const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId === account.id ? '−' : '+';
       const counterpart = operation.fromAccountId === account.id ? (operation.toAccountId ? accountName(operation.toAccountId) : 'Extérieur') : (operation.fromAccountId ? accountName(operation.fromAccountId) : 'Extérieur');
-      return `<tr><td>${escapeHTML(operation.date)}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${operationBadges(operation)}</td><td><button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button></td></tr>`;
+      return `<tr><td>${escapeHTML(operation.date)}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Aucune opération pour ce compte.</td></tr>';
     const subtab = (id, label) => `<button type="button" role="tab" aria-selected="${activeAccountPanel === id}" class="account-subtab ${activeAccountPanel === id ? 'active' : ''}" data-action="account-panel" data-panel="${id}">${label}</button>`;
-    const panel = activeAccountPanel === 'calendar'
-      ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>`
-      : `<section class="account-panel"><h3>Opérations du compte</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
-    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${panel}</div>`;
+    const operationForm = byId('operation-form');
+    const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
+    const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
+    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
+    const operationFormSlot = byId('account-operation-form-slot');
+    if (operationForm && operationFormSlot) operationFormSlot.appendChild(operationForm);
   }
 
   function renderAccounts() {
@@ -1961,11 +2155,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }).join('') : '<tr><td colspan="6" class="empty">Ajoutez votre premier compte.</td></tr>';
   }
 
+  function operationRowActions(operation) {
+    const canConvert = !operation.recurrenceId && operation.source !== 'echeancier' && operation.source !== 'carte';
+    return `${canConvert ? `<button type="button" class="button small secondary" data-action="operation-to-recurrence" data-id="${escapeHTML(operation.id)}">Transformer en échéance</button> ` : ''}<button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button>`;
+  }
+
   function operationBadges(operation) {
     const badges = [];
     if (operation.status === 'prevue') badges.push('<span class="badge preview">Prévision</span>');
     if (operation.source === 'import') badges.push('<span class="badge imported">À rapprocher</span>');
     if (operation.source === 'reconciliee') badges.push('<span class="badge reconciled">Rapprochée</span>');
+    if (operation.exceptional) badges.push('<span class="badge imported">Exceptionnelle</span>');
     if (operation.professional) badges.push('<span class="badge professional">Professionnel</span>');
     if (operation.reimbursement) badges.push('<span class="badge reimbursed">Remboursé</span>');
     return badges.join(' ');
@@ -1985,7 +2185,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const accounts = operation.fromAccountId && operation.toAccountId ? `${escapeHTML(accountName(operation.fromAccountId))} → ${escapeHTML(accountName(operation.toAccountId))}` : escapeHTML(accountName(operation.fromAccountId || operation.toAccountId));
       const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId ? '−' : '+';
       const reimbursement = operation.reimbursement ? `<br><small>Remboursement : ${formatCurrency(operation.reimbursement.amount)} le ${escapeHTML(operation.reimbursement.date)}</small>` : '';
-      return `<tr><td>${escapeHTML(operation.date)}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(operation.dueDate)}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td><button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button></td></tr>`;
+      return `<tr><td>${escapeHTML(operation.date)}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(operation.dueDate)}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Aucune opération.</td></tr>';
   }
 
@@ -2057,9 +2257,109 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       <div class="metric"><span>Solde prévisionnel actuel</span><strong>${formatCurrency(totalBalanceAt(state, today, 'projectee'))}</strong></div>
       <div class="metric"><span>Projection en fin de plage</span><strong>${formatCurrency(totalBalanceAt(state, end, 'projectee'))}</strong></div>
       <div class="metric"><span>Opérations à rapprocher</span><strong>${state.operations.filter(operation => operation.source === 'import' && !operation.reconciled).length}</strong></div>`;
+    const comparison = treasuryComparison(state, start, end);
+    const typeLabels = { programmee: 'Programmée', rapprochee: 'Réelle rapprochée', exceptionnelle: 'Exceptionnelle', reelle: 'Réelle' };
+    byId('comparison-body').innerHTML = comparison.length ? comparison.map(row => `<tr><td><span class="badge ${row.kind === 'programmee' ? 'preview' : row.kind === 'exceptionnelle' ? 'professional' : 'reconciled'}">${escapeHTML(typeLabels[row.kind] || row.kind)}</span></td><td><strong>${escapeHTML(row.label)}</strong><br><small>${escapeHTML(accountName(row.accountId))}</small></td><td>${row.programmedDate ? `${escapeHTML(row.programmedDate)}<br>${formatCurrency(row.programmedAmount)}` : '—'}</td><td>${row.actualDate ? `${escapeHTML(row.actualDate)}<br>${formatCurrency(row.actualAmount)}${row.dateChanged ? '<br><small>Date modifiée</small>' : ''}` : '—'}</td><td>${row.amountDifference === null ? '—' : formatCurrency(row.amountDifference)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Aucune opération sur cette plage.</td></tr>';
+  }
+
+  function currentReconciliationEffects() {
+    return Array.from(reconciliationContext.checked).map(operationId => {
+      const operation = state.operations.find(item => item.id === operationId);
+      return operation ? reconciliationEffect(operation, reconciliationContext.accountId) : 0;
+    });
+  }
+
+  function updateReconciliationDifference() {
+    const initial = parseAmountValue(byId('reconciliation-initial').value);
+    const final = parseAmountValue(byId('reconciliation-final').value);
+    const element = byId('reconciliation-difference');
+    if (initial === null || final === null) {
+      element.textContent = '—';
+      element.classList.remove('zero');
+      return;
+    }
+    const difference = calculateReconciliationDifference(initial, final, currentReconciliationEffects());
+    element.textContent = formatCurrency(difference);
+    element.classList.toggle('zero', Math.abs(difference) < 0.005);
+  }
+
+  function renderReconciliationOperations() {
+    if (!reconciliationContext.accountId) {
+      byId('reconciliation-operations').innerHTML = '<p class="empty">Choisissez un compte bancaire.</p>';
+      return;
+    }
+    const operations = reconciliationOperations(state, reconciliationContext.accountId, reconciliationContext.date, reconciliationContext.lastDate);
+    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th></tr></thead><tbody>${operations.map(operation => `<tr><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(operation.date)}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td>${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
+  }
+
+  function loadReconciliationContext() {
+    const accountId = byId('reconciliation-account').value;
+    const date = byId('reconciliation-date').value || todayISO();
+    if (!accountId) {
+      reconciliationContext = { accountId: null, date, loadedInitial: 0, initialConfirmed: false, lastDate: null, checked: new Set() };
+      byId('reconciliation-initial-note').textContent = '';
+      renderReconciliationOperations();
+      updateReconciliationDifference();
+      return;
+    }
+    const account = state.accounts.find(item => item.id === accountId);
+    const records = state.reconciliations.filter(reconciliation => reconciliation.accountId === accountId).sort((first, second) => first.date.localeCompare(second.date));
+    const sameDate = records.find(reconciliation => reconciliation.date === date);
+    const previous = records.slice().reverse().find(reconciliation => reconciliation.date <= date);
+    const initial = sameDate ? sameDate.initialBalance : previous ? previous.finalBalance : Number(account.initialBalance) || 0;
+    const lastDate = sameDate ? sameDate.date : previous ? previous.date : account.initialDate;
+    reconciliationContext = {
+      accountId,
+      date,
+      loadedInitial: roundMoney(initial),
+      initialConfirmed: true,
+      lastDate,
+      checked: new Set(sameDate ? sameDate.checkedOperationIds : [])
+    };
+    byId('reconciliation-initial').value = initial;
+    byId('reconciliation-final').value = sameDate ? sameDate.finalBalance : '';
+    byId('reconciliation-initial-note').textContent = previous || sameDate ? `Dernier relevé enregistré le ${lastDate} · solde ${formatCurrency(initial)}` : `Solde initial du compte · ${account.initialDate}`;
+    renderReconciliationOperations();
+    updateReconciliationDifference();
+  }
+
+  function saveBankReconciliation() {
+    const accountId = byId('reconciliation-account').value;
+    const date = byId('reconciliation-date').value;
+    const initial = parseAmountValue(byId('reconciliation-initial').value);
+    const final = parseAmountValue(byId('reconciliation-final').value);
+    if (!accountId || !parseISO(date) || initial === null || final === null) {
+      alert('Renseignez le compte, la date et les deux soldes.');
+      return;
+    }
+    if (roundMoney(initial) !== reconciliationContext.loadedInitial && !reconciliationContext.initialConfirmed) {
+      if (!confirm('Le solde initial diffère du dernier relevé enregistré. Confirmer cette modification ?')) return;
+      reconciliationContext.initialConfirmed = true;
+    }
+    const difference = calculateReconciliationDifference(initial, final, currentReconciliationEffects());
+    const existing = state.reconciliations.find(reconciliation => reconciliation.accountId === accountId && reconciliation.date === date);
+    const record = {
+      id: existing?.id || uid(),
+      accountId,
+      date,
+      initialBalance: roundMoney(initial),
+      finalBalance: roundMoney(final),
+      checkedOperationIds: Array.from(reconciliationContext.checked),
+      difference
+    };
+    if (existing) Object.assign(existing, record);
+    else state.reconciliations.push(record);
+    saveState();
+    loadReconciliationContext();
+    alert(Math.abs(difference) < 0.005 ? 'Rapprochement au vert : écart nul.' : `Rapprochement enregistré avec un écart de ${formatCurrency(difference)}.`);
   }
 
   function renderReconciliation() {
+    if (!reconciliationContext.accountId || reconciliationContext.accountId !== byId('reconciliation-account').value || reconciliationContext.date !== byId('reconciliation-date').value) loadReconciliationContext();
+    else {
+      renderReconciliationOperations();
+      updateReconciliationDifference();
+    }
     const imported = state.operations.filter(operation => operation.source === 'import' && !operation.reconciled).sort((first, second) => first.date.localeCompare(second.date));
     byId('imported-body').innerHTML = imported.length ? imported.map(operation => `<tr><td>${escapeHTML(operation.date)}</td><td>${escapeHTML(operation.label)}</td><td>${escapeHTML(accountName(operation.fromAccountId || operation.toAccountId))}</td><td>${formatCurrency(operation.amount)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Aucune opération importée en attente.</td></tr>';
     byId('matches-body').innerHTML = currentMatches.length ? currentMatches.map((match, index) => {
@@ -2084,7 +2384,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function refresh(generate = false) {
     if (generate) {
-      generateRecurringOperations(state, addDays(todayISO(), Number(state.settings.horizonDays) || 365));
+      const today = todayISO();
+      limitRecurringOperationsToWindow(state, today);
+      generateRecurringOperations(state, today, today);
       generateAutomaticCardDebits(state);
     }
     saveState();
@@ -2109,6 +2411,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('account-initial-date').value = todayISO();
     byId('account-type').value = 'bank';
     toggleAccountCardFields();
+  }
+
+  function updateTransferLabel() {
+    if (byId('operation-direction').value !== 'transfer') return;
+    const label = automaticTransferLabel(state, byId('operation-from-account').value, byId('operation-to-account').value);
+    byId('operation-label').value = label;
+    updateLabelSuggestions(byId('operation-label'));
   }
 
   function updateOperationDirectionFields() {
@@ -2157,7 +2466,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const isOperation = input.id === 'operation-label';
     const source = isOperation ? state.operations : state.recurrences;
     const list = byId(isOperation ? 'operation-label-suggestions' : 'recurrence-label-suggestions');
-    list.innerHTML = labelSuggestions(source, input.value).map(label => `<option value="${escapeHTML(label)}"></option>`).join('');
+    const suggestions = labelSuggestions(source, input.value);
+    list.innerHTML = suggestions.map(label => `<button type="button" class="label-suggestion" data-action="select-label-suggestion" data-target="${input.id}" data-value="${escapeHTML(label)}">${escapeHTML(label)}</button>`).join('');
+    list.hidden = suggestions.length === 0;
   }
 
   function handleLabelInput(event) {
@@ -2172,6 +2483,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function resetOperationForm() {
     byId('operation-form').reset();
     byId('operation-label-suggestions').innerHTML = '';
+    byId('operation-label-suggestions').hidden = true;
     byId('operation-date').value = todayISO();
     byId('operation-direction').value = 'expense';
     byId('operation-reimbursement-date').value = todayISO();
@@ -2181,6 +2493,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function resetRecurrenceForm() {
     byId('recurrence-form').reset();
     byId('recurrence-label-suggestions').innerHTML = '';
+    byId('recurrence-label-suggestions').hidden = true;
     byId('recurrence-id').value = '';
     byId('recurrence-kind').value = 'prelevement';
     byId('recurrence-frequency').value = 'mensuelle';
@@ -2230,8 +2543,20 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         stepOperationDate(event.key === '-' || event.code === 'NumpadSubtract' ? -1 : 1);
       }
     });
-    ['operation-label', 'recurrence-label'].forEach(id => byId(id).addEventListener('input', handleLabelInput));
-    byId('operation-direction').addEventListener('change', updateOperationDirectionFields);
+    ['operation-label', 'recurrence-label'].forEach(id => {
+      const input = byId(id);
+      input.addEventListener('input', handleLabelInput);
+      input.addEventListener('focus', () => updateLabelSuggestions(input));
+      input.addEventListener('blur', () => setTimeout(() => {
+        byId(id === 'operation-label' ? 'operation-label-suggestions' : 'recurrence-label-suggestions').hidden = true;
+      }, 150));
+    });
+    byId('operation-direction').addEventListener('change', () => {
+      updateOperationDirectionFields();
+      updateTransferLabel();
+    });
+    byId('operation-from-account').addEventListener('change', updateTransferLabel);
+    byId('operation-to-account').addEventListener('change', updateTransferLabel);
     byId('operation-professional').addEventListener('change', updateReimbursementFields);
     byId('operation-reimbursed').addEventListener('change', updateReimbursementFields);
     byId('recurrence-kind').addEventListener('change', updateRecurrenceKindFields);
@@ -2284,6 +2609,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         fromAccountId: direction === 'income' ? null : byId('operation-from-account').value || null,
         toAccountId: direction === 'expense' ? null : byId('operation-to-account').value || null,
         category: byId('operation-category').value.trim(),
+        exceptional: byId('operation-exceptional').checked,
         status: 'reelle',
         source: 'manuelle',
         professional: direction !== 'transfer' && byId('operation-professional').checked,
@@ -2295,6 +2621,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         importBatchId: null,
         reconciled: true
       };
+      if (direction === 'transfer') operation.label = automaticTransferLabel(state, operation.fromAccountId, operation.toAccountId);
       if (!operation.fromAccountId && !operation.toAccountId) {
         alert('Choisissez au moins un compte.');
         return;
@@ -2381,6 +2708,24 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       card.debitDate = debitDate;
       byId('card-form').reset();
       refresh(true);
+    });
+    byId('reconciliation-account').addEventListener('change', loadReconciliationContext);
+    byId('reconciliation-date').addEventListener('change', loadReconciliationContext);
+    byId('reconciliation-initial').addEventListener('input', () => {
+      reconciliationContext.initialConfirmed = false;
+      byId('reconciliation-initial-note').textContent = 'Modification du solde initial à confirmer.';
+      updateReconciliationDifference();
+    });
+    byId('reconciliation-final').addEventListener('input', updateReconciliationDifference);
+    byId('bank-reconciliation-form').addEventListener('submit', event => {
+      event.preventDefault();
+      saveBankReconciliation();
+    });
+    document.addEventListener('change', event => {
+      if (!event.target.classList.contains('reconciliation-check')) return;
+      if (event.target.checked) reconciliationContext.checked.add(event.target.dataset.id);
+      else reconciliationContext.checked.delete(event.target.dataset.id);
+      updateReconciliationDifference();
     });
     byId('statement-form').addEventListener('submit', async event => {
       event.preventDefault();
@@ -2472,6 +2817,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!button) return;
       const id = button.dataset.id;
       const action = button.dataset.action;
+      if (action === 'select-label-suggestion') {
+        const input = byId(button.dataset.target);
+        input.value = button.dataset.value;
+        byId(input.id === 'operation-label' ? 'operation-label-suggestions' : 'recurrence-label-suggestions').hidden = true;
+        input.focus();
+      }
       if (action === 'operation-date-minus') stepOperationDate(-1);
       if (action === 'operation-date-plus') stepOperationDate(1);
       if (action === 'select-account') {
@@ -2497,7 +2848,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('operation-from-account').value = id;
         byId('operation-to-account').value = '';
         updateOperationDirectionFields();
-        showSection('operations');
+        activeAccountPanel = 'operations';
+        showSection('accounts');
+        renderAccountTabs();
         scrollToElement(byId('operation-form'));
       }
       if (action === 'new-recurrence-for-account') {
@@ -2510,6 +2863,32 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         scrollToElement(byId('recurrence-form'));
       }
       if (action === 'reset-account-form') resetAccountForm();
+      if (action === 'confirm-reconciliation-initial') {
+        const initial = parseAmountValue(byId('reconciliation-initial').value);
+        if (initial === null) {
+          alert('Saisissez un solde initial valide.');
+          return;
+        }
+        if (confirm('Confirmer la modification du solde initial ?')) {
+          reconciliationContext.loadedInitial = roundMoney(initial);
+          reconciliationContext.initialConfirmed = true;
+          byId('reconciliation-initial-note').textContent = 'Solde initial confirmé.';
+          updateReconciliationDifference();
+        }
+      }
+      if (action === 'operation-to-recurrence') {
+        const recurrence = convertOperationToRecurrence(state, id);
+        if (!recurrence) {
+          alert('Cette opération ne peut pas être transformée en échéance.');
+          return;
+        }
+        activeAccountId = recurrence.fromAccountId || recurrence.toAccountId;
+        activeAccountPanel = 'calendar';
+        refresh(true);
+        showSection('accounts');
+        renderAccountTabs();
+        alert('Opération transformée en échéance mensuelle.');
+      }
       if (action === 'delete-operation') {
         if (confirm('Supprimer cette opération ?')) {
           state.operations = state.operations.filter(operation => operation.id !== id);
@@ -2575,14 +2954,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         refresh();
       }
       if (action === 'generate-recurrences') {
-        const horizon = byId('horizon-date').value;
-        if (!parseISO(horizon)) {
-          alert('Choisissez une date d’horizon valide.');
-          return;
-        }
-        const created = generateRecurringOperations(state, horizon);
+        const today = todayISO();
+        limitRecurringOperationsToWindow(state, today);
+        const created = generateRecurringOperations(state, today, today);
         refresh();
-        alert(`${created} échéance(s) prévisionnelle(s) générée(s).`);
+        alert(`${created} échéance(s) prévisionnelle(s) générée(s) dans la fenêtre d’anticipation.`);
       }
       if (action === 'detect-matches') {
         currentMatches = findMatches(state, state.settings.matchToleranceDays);
@@ -2620,6 +2996,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('settings-horizon-days').value = state.settings.horizonDays;
     byId('settings-match-tolerance').value = state.settings.matchToleranceDays;
     byId('card-debit-date').value = addMonths(todayISO(), 1);
+    byId('reconciliation-date').value = todayISO();
     bindEvents();
     resetAccountForm();
     resetOperationForm();

@@ -8,12 +8,13 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 
 - Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
 - Hiérarchie visuelle **compte bancaire → carte bleue**, avec des sous-onglets **Opérations** et **Échéancier** dans chaque compte.
-- Opérations manuelles : dépenses, recettes et virements entre comptes, date conservée après validation, boutons et touches `+`/`−`, suggestions de libellés en majuscules.
+- Opérations manuelles dans le sous-onglet de chaque compte : date conservée après validation, boutons et touches `+`/`−`, suggestions cliquables en majuscules pour toute initiale, libellé automatique des virements et transformation en échéance.
+- Case **Opération exceptionnelle** et comparatif dans la synthèse entre opérations programmées, réelles modifiées et exceptionnelles.
 - Tableaux triés par date croissante.
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
 - Génération automatique des prévisions sur l’horizon choisi. Par défaut, une opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable.
 - Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
-- Import de relevés QIF (ainsi que XLS, XLSX et CSV), puis propositions de rapprochement à valider.
+- Import de relevés QIF (ainsi que XLS, XLSX et CSV), propositions de rapprochement à valider et rapprochement bancaire automatique avec soldes, pointage et écart vert à zéro.
 - Opérations professionnelles avec remboursement daté et montant.
 - Synthèse de trésorerie toujours visible en pleine largeur, avec le mois en cours par défaut et un graphique compact pour laisser la suite de la page accessible.
 - Import de comptes et opérations depuis Money en QIF ou JSON et export/sauvegarde JSON.
@@ -79,7 +80,7 @@ Un virement peut préciser `compteDestination` dans le JSON. Les champs `profess
 node --test tests/core.test.cjs
 ```
 
-Les tests couvrent les échéances, les soldes, les remboursements, les débits carte, les imports QIF et Money, le rapprochement et la lecture de vrais classeurs XLS/XLSX.
+Les tests couvrent les échéances et leur fenêtre d’anticipation, les soldes, les remboursements, les débits carte, les conversions en échéance, le comparatif programmé/réel, les imports QIF et Money, le rapprochement bancaire et la lecture de vrais classeurs XLS/XLSX.
 
 ## Bibliothèque tierce
 

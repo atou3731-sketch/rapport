@@ -71,6 +71,7 @@ test('les suggestions de libellés sont en majuscules et filtrées par initiale'
   const items = [{ label: 'loyer' }, { label: 'Dépense carte' }, { label: 'Salaire' }, { label: 'dépenses' }];
   assert.deepEqual(api.labelSuggestions(items, 'd'), ['DÉPENSE CARTE', 'DÉPENSES']);
   assert.deepEqual(api.labelSuggestions(items, ''), []);
+  assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'Courant' }, { id: 'b', name: 'Épargne' }] }, 'a', 'b'), 'VIREMENT COURANT → ÉPARGNE');
 });
 
 test('les échéances sont anticipées, générées une seule fois et exclues du réel', () => {
@@ -97,6 +98,28 @@ test('les échéances sont anticipées, générées une seule fois et exclues du
   assert.equal(api.balanceAt(state, 'bank', '2025-06-07', 'projectee'), 300);
   assert.equal(api.generateRecurringOperations(state, '2025-08-31'), 0);
   assert.equal(state.operations.length, 3);
+});
+
+test('la génération automatique respecte la fenêtre d’anticipation de chaque règle', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.recurrences.push({
+    id: 'rent-window',
+    label: 'Loyer',
+    kind: 'prelevement',
+    amount: 700,
+    frequency: 'mensuelle',
+    nextDate: '2025-06-10',
+    anticipationDays: 3,
+    fromAccountId: 'bank',
+    toAccountId: null,
+    active: true
+  });
+  assert.equal(api.generateRecurringOperations(state, '2025-12-31', '2025-06-01'), 0);
+  assert.equal(state.operations.length, 0);
+  assert.equal(api.generateRecurringOperations(state, '2025-12-31', '2025-06-07'), 1);
+  assert.equal(state.operations[0].date, '2025-06-07');
+  assert.equal(state.operations[0].dueDate, '2025-06-10');
 });
 
 test('les revenus prévus créditent le compte choisi', () => {
@@ -228,10 +251,50 @@ test('le calendrier affiche les operations et les echeances sans doublon', () =>
   assert.ok(june.some(entry => entry.date === '2025-06-07' && entry.type === 'operation'));
   assert.ok(june.some(entry => entry.date === '2025-06-10' && entry.type === 'due'));
   const july = api.calendarEntries(state, 'bank', '2025-07-01');
-  assert.ok(july.some(entry => entry.date === '2025-07-10' && entry.type === 'recurrence'));
+  assert.ok(!july.some(entry => entry.type === 'recurrence'));
   state.recurrences[0].nextDate = '2025-06-10';
   const withoutDuplicate = api.calendarEntries(state, 'bank', '2025-06-01');
   assert.ok(!withoutDuplicate.some(entry => entry.type === 'recurrence' && entry.date === '2025-06-10'));
+});
+
+test('une opération peut être transformée en échéance récurrente', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({ id: 'real-expense', date: '2025-06-01', label: 'Loyer', amount: 700, fromAccountId: 'bank' }));
+  const recurrence = api.convertOperationToRecurrence(state, 'real-expense');
+  assert.equal(recurrence.kind, 'prelevement');
+  assert.equal(recurrence.nextDate, '2025-07-01');
+  assert.equal(recurrence.fromAccountId, 'bank');
+  assert.equal(state.operations.length, 1);
+  state.operations.push(makeOperation({ id: 'forecast', date: '2025-06-07', dueDate: '2025-06-10', label: 'Assurance', amount: 100, fromAccountId: 'bank', status: 'prevue', source: 'manuelle', reconciled: false }));
+  const forecastRecurrence = api.convertOperationToRecurrence(state, 'forecast');
+  assert.equal(forecastRecurrence.nextDate, '2025-06-10');
+  assert.equal(forecastRecurrence.anticipationDays, 3);
+  assert.ok(!state.operations.some(operation => operation.id === 'forecast'));
+});
+
+test('la synthèse compare les opérations programmées, réelles et exceptionnelles', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    id: 'reconciled',
+    date: '2025-06-12',
+    dueDate: '2025-06-10',
+    label: 'Loyer',
+    amount: 720,
+    fromAccountId: 'bank',
+    source: 'reconciliee',
+    recurrenceId: 'rent',
+    programmedAmount: 700,
+    programmedDate: '2025-06-07',
+    programmedDueDate: '2025-06-10'
+  }));
+  state.operations.push(makeOperation({ id: 'exception', date: '2025-06-15', label: 'Réparation', amount: 50, fromAccountId: 'bank', exceptional: true }));
+  const rows = api.treasuryComparison(state, '2025-06-01', '2025-06-30');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].amountDifference, 20);
+  assert.equal(rows[0].dateChanged, true);
+  assert.equal(rows[1].kind, 'exceptionnelle');
 });
 
 test('l’import QIF lit les transactions, les catégories et les formats de dates', () => {
@@ -365,6 +428,20 @@ PCourses
   const withoutTerminator = api.moneyQIFToState('!Account\nNCompte sans separateur\nTBank\n!Type:Bank\nD01/01/2025\nT-10\nPAchat\n^\n', 'auto');
   assert.equal(withoutTerminator.accounts[0].name, 'Compte sans separateur');
   assert.equal(withoutTerminator.operations.length, 1);
+});
+
+test('le rapprochement bancaire fait évoluer l’écart avec les opérations pointées', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({ id: 'old', date: '2025-05-01', amount: 100, fromAccountId: 'bank' }));
+  state.operations.push(makeOperation({ id: 'expense', date: '2025-06-15', amount: 700, fromAccountId: 'bank' }));
+  state.operations.push(makeOperation({ id: 'income', date: '2025-06-20', amount: 200, toAccountId: 'bank' }));
+  state.operations.push(makeOperation({ id: 'forecast', date: '2025-06-25', amount: 50, fromAccountId: 'bank', status: 'prevue', reconciled: false }));
+  const operations = api.reconciliationOperations(state, 'bank', '2025-06-30', '2025-06-01');
+  assert.deepEqual(operations.map(operation => operation.id), ['expense', 'income']);
+  const effects = operations.map(operation => api.reconciliationEffect(operation, 'bank'));
+  assert.equal(api.calculateReconciliationDifference(1000, 500, []), -500);
+  assert.equal(api.calculateReconciliationDifference(1000, 500, effects), 0);
 });
 
 test('l’import Money mappe les comptes, les signes et les remboursements', () => {
