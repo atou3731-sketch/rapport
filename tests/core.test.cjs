@@ -76,6 +76,8 @@ test('les suggestions de libellés sont en majuscules et filtrées par initiale'
   assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'CRCA' }, { id: 'b', name: 'BPVF' }] }, 'a', 'b'), 'VIREMENT DU CRCA VERS BPVF');
   assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'Courant' }, { id: 'b', name: 'Épargne' }] }, 'a', 'b'), 'VIREMENT DU COURANT VERS ÉPARGNE');
   assert.equal(api.automaticTransferLabel({ accounts: [] }, 'a', 'b'), 'VIREMENT DE COMPTE VERS COMPTE');
+  assert.equal(api.operationSign({ fromAccountId: 'a', toAccountId: 'b' }, 'a'), '−');
+  assert.equal(api.operationSign({ fromAccountId: 'a', toAccountId: 'b' }, 'b'), '+');
 });
 
 test('les échéances sont anticipées, générées une seule fois et exclues du réel', () => {
@@ -273,6 +275,30 @@ test('le calendrier affiche les operations et les echeances sans doublon', () =>
   state.recurrences[0].nextDate = '2025-06-10';
   const withoutDuplicate = api.calendarEntries(state, 'bank', '2025-06-01');
   assert.ok(!withoutDuplicate.some(entry => entry.type === 'recurrence' && entry.date === '2025-06-10'));
+});
+
+test('les soldes partent du dernier rapprochement ou du solde initial', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank', 'bank', 1000));
+  state.accounts.push(makeAccount('other', 'bank', 500));
+  state.operations.push(
+    makeOperation({ id: 'before', date: '2025-06-01', amount: 100, fromAccountId: 'bank' }),
+    makeOperation({ id: 'after', date: '2025-06-15', amount: 50, fromAccountId: 'bank' }),
+    makeOperation({ id: 'forecast', date: '2025-06-16', amount: 25, fromAccountId: 'bank', status: 'prevue' })
+  );
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-05', 'reelle'), 900);
+  state.reconciliations.push(
+    { id: 'recon-1', accountId: 'bank', date: '2025-06-10', initialBalance: 900, finalBalance: 850, checkedOperationIds: [], difference: 0 },
+    { id: 'recon-other', accountId: 'other', date: '2025-06-10', initialBalance: 500, finalBalance: 450, checkedOperationIds: [], difference: 0 }
+  );
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-05', 'reelle'), 900);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-10', 'reelle'), 850);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-20', 'reelle'), 800);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-20', 'projectee'), 775);
+  assert.equal(api.balanceAt(state, 'other', '2025-06-20', 'reelle'), 450);
+  state.reconciliations.push({ id: 'recon-2', accountId: 'bank', date: '2025-07-01', initialBalance: 800, finalBalance: 900, checkedOperationIds: [], difference: 0 });
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-20', 'reelle'), 800);
+  assert.equal(api.balanceAt(state, 'bank', '2025-07-05', 'reelle'), 900);
 });
 
 test('les statuts exceptionnel et remboursé sont modifiables depuis les opérations', () => {

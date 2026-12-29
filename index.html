@@ -2124,11 +2124,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const account = state.accounts.find(item => item.id === accountId);
     if (!account) return 0;
     const initialDate = account.initialDate || '0000-01-01';
-    let balance = date < initialDate ? 0 : Number(account.initialBalance) || 0;
+    if (date < initialDate) return 0;
+    const reconciliations = (state.reconciliations || [])
+      .filter(reconciliation => reconciliation.accountId === accountId && reconciliation.date >= initialDate && reconciliation.date <= date)
+      .sort((first, second) => String(first.date).localeCompare(String(second.date)));
+    const lastReconciliation = reconciliations[reconciliations.length - 1];
+    const anchorDate = lastReconciliation ? lastReconciliation.date : initialDate;
+    let balance = lastReconciliation ? Number(lastReconciliation.finalBalance) || 0 : Number(account.initialBalance) || 0;
     state.operations.forEach(operation => {
       if (mode === 'reelle' && operation.status !== 'reelle') return;
       operationEffects(operation).forEach(effect => {
-        if (effect.accountId === accountId && effect.date > initialDate && effect.date <= date) balance += effect.amount;
+        if (effect.accountId === accountId && effect.date > anchorDate && effect.date <= date) balance += effect.amount;
       });
     });
     return roundMoney(balance);
@@ -2962,6 +2968,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     limitRecurringOperationsToWindow,
     convertOperationToRecurrence,
     operationEffects,
+    operationSign,
     balanceAt,
     runningAccountBalances,
     totalBalanceAt,
@@ -3191,7 +3198,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const realBalances = runningAccountBalances(state, account.id, 'reelle');
     const projectedBalances = runningAccountBalances(state, account.id, 'projectee');
     const operationRows = operations.length ? operations.map(operation => {
-      const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId === account.id ? '−' : '+';
+      const sign = operationSign(operation, account.id);
       const counterpart = operation.fromAccountId === account.id ? (operation.toAccountId ? accountName(operation.toAccountId) : 'Extérieur') : (operation.fromAccountId ? accountName(operation.fromAccountId) : 'Extérieur');
       const balance = runningBalanceForOperation(operation, realBalances, projectedBalances);
       return `<tr class="${operationRowClass(operation)}"><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td class="operation-amount">${sign} ${formatCurrency(operation.amount)}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
@@ -3215,6 +3222,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const linked = `${relationshipLinks(account)}${account.type === 'card' ? `<br><small>Débit ${escapeHTML(formatDate(account.debitDate || 'non défini'))}</small>` : ''}`;
       return `<tr class="account-row ${account.type}"><td><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></td><td>${linked}</td><td>${formatCurrency(account.initialBalance)}<br><small>${escapeHTML(formatDate(account.initialDate))}</small></td><td>${formatCurrency(balanceAt(state, account.id, today, 'reelle'))}</td><td>${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</td><td><button type="button" class="button small" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button> <button type="button" class="button small danger" data-action="delete-account" data-id="${escapeHTML(account.id)}">Supprimer</button></td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Ajoutez votre premier compte.</td></tr>';
+  }
+
+  function operationSign(operation, accountId = null) {
+    if (operation.fromAccountId && operation.toAccountId) {
+      if (accountId && accountId === operation.toAccountId) return '+';
+      return '−';
+    }
+    return operation.fromAccountId ? '−' : '+';
   }
 
   function operationDirection(operation) {
@@ -3284,7 +3299,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const projectedBalances = balanceAccountId ? runningAccountBalances(state, balanceAccountId, 'projectee') : new Map();
     byId('operations-body').innerHTML = operations.length ? operations.map(operation => {
       const accounts = operation.fromAccountId && operation.toAccountId ? `${escapeHTML(accountName(operation.fromAccountId))} → ${escapeHTML(accountName(operation.toAccountId))}` : escapeHTML(accountName(operation.fromAccountId || operation.toAccountId));
-      const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId ? '−' : '+';
+      const sign = operationSign(operation, balanceAccountId);
       const reimbursement = operation.reimbursement ? `<br><small>Remboursement : ${formatCurrency(operation.reimbursement.amount)} le ${escapeHTML(formatDate(operation.reimbursement.date))}</small>` : '';
       const balance = balanceAccountId ? runningBalanceForOperation(operation, realBalances, projectedBalances) : null;
       return `<tr class="${operationRowClass(operation)}"><td>${escapeHTML(formatDate(operation.date))}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(formatDate(operation.dueDate))}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td class="operation-amount">${sign} ${formatCurrency(operation.amount)}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
@@ -3429,6 +3444,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     else state.reconciliations.push(record);
     saveState();
     loadReconciliationContext();
+    renderAll();
     alert(Math.abs(difference) < 0.005 ? 'Rapprochement au vert : écart nul.' : `Rapprochement enregistré avec un écart de ${formatCurrency(difference)}.`);
   }
 
