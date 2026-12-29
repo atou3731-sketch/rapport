@@ -7,6 +7,7 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 ## Fonctionnalités
 
 - Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
+- Présentation par onglet de compte avec les opérations et un calendrier mensuel des opérations et échéances.
 - Opérations manuelles : dépenses, recettes et virements entre comptes.
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
 - Génération automatique des prévisions sur l’horizon choisi. Par défaut, une opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable.

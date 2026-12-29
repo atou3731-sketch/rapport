@@ -166,6 +166,47 @@ test('l’import de relevés lit les montants signés et les colonnes débit/cr�
   assert.equal(api.parseDateValue('05/06/2025'), '2025-06-05');
 });
 
+test('le calendrier affiche les operations et les echeances sans doublon', () => {
+  const days = api.calendarDays('2025-06-01');
+  assert.equal(days.length, 42);
+  assert.equal(days[0], '2025-05-26');
+  assert.equal(days[days.length - 1], '2025-07-06');
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    id: 'forecast',
+    date: '2025-06-07',
+    dueDate: '2025-06-10',
+    label: 'Loyer',
+    amount: 700,
+    fromAccountId: 'bank',
+    status: 'prevue',
+    source: 'echeancier',
+    recurrenceId: 'rent',
+    reconciled: false
+  }));
+  state.recurrences.push({
+    id: 'rent',
+    label: 'Loyer',
+    kind: 'prelevement',
+    amount: 700,
+    frequency: 'mensuelle',
+    nextDate: '2025-07-10',
+    anticipationDays: 3,
+    fromAccountId: 'bank',
+    toAccountId: null,
+    active: true
+  });
+  const june = api.calendarEntries(state, 'bank', '2025-06-01');
+  assert.ok(june.some(entry => entry.date === '2025-06-07' && entry.type === 'operation'));
+  assert.ok(june.some(entry => entry.date === '2025-06-10' && entry.type === 'due'));
+  const july = api.calendarEntries(state, 'bank', '2025-07-01');
+  assert.ok(july.some(entry => entry.date === '2025-07-10' && entry.type === 'recurrence'));
+  state.recurrences[0].nextDate = '2025-06-10';
+  const withoutDuplicate = api.calendarEntries(state, 'bank', '2025-06-01');
+  assert.ok(!withoutDuplicate.some(entry => entry.type === 'recurrence' && entry.date === '2025-06-10'));
+});
+
 test('l’import QIF lit les transactions, les catégories et les formats de dates', () => {
   const operations = api.qifToOperations(`!Type:Bank
 D05/06/2025

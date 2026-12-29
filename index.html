@@ -414,6 +414,167 @@ code {
   background: #eef2f7;
 }
 
+.account-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.account-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-tab small {
+  font-size: 11px;
+}
+
+.account-tab.active {
+  border-color: var(--primary);
+  background: #e4ebfb;
+  color: var(--primary-dark);
+}
+
+.account-view-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.account-view-header h3,
+.account-view-header p {
+  margin: 0 0 4px;
+}
+
+.account-view-header p {
+  color: var(--muted);
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px;
+}
+
+.account-panel {
+  min-width: 0;
+}
+
+.account-manager summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.account-manager[open] summary {
+  margin-bottom: 16px;
+}
+
+.calendar-wrap {
+  overflow-x: auto;
+}
+
+.calendar {
+  min-width: 640px;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  text-transform: capitalize;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.calendar-day {
+  min-height: 92px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fbfdff;
+}
+
+.calendar-day.muted {
+  opacity: 0.45;
+}
+
+.calendar-day.today {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.calendar-date {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.calendar-entry {
+  display: block;
+  margin-bottom: 3px;
+  padding: 2px 3px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.calendar-entry span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-entry small {
+  display: block;
+  font-size: 9px;
+}
+
+.calendar-entry.operation.reelle {
+  background: #e7f6ec;
+  color: #157347;
+}
+
+.calendar-entry.operation.prevue,
+.calendar-entry.due,
+.calendar-entry.recurrence {
+  background: #e8effe;
+  color: #1d4ed8;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -467,6 +628,18 @@ code {
     flex-direction: column;
   }
 }
+
+@media (max-width: 1100px) {
+  .account-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .account-view-header {
+    flex-direction: column;
+  }
+}
 </style>
 </head>
 <body>
@@ -482,7 +655,7 @@ code {
   <div class="layout">
     <nav class="sidebar" aria-label="Navigation principale">
       <button type="button" class="nav-button active" data-section="dashboard">Tableau de bord</button>
-      <button type="button" class="nav-button" data-section="accounts">Comptes</button>
+      <button type="button" class="nav-button" data-section="accounts">Comptes & calendrier</button>
       <button type="button" class="nav-button" data-section="operations">Opérations</button>
       <button type="button" class="nav-button" data-section="recurrences">Échéances</button>
       <button type="button" class="nav-button" data-section="cards">Cartes bleues</button>
@@ -510,8 +683,11 @@ code {
       </section>
 
       <section id="section-accounts" class="page-section">
-        <div class="section-heading"><div><h2>Comptes</h2><p>Solde initial, comptes bancaires, liquidités, placements et cartes.</p></div></div>
-        <form id="account-form" class="card form-grid">
+        <div class="section-heading"><div><h2>Comptes & calendrier</h2><p>Une vue par compte avec ses opérations et son échéancier mensuel.</p></div></div>
+        <div id="account-tabs" class="account-tabs" role="tablist" aria-label="Comptes"></div>
+        <div id="account-view" class="card" role="tabpanel"></div>
+        <details class="card account-manager"><summary>Gérer les comptes</summary>
+        <form id="account-form" class="form-grid">
           <input type="hidden" id="account-id">
           <label>Nom<input type="text" id="account-name" required placeholder="Compte courant"></label>
           <label>Type<select id="account-type"><option value="bank">Compte bancaire</option><option value="card">Carte bleue</option><option value="cash">Liquidités</option><option value="placement">Placement</option></select></label>
@@ -526,6 +702,7 @@ code {
         <div class="card table-wrap">
           <table><thead><tr><th>Compte</th><th>Lien carte</th><th>Solde initial</th><th>Réel</th><th>Prévisionnel</th><th>Actions</th></tr></thead><tbody id="accounts-body"></tbody></table>
         </div>
+        </details>
       </section>
 
       <section id="section-operations" class="page-section">
@@ -1446,6 +1623,63 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return count;
   }
 
+  function calendarDays(cursor) {
+    const first = parseISO(cursor);
+    if (!first) return [];
+    const monthStart = toISO(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)));
+    const offset = (parseISO(monthStart).getUTCDay() + 6) % 7;
+    const start = addDays(monthStart, -offset);
+    return Array.from({ length: 42 }, (_, index) => addDays(start, index));
+  }
+
+  function calendarEntries(state, accountId, cursor) {
+    const days = calendarDays(cursor);
+    if (!days.length) return [];
+    const start = days[0];
+    const end = days[days.length - 1];
+    const entries = [];
+    state.operations.filter(operation => operation.fromAccountId === accountId || operation.toAccountId === accountId).forEach(operation => {
+      if (operation.date >= start && operation.date <= end) entries.push({
+        date: operation.date,
+        type: 'operation',
+        label: operation.label,
+        amount: operation.amount,
+        status: operation.status
+      });
+      if (operation.status === 'prevue' && operation.dueDate && operation.dueDate !== operation.date && operation.dueDate >= start && operation.dueDate <= end) entries.push({
+        date: operation.dueDate,
+        type: 'due',
+        label: operation.label,
+        amount: operation.amount,
+        status: 'prevue'
+      });
+    });
+    state.recurrences.filter(recurrence => recurrence.active && (recurrence.fromAccountId === accountId || recurrence.toAccountId === accountId)).forEach(recurrence => {
+      let cursor = recurrence.nextDate;
+      if (!parseISO(cursor)) return;
+      let guard = 0;
+      while (cursor < start && guard < 240) {
+        cursor = nextOccurrence(cursor, recurrence.frequency);
+        guard += 1;
+      }
+      if (cursor < start) return;
+      guard = 0;
+      while (cursor <= end && guard < 240) {
+        const exists = state.operations.some(operation => operation.recurrenceId === recurrence.id && operation.dueDate === cursor);
+        if (!exists) entries.push({
+          date: cursor,
+          type: 'recurrence',
+          label: recurrence.label,
+          amount: recurrence.amount,
+          status: 'prevue'
+        });
+        cursor = nextOccurrence(cursor, recurrence.frequency);
+        guard += 1;
+      }
+    });
+    return entries.sort((first, second) => first.date.localeCompare(second.date) || first.type.localeCompare(second.type));
+  }
+
   const api = {
     STORAGE_KEY,
     KIND_LABELS,
@@ -1474,6 +1708,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     addImportedOperations,
     moneyToState,
     moneyQIFToState,
+    calendarDays,
+    calendarEntries,
     findMatches,
     applyMatches
   };
@@ -1483,6 +1719,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   let state = createEmptyState();
   let currentMatches = [];
+  let activeAccountId = null;
+  let calendarCursor = null;
   const byId = id => document.getElementById(id);
   const escapeHTML = value => String(value ?? '').replace(/[&<>'"]/g, character => ({
     '&': '&amp;',
@@ -1529,6 +1767,52 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     setOptions('card-account', state.accounts.filter(account => account.type === 'card'), byId('card-account')?.value, 'Compte carte…');
     setOptions('card-bank-account', state.accounts, byId('card-bank-account')?.value, 'Compte bancaire…', account => account.type === 'bank');
     setOptions('statement-account', state.accounts, byId('statement-account')?.value, 'Compte crédité ou débité…', account => account.type === 'bank');
+  }
+
+  function calendarMonthLabel(cursor) {
+    const date = parseISO(cursor);
+    return date ? new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date) : '';
+  }
+
+  function renderCalendar(account) {
+    if (!parseISO(calendarCursor)) calendarCursor = `${todayISO().slice(0, 7)}-01`;
+    const days = calendarDays(calendarCursor);
+    const entries = calendarEntries(state, account.id, calendarCursor);
+    const entriesByDate = {};
+    entries.forEach(entry => {
+      if (!entriesByDate[entry.date]) entriesByDate[entry.date] = [];
+      entriesByDate[entry.date].push(entry);
+    });
+    const cells = days.map(date => {
+      const dayEntries = entriesByDate[date] || [];
+      const visible = dayEntries.slice(0, 3).map(entry => `<div class="calendar-entry ${entry.type} ${entry.status}"><span>${entry.type === 'operation' ? '' : 'Échéance : '}${escapeHTML(entry.label)}</span><small>${formatCurrency(entry.amount)}</small></div>`).join('');
+      const more = dayEntries.length > 3 ? `<small>+ ${dayEntries.length - 3} autre(s)</small>` : '';
+      const classes = [date.slice(0, 7) !== calendarCursor.slice(0, 7) ? 'muted' : '', date === todayISO() ? 'today' : ''].filter(Boolean).join(' ');
+      return `<div class="calendar-day ${classes}"><span class="calendar-date">${Number(date.slice(-2))}</span><div class="calendar-entries">${visible}${more}</div></div>`;
+    }).join('');
+    return `<div class="calendar-wrap"><div class="calendar"><div class="calendar-nav"><button type="button" class="button small" data-action="calendar-prev" aria-label="Mois précédent">←</button><strong>${escapeHTML(calendarMonthLabel(calendarCursor))}</strong><button type="button" class="button small" data-action="calendar-next" aria-label="Mois suivant">→</button></div><div class="calendar-weekdays">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(day => `<div>${day}</div>`).join('')}</div><div class="calendar-grid">${cells}</div></div></div>`;
+  }
+
+  function renderAccountTabs() {
+    if (!state.accounts.some(account => account.id === activeAccountId)) activeAccountId = state.accounts[0]?.id || null;
+    byId('account-tabs').innerHTML = state.accounts.length ? state.accounts.map(account => `<button type="button" role="tab" aria-selected="${account.id === activeAccountId}" class="account-tab ${account.id === activeAccountId ? 'active' : ''}" data-action="select-account" data-id="${escapeHTML(account.id)}">${escapeHTML(account.name)}<small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></button>`).join('') : '<span class="empty">Aucun compte créé.</span>';
+    renderAccountView();
+  }
+
+  function renderAccountView() {
+    const account = state.accounts.find(item => item.id === activeAccountId);
+    if (!account) {
+      byId('account-view').innerHTML = '<p class="empty">Ajoutez un compte dans le gestionnaire ci-dessous pour afficher ses opérations et son calendrier.</p>';
+      return;
+    }
+    const today = todayISO();
+    const operations = state.operations.filter(operation => operation.fromAccountId === account.id || operation.toAccountId === account.id).sort((first, second) => second.date.localeCompare(first.date)).slice(0, 100);
+    const operationRows = operations.length ? operations.map(operation => {
+      const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId === account.id ? '−' : '+';
+      const counterpart = operation.fromAccountId === account.id ? (operation.toAccountId ? accountName(operation.toAccountId) : 'Extérieur') : (operation.fromAccountId ? accountName(operation.fromAccountId) : 'Extérieur');
+      return `<tr><td>${escapeHTML(operation.date)}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${operationBadges(operation)}</td><td><button type="button" class="button small danger" data-action="delete-operation" data-id="${escapeHTML(operation.id)}">Supprimer</button></td></tr>`;
+    }).join('') : '<tr><td colspan="5" class="empty">Aucune opération pour ce compte.</td></tr>';
+    byId('account-view').innerHTML = `<div class="account-view-header"><div><h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p></div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-detail-grid"><section class="account-panel"><h3>Opérations du compte</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section><section class="account-panel"><h3>Calendrier des opérations et échéances</h3>${renderCalendar(account)}</section></div>`;
   }
 
   function renderAccounts() {
@@ -1652,6 +1936,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function renderAll() {
     renderAccountOptions();
     renderAccounts();
+    renderAccountTabs();
     renderOperations();
     renderRecurrences();
     renderCards();
@@ -2000,6 +2285,35 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!button) return;
       const id = button.dataset.id;
       const action = button.dataset.action;
+      if (action === 'select-account') {
+        activeAccountId = id;
+        renderAccountTabs();
+      }
+      if (action === 'calendar-prev' || action === 'calendar-next') {
+        const current = parseISO(calendarCursor) ? calendarCursor : `${todayISO().slice(0, 7)}-01`;
+        calendarCursor = addMonths(current, action === 'calendar-prev' ? -1 : 1);
+        renderAccountView();
+      }
+      if (action === 'new-operation-for-account') {
+        const account = state.accounts.find(item => item.id === id);
+        if (!account) return;
+        resetOperationForm();
+        byId('operation-direction').value = 'expense';
+        byId('operation-from-account').value = id;
+        byId('operation-to-account').value = '';
+        updateOperationDirectionFields();
+        showSection('operations');
+        byId('operation-form').scrollIntoView({ behavior: 'smooth' });
+      }
+      if (action === 'new-recurrence-for-account') {
+        if (!state.accounts.some(item => item.id === id)) return;
+        resetRecurrenceForm();
+        byId('recurrence-kind').value = 'prelevement';
+        byId('recurrence-from-account').value = id;
+        updateRecurrenceKindFields();
+        showSection('recurrences');
+        byId('recurrence-form').scrollIntoView({ behavior: 'smooth' });
+      }
       if (action === 'reset-account-form') resetAccountForm();
       if (action === 'delete-operation') {
         if (confirm('Supprimer cette opération ?')) {
@@ -2028,6 +2342,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('account-linked-account').value = account.linkedAccountId || '';
         byId('account-debit-date').value = account.debitDate || '';
         toggleAccountCardFields();
+        document.querySelector('.account-manager').open = true;
         byId('account-form').scrollIntoView({ behavior: 'smooth' });
       }
       if (action === 'delete-recurrence') {
