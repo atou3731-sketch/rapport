@@ -561,6 +561,31 @@ test('la synthèse calcule les soldes prévisionnel et réel par catégorie', ()
   assert.equal(synthesis.realBalance, 830);
 });
 
+test('la synthèse conserve les valeurs programmées des opérations déjà réelles', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push(makeAccount('placement', 'placement', 0));
+  state.recurrences.push(
+    { id: 'income', kind: 'revenu' },
+    { id: 'debit', kind: 'prelevement' },
+    { id: 'placement', kind: 'placement' }
+  );
+  state.operations.push(
+    makeOperation({ id: 'actual-income', date: '2025-06-30', amount: 1900, toAccountId: 'bank', source: 'reconciliee', recurrenceId: 'income', programmedAmount: 2000, programmedDueDate: '2025-06-30' }),
+    makeOperation({ id: 'actual-debit', date: '2025-06-12', amount: 720, fromAccountId: 'bank', source: 'reconciliee', recurrenceId: 'debit', programmedAmount: 700, programmedDueDate: '2025-06-10' }),
+    makeOperation({ id: 'actual-placement', date: '2025-06-15', amount: 300, fromAccountId: 'bank', toAccountId: 'placement', source: 'reconciliee', recurrenceId: 'placement', programmedAmount: 300, programmedDueDate: '2025-06-15' })
+  );
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 2000);
+  assert.equal(synthesis.predictedDebits, 700);
+  assert.equal(synthesis.predictedPlacements, 300);
+  assert.equal(synthesis.projectedBalance, 1000);
+  assert.equal(synthesis.actualIncome, 1900);
+  assert.equal(synthesis.actualDebits, 720);
+  assert.equal(synthesis.actualPlacements, 300);
+  assert.equal(synthesis.realBalance, 880);
+});
+
 test('le camembert utilise le réel en rouge, les placements en jaune et la prévision en vert', () => {
   const values = api.synthesisPieValues({ realBalance: -100, actualPlacements: 300, projectedBalance: 1000 });
   assert.deepEqual(values.map(item => item.value), [100, 300, 1000]);

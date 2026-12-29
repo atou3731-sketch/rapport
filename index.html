@@ -3029,10 +3029,24 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       exceptional: 0
     };
     const recurrenceKind = recurrenceId => state.recurrences.find(recurrence => recurrence.id === recurrenceId)?.kind;
-    state.operations.filter(operation => operation.recurrenceId && operation.status === 'prevue' && (operation.source === 'echeancier' || operation.source === 'carte')).forEach(operation => {
+    const predictedOperations = new Map();
+    state.operations.filter(operation => isProgrammedOperation(operation)).forEach(operation => {
       const date = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
       if (!inRange(date)) return;
-      const kind = recurrenceKind(operation.recurrenceId);
+      const from = state.accounts.find(account => account.id === operation.fromAccountId);
+      const to = state.accounts.find(account => account.id === operation.toAccountId);
+      const inferredKind = operation.toAccountId && !operation.fromAccountId ? 'revenu'
+        : operation.fromAccountId && !operation.toAccountId ? 'prelevement'
+          : from?.type === 'placement' || to?.type === 'placement' ? 'placement' : null;
+      const kind = recurrenceKind(operation.recurrenceId) || (KIND_LABELS[operation.category] ? operation.category : null) || inferredKind;
+      if (!['revenu', 'prelevement', 'placement'].includes(kind)) return;
+      const key = operation.sourceKey || (operation.recurrenceId ? `recurrence:${operation.recurrenceId}:${date}` : `operation:${operation.id}`);
+      const current = predictedOperations.get(key);
+      if (!current || current.operation.status === 'reelle' && operation.status === 'prevue') {
+        predictedOperations.set(key, { operation, kind });
+      }
+    });
+    predictedOperations.forEach(({ operation, kind }) => {
       const amount = Math.abs(roundMoney(operation.programmedAmount ?? operation.amount));
       if (kind === 'revenu') result.predictedIncome += amount;
       if (kind === 'prelevement') result.predictedDebits += amount;
