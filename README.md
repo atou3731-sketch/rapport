@@ -17,7 +17,7 @@ Les données sont enregistrées dans le stockage local du navigateur. Utilisez r
 - Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
 - Génération automatique des prévisions pour les prélèvements, revenus, placements et virements. Par défaut, chaque opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable et une valeur vide retombe sur 3 jours.
 - Dans l’échéancier, le bouton **Intégrer** force une prévision dans le livre de compte à sa date d’échéance et conserve ses valeurs programmées pour le comparatif.
-- Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter. Le bouton **Transférer le solde CB** crée une opération réelle de règlement intitulée **solde de CB au JJ/MM/AAAA**, sans dupliquer une prévision de débit existante.
+- Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
 - Import de relevés QIF (ainsi que XLS, XLSX et CSV), propositions de rapprochement à valider et rapprochement bancaire automatique avec soldes, pointage et écart vert à zéro.
 - Opérations professionnelles avec remboursement daté et montant.
 - Synthèse **« du … au … »** toujours visible en pleine largeur, avec le mois en cours par défaut. Les formules du **solde prévisionnel** (revenus prévus − prélèvements fixes − placements réguliers) et du **solde réel** (revenus réels − prélèvements réels − placements réels − opérations exceptionnelles) sont dans un cadre gauche compact à police uniforme ; un camembert ajusté dans un cadre à droite compare le **réel en rouge**, les **placements en jaune** et le **solde prévisionnel en vert**.
