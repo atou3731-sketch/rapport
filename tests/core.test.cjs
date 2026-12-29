@@ -1,0 +1,240 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+function loadApp() {
+  const match = html.match(/<script id="app-script">([\s\S]*?)<\/script>/);
+  assert.ok(match, 'Le script de l’application doit être présent');
+  const module = { exports: {} };
+  new Function('module', 'exports', match[1])(module, module.exports);
+  return module.exports;
+}
+
+function loadSheetJS() {
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'SheetJS doit être intégré');
+  const module = { exports: {} };
+  new Function('module', 'exports', match[1])(module, module.exports);
+  return module.exports;
+}
+
+const api = loadApp();
+
+function makeAccount(id, type = 'bank', initialBalance = 1000) {
+  return {
+    id,
+    name: id,
+    type,
+    initialBalance,
+    initialDate: '2025-01-01',
+    linkedAccountId: null,
+    debitDate: null
+  };
+}
+
+function makeOperation(values) {
+  return {
+    id: api.uid(),
+    date: '2025-06-01',
+    dueDate: null,
+    label: 'Opération',
+    amount: 100,
+    fromAccountId: null,
+    toAccountId: null,
+    category: '',
+    status: 'reelle',
+    source: 'manuelle',
+    professional: false,
+    reimbursement: null,
+    recurrenceId: null,
+    cardAccountId: null,
+    sourceKey: null,
+    externalId: null,
+    importBatchId: null,
+    reconciled: true,
+    ...values
+  };
+}
+
+test('les calculs de dates gèrent les fins de mois et les années bissextiles', () => {
+  assert.equal(api.addDays('2025-01-31', 1), '2025-02-01');
+  assert.equal(api.addMonths('2025-01-31', 1), '2025-02-28');
+  assert.equal(api.addMonths('2024-01-31', 1), '2024-02-29');
+  assert.equal(api.addMonths('2025-06-10', 1), '2025-07-10');
+  assert.equal(api.diffDays('2025-06-07', '2025-06-10'), 3);
+});
+
+test('les échéances sont anticipées, générées une seule fois et exclues du réel', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.recurrences.push({
+    id: 'rent',
+    label: 'Loyer',
+    kind: 'prelevement',
+    amount: 700,
+    frequency: 'mensuelle',
+    nextDate: '2025-06-10',
+    anticipationDays: 3,
+    fromAccountId: 'bank',
+    toAccountId: null,
+    active: true
+  });
+  assert.equal(api.generateRecurringOperations(state, '2025-08-31'), 3);
+  assert.equal(state.operations.length, 3);
+  assert.equal(state.operations[0].date, '2025-06-07');
+  assert.equal(state.operations[0].dueDate, '2025-06-10');
+  assert.equal(state.recurrences[0].nextDate, '2025-09-10');
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-07', 'reelle'), 1000);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-07', 'projectee'), 300);
+  assert.equal(api.generateRecurringOperations(state, '2025-08-31'), 0);
+  assert.equal(state.operations.length, 3);
+});
+
+test('les remboursements professionnels sont comptés à leur propre date', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    date: '2025-02-01',
+    label: 'Frais professionnels',
+    amount: 100,
+    fromAccountId: 'bank',
+    professional: true,
+    reimbursement: { amount: 60, date: '2025-02-10' }
+  }));
+  state.operations.push(makeOperation({
+    id: 'forecast-income',
+    date: '2025-03-01',
+    label: 'Revenu prévu',
+    amount: 500,
+    toAccountId: 'bank',
+    status: 'prevue',
+    source: 'echeancier',
+    reconciled: false
+  }));
+  assert.equal(api.balanceAt(state, 'bank', '2025-02-05', 'reelle'), 900);
+  assert.equal(api.balanceAt(state, 'bank', '2025-02-10', 'reelle'), 960);
+  assert.equal(api.balanceAt(state, 'bank', '2025-03-01', 'reelle'), 960);
+  assert.equal(api.balanceAt(state, 'bank', '2025-03-01', 'projectee'), 1460);
+});
+
+test('un débit carte relie le compte bancaire au compte carte pour le montant dépensé', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.accounts.push({
+    ...makeAccount('card', 'card', 0),
+    linkedAccountId: 'bank',
+    debitDate: '2025-06-15'
+  });
+  state.operations.push(makeOperation({ date: '2025-06-01', amount: 120, fromAccountId: 'card' }));
+  state.operations.push(makeOperation({ date: '2025-06-10', amount: 30, fromAccountId: 'card' }));
+  const result = api.generateCardDebit(state, 'card');
+  assert.equal(result.ok, true);
+  assert.equal(result.amount, 150);
+  assert.equal(state.accounts.find(account => account.id === 'card').debitDate, '2025-07-15');
+  const debit = state.operations.find(operation => operation.source === 'carte');
+  assert.equal(debit.fromAccountId, 'bank');
+  assert.equal(debit.toAccountId, 'card');
+  assert.equal(debit.status, 'prevue');
+  assert.equal(api.balanceAt(state, 'card', '2025-06-20', 'reelle'), -150);
+  assert.equal(api.balanceAt(state, 'card', '2025-06-20', 'projectee'), 0);
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-20', 'projectee'), 850);
+});
+
+test('l’import de relevés lit les montants signés et les colonnes débit/crédit', () => {
+  const signed = api.rowsToOperations([
+    ['Date', 'Libellé', 'Montant'],
+    ['05/06/2025', 'Loyer', '-700,50'],
+    ['06/06/2025', 'Salaire', '1 200,00']
+  ], 'bank', 'batch');
+  assert.equal(signed.length, 2);
+  assert.equal(signed[0].date, '2025-06-05');
+  assert.equal(signed[0].fromAccountId, 'bank');
+  assert.equal(signed[0].amount, 700.5);
+  assert.equal(signed[1].toAccountId, 'bank');
+  assert.equal(signed[1].amount, 1200);
+  const separated = api.rowsToOperations([
+    ['Date', 'Libellé', 'Débit', 'Crédit'],
+    ['08/06/2025', 'Achats', '25,00', ''],
+    ['09/06/2025', 'Virement', '', '100,00']
+  ], 'bank', 'batch');
+  assert.equal(separated[0].fromAccountId, 'bank');
+  assert.equal(separated[1].toAccountId, 'bank');
+  assert.equal(api.parseAmountValue('(1 234,56 €)'), -1234.56);
+  assert.equal(api.parseDateValue('05/06/2025'), '2025-06-05');
+});
+
+test('les fichiers XLS et XLSX binaires sont lus avec le classeur intégré', () => {
+  const XLSX = loadSheetJS();
+  for (const bookType of ['xls', 'xlsx']) {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ['Date', 'Libellé', 'Montant'],
+      ['05/06/2025', 'Loyer', '-700,50']
+    ]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Relevé');
+    const buffer = XLSX.write(workbook, { type: 'buffer', bookType });
+    const read = XLSX.read(buffer, { type: 'buffer', cellDates: true });
+    const rows = XLSX.utils.sheet_to_json(read.Sheets[read.SheetNames[0]], { header: 1, raw: true, defval: '' });
+    const operations = api.rowsToOperations(rows, 'bank', `batch-${bookType}`);
+    assert.equal(operations.length, 1, bookType);
+    assert.equal(operations[0].label, 'Loyer', bookType);
+    assert.equal(operations[0].amount, 700.5, bookType);
+    assert.equal(operations[0].fromAccountId, 'bank', bookType);
+  }
+});
+
+test('le rapprochement propose puis fusionne une prévision avec le relevé', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(makeOperation({
+    id: 'forecast',
+    date: '2025-06-07',
+    dueDate: '2025-06-10',
+    label: 'Loyer',
+    amount: 700,
+    fromAccountId: 'bank',
+    status: 'prevue',
+    source: 'echeancier',
+    reconciled: false
+  }));
+  state.operations.push(makeOperation({
+    id: 'imported',
+    date: '2025-06-10',
+    label: 'LOYER JUIN',
+    amount: 700,
+    fromAccountId: 'bank',
+    source: 'import',
+    reconciled: false
+  }));
+  const matches = api.findMatches(state, 7);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].importedId, 'imported');
+  assert.equal(matches[0].forecastId, 'forecast');
+  assert.equal(api.applyMatches(state, matches), 1);
+  assert.equal(state.operations.length, 1);
+  assert.equal(state.operations[0].id, 'forecast');
+  assert.equal(state.operations[0].status, 'reelle');
+  assert.equal(state.operations[0].date, '2025-06-10');
+  assert.equal(api.balanceAt(state, 'bank', '2025-06-10', 'reelle'), 300);
+});
+
+test('l’import Money mappe les comptes, les signes et les remboursements', () => {
+  const imported = api.moneyToState({
+    comptes: [{ id: 'c1', nom: 'Courant', type: 'bank', soldeInitial: '1 000,00', dateSoldeInitial: '01/01/2025' }],
+    operations: [
+      { date: '05/01/2025', libelle: 'Loyer', montant: '-700', compte: 'c1', professionnel: true, rembourse: true, montantRembourse: '700', dateRemboursement: '10/01/2025' },
+      { date: '06/01/2025', libelle: 'Salaire', montant: '2000', compte: 'c1' }
+    ]
+  });
+  assert.equal(imported.accounts.length, 1);
+  assert.equal(imported.accounts[0].initialBalance, 1000);
+  assert.equal(imported.operations.length, 2);
+  const accountId = imported.accounts[0].id;
+  assert.equal(imported.operations[0].fromAccountId, accountId);
+  assert.equal(imported.operations[0].reimbursement.amount, 700);
+  assert.equal(imported.operations[0].reimbursement.date, '2025-01-10');
+  assert.equal(imported.operations[1].toAccountId, accountId);
+});

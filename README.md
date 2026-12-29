@@ -1,4 +1,75 @@
-# rapport
+# Mon budget local
+
+Ouvrez `index.html` dans un navigateur moderne. La page est autonome : elle ne nécessite ni serveur ni connexion Internet, y compris pour lire les fichiers XLS et XLSX.
+
+Les données sont enregistrées dans le stockage local du navigateur. Utilisez régulièrement **Exporter JSON** pour conserver une sauvegarde et la restaurer sur un autre appareil ou après effacement des données du navigateur.
+
+## Fonctionnalités
+
+- Comptes bancaires, liquidités, placements et cartes bleues avec solde initial daté.
+- Opérations manuelles : dépenses, recettes et virements entre comptes.
+- Bases récurrentes pour les prélèvements fixes, revenus prévus, placements réguliers et virements périodiques.
+- Génération automatique des prévisions sur l’horizon choisi. Par défaut, une opération prévisionnelle est placée 3 jours avant son échéance ; ce délai est modifiable.
+- Cartes bleues liées à un compte bancaire avec date de débit mensuel et montant des dépenses à débiter.
+- Import de relevés XLS, XLSX et CSV, puis propositions de rapprochement à valider.
+- Opérations professionnelles avec remboursement daté et montant.
+- Tableau de bord avec solde réel, solde prévisionnel et graphique de trésorerie sur une plage de dates.
+- Import de comptes et opérations depuis un JSON Money et export/sauvegarde JSON.
+
+## Relevés bancaires
+
+Le premier onglet du classeur est lu. Les colonnes suivantes sont reconnues, avec ou sans accents :
+
+- `Date`
+- `Libellé`, `Label`, `Description` ou `Opération`
+- `Montant`, avec des montants signés, ou les colonnes `Débit` et `Crédit`
+- facultativement `Sens` ou `Direction`
+
+Les dates `JJ/MM/AAAA`, `AAAA-MM-JJ` et les dates Excel sont acceptées. Les doublons sont ignorés lors d’un nouvel import.
+
+## Format JSON Money
+
+L’import Money accepte les clés françaises ou anglaises. Exemple :
+
+```json
+{
+  "comptes": [
+    {
+      "id": "courant",
+      "nom": "Compte courant",
+      "type": "bank",
+      "soldeInitial": "1000,00",
+      "dateSoldeInitial": "01/01/2025"
+    }
+  ],
+  "operations": [
+    {
+      "date": "05/01/2025",
+      "libelle": "Loyer",
+      "montant": "-700,00",
+      "compte": "courant"
+    }
+  ]
+}
+```
+
+Un virement peut préciser `compteDestination`. Les champs `professionnel`, `rembourse`, `montantRembourse` et `dateRemboursement` sont également reconnus.
+
+## Tests
+
+```bash
+node --test tests/core.test.cjs
+```
+
+Les tests couvrent les échéances, les soldes, les remboursements, les débits carte, les imports Money, le rapprochement et la lecture de vrais classeurs XLS/XLSX.
+
+## Bibliothèque tierce
+
+SheetJS Community Edition 0.20.3 est intégré dans `index.html` pour la lecture des feuilles de calcul. Sa licence Apache 2.0 est fournie dans `XLSX-LICENSE.txt`.
+
+---
+
+## Note d’origine du dépôt
 
 Rapport de visite — rénovation énergétique & MaPrimeAdapt' (outil HTML autonome).
 
