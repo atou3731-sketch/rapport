@@ -11,8 +11,8 @@
   --text: #17352a;
   --muted: #527263;
   --border: #d4e7d9;
-  --primary: #237a46;
-  --primary-dark: #155c34;
+  --primary: #3b9b62;
+  --primary-dark: #236b45;
   --danger: #b42318;
   --shadow: 0 8px 24px rgba(23, 53, 42, 0.07);
 }
@@ -41,7 +41,7 @@ select {
   justify-content: space-between;
   gap: 24px;
   padding: 24px 32px;
-  background: linear-gradient(135deg, #14532d, #237a46);
+  background: linear-gradient(135deg, #2f8f57, #4aa876);
   color: #ffffff;
 }
 
@@ -198,43 +198,43 @@ input[type="checkbox"] {
 }
 
 .button {
-  border: 1px solid #155c34;
+  border: 1px solid #2f8f57;
   border-radius: 8px;
   padding: 9px 14px;
-  background: #155c34;
-  color: #ffffff;
+  background: #d9f2e1;
+  color: #174d32;
   font-weight: 700;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  text-shadow: none;
   cursor: pointer;
 }
 
 .button:hover {
-  background: #0f3f24;
-  color: #ffffff;
+  background: #b9e4c7;
+  color: #174d32;
 }
 
 .button.secondary {
-  border-color: #155c34;
-  background: #e0f2e7;
-  color: #0f3f24;
+  border-color: #2f8f57;
+  background: #f0faf3;
+  color: #1f5c3a;
   text-shadow: none;
 }
 
 .button.secondary:hover {
-  background: #c9ead4;
-  color: #0f3f24;
+  background: #d9f2e1;
+  color: #1f5c3a;
 }
 
 .app-header .button.secondary {
   border-color: #ffffff;
-  background: #0f3f24;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: #d9f2e1;
+  color: #174d32;
+  text-shadow: none;
 }
 
 .app-header .button.secondary:hover {
-  background: #155c34;
-  color: #ffffff;
+  background: #b9e4c7;
+  color: #174d32;
 }
 
 .button.danger {
@@ -332,6 +332,21 @@ input[type="checkbox"] {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
+}
+
+.synthesis-combined {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.synthesis-combined > span {
+  white-space: nowrap;
+}
+
+.synthesis-separator {
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .synthesis-line:last-child {
@@ -924,15 +939,6 @@ code {
         </div>
         <div id="dashboard-summary" class="metrics"></div>
         <div id="synthesis-pie" class="synthesis-pie"></div>
-        <div class="card">
-          <div class="chart-legend"><span><i class="legend-real"></i>Réalité</span><span><i class="legend-preview"></i>Prévisions</span></div>
-          <div id="treasury-chart" class="chart"></div>
-        </div>
-        <div class="card">
-          <h3>Comparatif programmé / réel</h3>
-          <p>Montants et dates modifiés, opérations réelles et opérations exceptionnelles.</p>
-          <div class="table-wrap"><table><thead><tr><th>Type</th><th>Libellé</th><th>Programmé</th><th>Réel</th><th>Écart</th></tr></thead><tbody id="comparison-body"></tbody></table></div>
-        </div>
       </section>
 
       <section id="section-accounts" class="page-section">
@@ -2432,44 +2438,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }).join('') : '<tr><td colspan="5" class="empty">Ajoutez un compte de type Carte bleue.</td></tr>';
   }
 
-  function chartPath(values, x, y) {
-    return values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(2)},${y(value).toFixed(2)}`).join(' ');
-  }
-
-  function renderChart(start, end) {
-    if (!parseISO(start) || !parseISO(end) || start > end) {
-      byId('treasury-chart').innerHTML = '<p class="empty">Choisissez une plage de dates valide.</p>';
-      return;
-    }
-    if (diffDays(start, end) > 3660) {
-      byId('treasury-chart').innerHTML = '<p class="empty">La plage est limitée à 10 ans.</p>';
-      return;
-    }
-    const days = [];
-    for (let date = start; date <= end; date = addDays(date, 1)) days.push(date);
-    const real = days.map(date => totalBalanceAt(state, date, 'reelle'));
-    const projected = days.map(date => totalBalanceAt(state, date, 'projectee'));
-    const values = real.concat(projected);
-    let minimum = Math.min(0, ...values);
-    let maximum = Math.max(0, ...values);
-    if (minimum === maximum) maximum = minimum + 1;
-    const padding = (maximum - minimum) * 0.08 || 1;
-    minimum -= padding;
-    maximum += padding;
-    const width = 960;
-    const height = 220;
-    const margin = { left: 85, right: 25, top: 15, bottom: 35 };
-    const x = index => margin.left + (days.length === 1 ? 0 : index * (width - margin.left - margin.right) / (days.length - 1));
-    const y = value => margin.top + (maximum - value) * (height - margin.top - margin.bottom) / (maximum - minimum);
-    const grid = Array.from({ length: 6 }, (_, index) => {
-      const value = minimum + (maximum - minimum) * index / 5;
-      const position = y(value);
-      return `<line x1="${margin.left}" y1="${position}" x2="${width - margin.right}" y2="${position}" stroke="#e2e8f0"/><text x="${margin.left - 8}" y="${position + 4}" text-anchor="end" font-size="11">${escapeHTML(formatCurrency(value))}</text>`;
-    }).join('');
-    const labels = [0, Math.floor((days.length - 1) / 2), days.length - 1].filter((value, index, array) => array.indexOf(value) === index).map(index => `<text x="${x(index)}" y="${height - 15}" text-anchor="middle" font-size="12">${escapeHTML(formatDate(days[index]))}</text>`).join('');
-    byId('treasury-chart').innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Comparaison de la trésorerie réelle et prévisionnelle">${grid}<line x1="${margin.left}" y1="${y(0)}" x2="${width - margin.right}" y2="${y(0)}" stroke="#94a3b8" stroke-dasharray="4 4"/><path d="${chartPath(projected, x, y)}" fill="none" stroke="#0f766e" stroke-width="3"/><path d="${chartPath(real, x, y)}" fill="none" stroke="#16a34a" stroke-width="3"/>${labels}</svg>`;
-  }
-
   function renderSynthesisPie(synthesis) {
     const values = synthesisPieValues(synthesis);
     const total = values.reduce((sum, item) => sum + item.value, 0);
@@ -2492,16 +2460,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function renderDashboard() {
     const start = byId('dashboard-start').value;
     const end = byId('dashboard-end').value;
-    renderChart(start, end);
     const synthesis = treasurySynthesis(state, start, end);
     byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
-    byId('dashboard-summary').innerHTML = `
-      <div class="synthesis-line"><span>Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong></span><span>−</span><span>Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong></span><span>−</span><span>Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong></span><span>=</span><strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></div>
-      <div class="synthesis-line"><span>Revenus réels <strong>${formatCurrency(synthesis.actualIncome)}</strong></span><span>−</span><span>Prélèvements réels <strong>${formatCurrency(synthesis.actualDebits)}</strong></span><span>−</span><span>Placements réels <strong>${formatCurrency(synthesis.actualPlacements)}</strong></span><span>−</span><span>Opérations exceptionnelles <strong>${formatCurrency(synthesis.exceptional)}</strong></span><span>=</span><strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong></div>`;
+    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel :</strong> Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> − Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong> − Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel :</strong> Revenus réels <strong>${formatCurrency(synthesis.actualIncome)}</strong> − Prélèvements réels <strong>${formatCurrency(synthesis.actualDebits)}</strong> − Placements réels <strong>${formatCurrency(synthesis.actualPlacements)}</strong> − Opérations exceptionnelles <strong>${formatCurrency(synthesis.exceptional)}</strong> = <strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong></span></div>`;
     renderSynthesisPie(synthesis);
-    const comparison = treasuryComparison(state, start, end);
-    const typeLabels = { programmee: 'Programmée', rapprochee: 'Réelle rapprochée', exceptionnelle: 'Exceptionnelle', reelle: 'Réelle' };
-    byId('comparison-body').innerHTML = comparison.length ? comparison.map(row => `<tr><td><span class="badge ${row.kind === 'programmee' ? 'preview' : row.kind === 'exceptionnelle' ? 'professional' : 'reconciled'}">${escapeHTML(typeLabels[row.kind] || row.kind)}</span></td><td><strong>${escapeHTML(row.label)}</strong><br><small>${escapeHTML(accountName(row.accountId))}</small></td><td>${row.programmedDate ? `${escapeHTML(formatDate(row.programmedDate))}<br>${formatCurrency(row.programmedAmount)}` : '—'}</td><td>${row.actualDate ? `${escapeHTML(formatDate(row.actualDate))}<br>${formatCurrency(row.actualAmount)}${row.dateChanged ? '<br><small>Date modifiée</small>' : ''}` : '—'}</td><td>${row.amountDifference === null ? '—' : formatCurrency(row.amountDifference)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Aucune opération sur cette plage.</td></tr>';
   }
 
   function currentReconciliationEffects() {
