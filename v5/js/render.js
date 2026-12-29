@@ -194,8 +194,8 @@ function renderAccountView(tabId) {
         </div>
       </div>
 
-      <!-- Colonne gauche : Opérations -->
-      <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <!-- Colonne gauche : Opérations (5 cols) -->
+      <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Opérations</h3>
           <div class="flex items-center gap-2">
@@ -206,7 +206,7 @@ function renderAccountView(tabId) {
             <button onclick="openAddTxModal()" class="px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-medium">+</button>
           </div>
         </div>
-        <div class="space-y-0.5 max-h-[400px] overflow-y-auto custom-scroll pr-1">
+        <div class="space-y-0.5 max-h-[500px] overflow-y-auto custom-scroll pr-1">
   `;
 
   if (!accountTxs.length) {
@@ -236,62 +236,79 @@ function renderAccountView(tabId) {
 
   html += `</div></div>`;
 
-  // Colonne droite : Calendrier des échéances
+  // Colonne droite : Calendrier détaillé (7 cols)
   html += `
-      <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances (30j)</h3>
-          <span class="text-[10px] text-slate-500">${upcomingEvents.length}</span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Échéances à venir (30 jours)</h3>
+          <span class="text-[10px] text-slate-500">${upcomingEvents.length} événement(s)</span>
         </div>
 
-        <!-- Mini calendrier compact -->
-        <div class="grid grid-cols-7 gap-0.5 text-center mb-2">
+        <!-- Calendrier détaillé avec libellés -->
+        <div class="grid grid-cols-7 gap-1 text-center mb-3">
   `;
 
-  const dayHeaders = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const dayHeaders = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
   dayHeaders.forEach(d => {
-    html += `<div class="text-[8px] font-bold text-slate-400 uppercase py-0.5">${d}</div>`;
+    html += `<div class="text-[9px] font-bold text-slate-400 uppercase py-1">${d}</div>`;
   });
 
   calendarDays.forEach(day => {
     const hasEvents = day.events.length > 0;
     const totalAmount = day.events.reduce((s, e) => s + e.amount, 0);
     html += `
-      <div class="aspect-square rounded p-0.5 text-[8px] flex flex-col items-center justify-center ${day.isToday ? 'bg-slate-900 text-white font-bold' : hasEvents ? 'bg-amber-100 border border-amber-300' : ''}" title="${day.events.map(e => e.label).join(', ')}">
-        <span class="font-semibold leading-none">${day.day}</span>
-        ${hasEvents ? `<span class="text-[7px] leading-none ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}</span>` : ''}
+      <div class="min-h-[60px] rounded-lg p-1.5 text-left ${day.isToday ? 'bg-slate-900 text-white' : hasEvents ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50/50'}">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] font-bold ${day.isToday ? 'text-white' : 'text-slate-700'}">${day.day}</span>
+          ${hasEvents ? `<span class="text-[9px] font-bold ${totalAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${totalAmount >= 0 ? '+' : ''}${Math.abs(totalAmount).toFixed(0)}€</span>` : ''}
+        </div>
+        <div class="space-y-0.5">
+          ${day.events.slice(0, 3).map(e => {
+            const dotColor = e.amount >= 0 ? 'bg-emerald-500' : e.type === 'transfer' ? 'bg-sky-500' : e.recType === 'income' ? 'bg-emerald-500' : e.recType === 'saving' ? 'bg-indigo-500' : 'bg-rose-500';
+            return `<div class="flex items-center gap-1 text-[9px] ${day.isToday ? 'text-slate-300' : 'text-slate-600'}">
+              <span class="w-1 h-1 rounded-full shrink-0 ${dotColor}"></span>
+              <span class="truncate">${escapeHtml(e.label.length > 12 ? e.label.slice(0, 12) + '…' : e.label)}</span>
+            </div>`;
+          }).join('')}
+          ${day.events.length > 3 ? `<div class="text-[8px] text-slate-400 pl-2">+${day.events.length - 3} autre(s)</div>` : ''}
+        </div>
       </div>
     `;
   });
 
   html += `</div>`;
 
-  // Liste compacte des événements
+  // Liste détaillée des événements
   html += `
-        <div class="pt-1.5 border-t border-slate-100">
-          <div class="space-y-0.5 max-h-48 overflow-y-auto custom-scroll pr-1">
+        <div class="pt-2 border-t border-slate-100">
+          <h4 class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Détail des échéances</h4>
+          <div class="space-y-1 max-h-48 overflow-y-auto custom-scroll pr-1">
   `;
 
   if (!upcomingEvents.length) {
-    html += `<p class="text-[11px] text-slate-400 italic py-2 text-center">Aucune échéance.</p>`;
+    html += `<p class="text-[11px] text-slate-400 italic py-2 text-center">Aucune échéance à venir.</p>`;
   } else {
     html += upcomingEvents.map(event => {
       const eventColor = event.amount >= 0 ? 'text-emerald-700' : 'text-rose-600';
-      let dotColor;
+      let dotColor, typeLabel;
       if (event.type === 'recurring') {
-        if (event.recType === 'income') dotColor = 'bg-emerald-500';
-        else if (event.recType === 'saving') dotColor = 'bg-indigo-500';
-        else dotColor = 'bg-rose-500';
+        if (event.recType === 'income') { dotColor = 'bg-emerald-500'; typeLabel = 'Revenu'; }
+        else if (event.recType === 'saving') { dotColor = 'bg-indigo-500'; typeLabel = 'Placement'; }
+        else { dotColor = 'bg-rose-500'; typeLabel = 'Prélèvement'; }
       } else {
         dotColor = 'bg-sky-500';
+        typeLabel = 'Virement';
       }
       return `
-        <div class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-50 text-[11px]">
-          <div class="min-w-0 flex-1 flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span>
-            <span class="text-slate-500 whitespace-nowrap">${formatDateFR(event.date)}</span>
-            <span class="font-medium text-slate-800 truncate">${escapeHtml(event.label)}</span>
-            ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓</span>' : ''}
+        <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 text-[11px]">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span>
+              <span class="font-medium text-slate-800 truncate">${escapeHtml(event.label)}</span>
+              <span class="text-[9px] text-slate-400">${typeLabel}</span>
+              ${event.integrated ? '<span class="text-[9px] text-emerald-600">✓ intégré</span>' : ''}
+            </div>
+            <div class="text-[10px] text-slate-500 pl-3">${formatDateFR(event.date)}${isAll && event.accountName ? ' · ' + escapeHtml(event.accountName) : ''}</div>
           </div>
           <span class="font-bold ${eventColor} shrink-0">${formatEuro(event.amount)}</span>
         </div>`;
