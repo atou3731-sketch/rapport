@@ -1394,6 +1394,148 @@ svg {
   max-width: 100%;
 }
 
+.operation-balance {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-color-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.table-color-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.table-color-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.table-color-legend .legend-income i,
+.table-color-legend .legend-revenu i {
+  background: #16a34a;
+}
+
+.table-color-legend .legend-expense i,
+.table-color-legend .legend-prelevement i {
+  background: #dc2626;
+}
+
+.table-color-legend .legend-transfer i,
+.table-color-legend .legend-virement i {
+  background: #2563eb;
+}
+
+.table-color-legend .legend-preview i,
+.table-color-legend .legend-placement i {
+  background: #eab308;
+}
+
+.table-color-legend .legend-imported i {
+  background: #f59e0b;
+}
+
+tbody tr.operation-row td:first-child,
+tbody tr.recurrence-row td:first-child,
+tbody tr.account-row td:first-child {
+  border-left: 3px solid transparent;
+}
+
+tbody tr.operation-row.income td:first-child,
+tbody tr.recurrence-row.revenu td:first-child {
+  border-left-color: #16a34a;
+}
+
+tbody tr.operation-row.expense td:first-child,
+tbody tr.recurrence-row.prelevement td:first-child {
+  border-left-color: #dc2626;
+}
+
+tbody tr.operation-row.transfer td:first-child,
+tbody tr.recurrence-row.virement td:first-child {
+  border-left-color: #2563eb;
+}
+
+tbody tr.operation-row.income .operation-amount,
+tbody tr.recurrence-row.revenu .operation-amount {
+  color: #157347;
+  font-weight: 700;
+}
+
+tbody tr.operation-row.expense .operation-amount,
+tbody tr.recurrence-row.prelevement .operation-amount {
+  color: #b42318;
+  font-weight: 700;
+}
+
+tbody tr.operation-row.transfer .operation-amount,
+tbody tr.recurrence-row.virement .operation-amount {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+tbody tr.recurrence-row.placement .operation-amount {
+  color: #a16207;
+  font-weight: 700;
+}
+
+tbody tr.recurrence-row.placement td:first-child {
+  border-left-color: #eab308;
+}
+
+tbody tr.operation-row.preview td {
+  background: #fffaf0;
+}
+
+tbody tr.operation-row.imported td {
+  background: #fff8e8;
+}
+
+tbody tr.operation-row.exceptional td {
+  background: #faf5ff;
+}
+
+tbody tr.recurrence-row.inactive td {
+  opacity: 0.55;
+}
+
+tbody tr.account-row.bank td:first-child {
+  border-left-color: #2563eb;
+}
+
+tbody tr.account-row.card td:first-child {
+  border-left-color: #7c3aed;
+}
+
+tbody tr.account-row.placement td:first-child {
+  border-left-color: #eab308;
+}
+
+tbody tr.account-row.cash td:first-child {
+  border-left-color: #64748b;
+}
+
+.badge.preview {
+  background: #fff4d6;
+  color: #92400e;
+}
+
+.badge.exceptional {
+  background: #f1e8ff;
+  color: #6b21a8;
+}
+
 @media (max-width: 1100px) {
   .layout {
     padding: 12px 14px 16px;
@@ -1567,11 +1709,12 @@ svg {
           <div class="form-actions full"><button type="submit" class="button">Ajouter l’opération réelle</button></div>
         </form>
         <div class="card">
+          <div class="table-color-legend" aria-label="Légende des couleurs"><span class="legend-income"><i></i>Recette</span><span class="legend-expense"><i></i>Dépense</span><span class="legend-transfer"><i></i>Virement</span><span class="legend-preview"><i></i>Prévision</span><span class="legend-imported"><i></i>Import</span></div>
           <div class="filters">
             <label>Compte<select id="operation-filter-account"></select></label>
             <label>Statut<select id="operation-filter-status"><option value="all">Tous</option><option value="reelle">Réelles</option><option value="prevue">Prévisions</option><option value="import">Imports à rapprocher</option></select></label>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Catégorie / statut</th><th>Actions</th></tr></thead><tbody id="operations-body"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Catégorie / statut</th><th>Actions</th></tr></thead><tbody id="operations-body"></tbody></table></div>
         </div>
       </section>
 
@@ -1986,6 +2129,26 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function totalBalanceAt(state, date, mode = 'reelle') {
     return roundMoney(state.accounts.reduce((total, account) => total + balanceAt(state, account.id, date, mode), 0));
+  }
+
+  function runningAccountBalances(state, accountId, mode = 'reelle') {
+    const account = state.accounts.find(item => item.id === accountId);
+    const balances = new Map();
+    if (!account) return balances;
+    const operations = state.operations
+      .filter(operation => (operation.fromAccountId === accountId || operation.toAccountId === accountId) && (mode !== 'reelle' || operation.status === 'reelle'))
+      .slice()
+      .sort((first, second) => String(first.date).localeCompare(String(second.date)));
+    operations.forEach((operation, index) => {
+      const prefixState = { ...state, operations: operations.slice(0, index + 1) };
+      balances.set(operation.id, balanceAt(prefixState, accountId, operation.date, mode));
+    });
+    return balances;
+  }
+
+  function runningBalanceForOperation(operation, realBalances, projectedBalances) {
+    const balances = operation.status === 'prevue' ? projectedBalances : realBalances;
+    return balances.has(operation.id) ? balances.get(operation.id) : null;
   }
 
   function generateCardDebit(state, accountId) {
@@ -2758,6 +2921,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     convertOperationToRecurrence,
     operationEffects,
     balanceAt,
+    runningAccountBalances,
     totalBalanceAt,
     generateCardDebit,
     normalizeHeader,
@@ -2981,14 +3145,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const bank = account.type === 'card' ? state.accounts.find(item => item.id === account.linkedAccountId) : null;
     const breadcrumb = bank ? `<div class="account-breadcrumb"><button type="button" class="link-button" data-action="select-account" data-id="${escapeHTML(bank.id)}">${escapeHTML(bank.name)}</button><span>›</span><strong>${escapeHTML(account.name)}</strong></div>` : '';
     const operations = state.operations.filter(operation => operation.fromAccountId === account.id || operation.toAccountId === account.id).sort((first, second) => first.date.localeCompare(second.date)).slice(-100);
+    const realBalances = runningAccountBalances(state, account.id, 'reelle');
+    const projectedBalances = runningAccountBalances(state, account.id, 'projectee');
     const operationRows = operations.length ? operations.map(operation => {
       const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId === account.id ? '−' : '+';
       const counterpart = operation.fromAccountId === account.id ? (operation.toAccountId ? accountName(operation.toAccountId) : 'Extérieur') : (operation.fromAccountId ? accountName(operation.fromAccountId) : 'Extérieur');
-      return `<tr><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
-    }).join('') : '<tr><td colspan="5" class="empty">Aucune opération pour ce compte.</td></tr>';
+      const balance = runningBalanceForOperation(operation, realBalances, projectedBalances);
+      return `<tr class="${operationRowClass(operation)}"><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${escapeHTML(counterpart)}</small></td><td class="operation-amount">${sign} ${formatCurrency(operation.amount)}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty">Aucune opération pour ce compte.</td></tr>';
     const subtab = (id, label) => `<button type="button" role="tab" aria-selected="${activeAccountPanel === id}" class="account-subtab ${activeAccountPanel === id ? 'active' : ''}" data-action="account-panel" data-panel="${id}">${label}</button>`;
     const operationForm = byId('operation-form');
-    const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
+    const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3>${tableColorLegend()}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
     const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
     byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
     const operationFormSlot = byId('account-operation-form-slot');
@@ -3003,8 +3170,35 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const accounts = chronologicalAccounts();
     byId('accounts-body').innerHTML = accounts.length ? accounts.map(account => {
       const linked = `${relationshipLinks(account)}${account.type === 'card' ? `<br><small>Débit ${escapeHTML(formatDate(account.debitDate || 'non défini'))}</small>` : ''}`;
-      return `<tr><td><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></td><td>${linked}</td><td>${formatCurrency(account.initialBalance)}<br><small>${escapeHTML(formatDate(account.initialDate))}</small></td><td>${formatCurrency(balanceAt(state, account.id, today, 'reelle'))}</td><td>${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</td><td><button type="button" class="button small" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button> <button type="button" class="button small danger" data-action="delete-account" data-id="${escapeHTML(account.id)}">Supprimer</button></td></tr>`;
+      return `<tr class="account-row ${account.type}"><td><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])}</small></td><td>${linked}</td><td>${formatCurrency(account.initialBalance)}<br><small>${escapeHTML(formatDate(account.initialDate))}</small></td><td>${formatCurrency(balanceAt(state, account.id, today, 'reelle'))}</td><td>${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</td><td><button type="button" class="button small" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button> <button type="button" class="button small danger" data-action="delete-account" data-id="${escapeHTML(account.id)}">Supprimer</button></td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Ajoutez votre premier compte.</td></tr>';
+  }
+
+  function operationDirection(operation) {
+    if (operation.fromAccountId && operation.toAccountId) return 'transfer';
+    if (operation.fromAccountId) return 'expense';
+    if (operation.toAccountId) return 'income';
+    return 'unknown';
+  }
+
+  function operationRowClass(operation) {
+    const classes = ['operation-row', operationDirection(operation)];
+    if (operation.status === 'prevue') classes.push('preview');
+    if (operation.source === 'import') classes.push('imported');
+    if (operation.exceptional) classes.push('exceptional');
+    return classes.join(' ');
+  }
+
+  function recurrenceRowClass(recurrence) {
+    return `recurrence-row ${recurrence.kind}${recurrence.active ? '' : ' inactive'}`;
+  }
+
+  function tableColorLegend() {
+    return '<div class="table-color-legend" aria-label="Légende des couleurs"><span class="legend-income"><i></i>Recette</span><span class="legend-expense"><i></i>Dépense</span><span class="legend-transfer"><i></i>Virement</span><span class="legend-preview"><i></i>Prévision</span><span class="legend-imported"><i></i>Import</span></div>';
+  }
+
+  function recurrenceColorLegend() {
+    return '<div class="table-color-legend" aria-label="Légende des échéances récurrentes"><span class="legend-prelevement"><i></i>Prélèvements</span><span class="legend-revenu"><i></i>Revenus</span><span class="legend-placement"><i></i>Placements</span><span class="legend-virement"><i></i>Virements</span></div>';
   }
 
   function operationRowActions(operation) {
@@ -3018,7 +3212,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (operation.status === 'prevue') badges.push('<span class="badge preview">Prévision</span>');
     if (operation.source === 'import') badges.push('<span class="badge imported">À rapprocher</span>');
     if (operation.source === 'reconciliee') badges.push('<span class="badge reconciled">Rapprochée</span>');
-    if (operation.exceptional) badges.push('<span class="badge imported">Exceptionnelle</span>');
+    if (operation.exceptional) badges.push('<span class="badge exceptional">Exceptionnelle</span>');
     if (operation.professional) badges.push('<span class="badge professional">Professionnel</span>');
     if (operation.reimbursement) badges.push('<span class="badge reimbursed">Remboursé</span>');
     return badges.join(' ');
@@ -3034,12 +3228,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (statusFilter === 'import' && operation.source !== 'import') return false;
       return true;
     }).sort((first, second) => first.date.localeCompare(second.date)).slice(-300);
+    const balanceAccountId = accountFilter || activeAccountId;
+    const realBalances = balanceAccountId ? runningAccountBalances(state, balanceAccountId, 'reelle') : new Map();
+    const projectedBalances = balanceAccountId ? runningAccountBalances(state, balanceAccountId, 'projectee') : new Map();
     byId('operations-body').innerHTML = operations.length ? operations.map(operation => {
       const accounts = operation.fromAccountId && operation.toAccountId ? `${escapeHTML(accountName(operation.fromAccountId))} → ${escapeHTML(accountName(operation.toAccountId))}` : escapeHTML(accountName(operation.fromAccountId || operation.toAccountId));
       const sign = operation.fromAccountId && operation.toAccountId ? '↔' : operation.fromAccountId ? '−' : '+';
       const reimbursement = operation.reimbursement ? `<br><small>Remboursement : ${formatCurrency(operation.reimbursement.amount)} le ${escapeHTML(formatDate(operation.reimbursement.date))}</small>` : '';
-      return `<tr><td>${escapeHTML(formatDate(operation.date))}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(formatDate(operation.dueDate))}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td>${sign} ${formatCurrency(operation.amount)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
-    }).join('') : '<tr><td colspan="5" class="empty">Aucune opération.</td></tr>';
+      const balance = balanceAccountId ? runningBalanceForOperation(operation, realBalances, projectedBalances) : null;
+      return `<tr class="${operationRowClass(operation)}"><td>${escapeHTML(formatDate(operation.date))}${operation.dueDate ? `<br><small>Échéance ${escapeHTML(formatDate(operation.dueDate))}</small>` : ''}</td><td><strong>${escapeHTML(operation.label)}</strong><br><small>${accounts}</small>${reimbursement}</td><td class="operation-amount">${sign} ${formatCurrency(operation.amount)}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${escapeHTML(operation.category || '')}<br>${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty">Aucune opération.</td></tr>';
   }
 
   function recurrenceAccounts(recurrence) {
@@ -3048,9 +3246,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function renderRecurrences() {
-    byId('recurrences-container').innerHTML = Object.entries(KIND_LABELS).map(([kind, label]) => {
+    byId('recurrences-container').innerHTML = recurrenceColorLegend() + Object.entries(KIND_LABELS).map(([kind, label]) => {
       const recurrences = state.recurrences.filter(recurrence => recurrence.kind === kind).sort((first, second) => first.nextDate.localeCompare(second.nextDate));
-      return `<section class="subcard"><h3>${escapeHTML(label)}</h3>${recurrences.length ? `<div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Comptes</th><th>Montant</th><th>Récurrence</th><th>Prochaine échéance</th><th>Actions</th></tr></thead><tbody>${recurrences.map(recurrence => `<tr><td><strong>${escapeHTML(recurrence.label)}</strong><br>${recurrence.active ? '<span class="badge reconciled">Active</span>' : '<span class="badge">Inactive</span>'}</td><td>${recurrenceAccounts(recurrence)}</td><td>${formatCurrency(recurrence.amount)}</td><td>${escapeHTML(FREQUENCY_LABELS[recurrence.frequency])}</td><td>${escapeHTML(formatDate(recurrence.nextDate))}</td><td><button type="button" class="button small" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">Modifier</button> <button type="button" class="button small" data-action="toggle-recurrence" data-id="${escapeHTML(recurrence.id)}">${recurrence.active ? 'Désactiver' : 'Activer'}</button> <button type="button" class="button small danger" data-action="delete-recurrence" data-id="${escapeHTML(recurrence.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucun élément.</p>'}</section>`;
+      return `<section class="subcard"><h3>${escapeHTML(label)}</h3>${recurrences.length ? `<div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Comptes</th><th>Montant</th><th>Récurrence</th><th>Prochaine échéance</th><th>Actions</th></tr></thead><tbody>${recurrences.map(recurrence => `<tr class="${recurrenceRowClass(recurrence)}"><td><strong>${escapeHTML(recurrence.label)}</strong><br>${recurrence.active ? '<span class="badge reconciled">Active</span>' : '<span class="badge">Inactive</span>'}</td><td>${recurrenceAccounts(recurrence)}</td><td class="operation-amount">${formatCurrency(recurrence.amount)}</td><td>${escapeHTML(FREQUENCY_LABELS[recurrence.frequency])}</td><td>${escapeHTML(formatDate(recurrence.nextDate))}</td><td><button type="button" class="button small" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">Modifier</button> <button type="button" class="button small" data-action="toggle-recurrence" data-id="${escapeHTML(recurrence.id)}">${recurrence.active ? 'Désactiver' : 'Activer'}</button> <button type="button" class="button small danger" data-action="delete-recurrence" data-id="${escapeHTML(recurrence.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucun élément.</p>'}</section>`;
     }).join('');
   }
 
@@ -3058,7 +3256,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const cards = state.accounts.filter(account => account.type === 'card').sort((first, second) => String(first.debitDate || '9999-12-31').localeCompare(String(second.debitDate || '9999-12-31')));
     byId('cards-body').innerHTML = cards.length ? cards.map(card => {
       const outstanding = Math.max(0, -balanceAt(state, card.id, todayISO(), 'reelle'));
-      return `<tr><td><strong>${escapeHTML(card.name)}</strong></td><td>${escapeHTML(accountName(card.linkedAccountId))}</td><td>${escapeHTML(formatDate(card.debitDate || 'Non définie'))}</td><td>${formatCurrency(outstanding)}</td><td><button type="button" class="button small" data-action="generate-card-debit" data-id="${escapeHTML(card.id)}">Générer le débit</button></td></tr>`;
+      return `<tr class="account-row card"><td><strong>${escapeHTML(card.name)}</strong></td><td>${escapeHTML(accountName(card.linkedAccountId))}</td><td>${escapeHTML(formatDate(card.debitDate || 'Non définie'))}</td><td>${formatCurrency(outstanding)}</td><td><button type="button" class="button small" data-action="generate-card-debit" data-id="${escapeHTML(card.id)}">Générer le débit</button></td></tr>`;
     }).join('') : '<tr><td colspan="5" class="empty">Ajoutez un compte de type Carte bleue.</td></tr>';
   }
 
@@ -3117,7 +3315,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return;
     }
     const operations = reconciliationOperations(state, reconciliationContext.accountId, reconciliationContext.date, reconciliationContext.lastDate);
-    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th></tr></thead><tbody>${operations.map(operation => `<tr><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td>${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
+    const realBalances = runningAccountBalances(state, reconciliationContext.accountId, 'reelle');
+    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th><th>Solde après</th></tr></thead><tbody>${operations.map(operation => `<tr class="${operationRowClass(operation)}"><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td class="operation-amount">${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId))}</td><td class="operation-balance">${realBalances.has(operation.id) ? formatCurrency(realBalances.get(operation.id)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
   }
 
   function loadReconciliationContext() {
@@ -3189,7 +3388,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       updateReconciliationDifference();
     }
     const imported = state.operations.filter(operation => operation.source === 'import' && !operation.reconciled).sort((first, second) => first.date.localeCompare(second.date));
-    byId('imported-body').innerHTML = imported.length ? imported.map(operation => `<tr><td>${escapeHTML(formatDate(operation.date))}</td><td>${escapeHTML(operation.label)}</td><td>${escapeHTML(accountName(operation.fromAccountId || operation.toAccountId))}</td><td>${formatCurrency(operation.amount)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Aucune opération importée en attente.</td></tr>';
+    byId('imported-body').innerHTML = imported.length ? imported.map(operation => `<tr class="${operationRowClass(operation)}"><td>${escapeHTML(formatDate(operation.date))}</td><td>${escapeHTML(operation.label)}</td><td>${escapeHTML(accountName(operation.fromAccountId || operation.toAccountId))}</td><td class="operation-amount">${formatCurrency(operation.amount)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Aucune opération importée en attente.</td></tr>';
     byId('matches-body').innerHTML = currentMatches.length ? currentMatches.map((match, index) => {
       const importedOperation = state.operations.find(operation => operation.id === match.importedId);
       const forecast = state.operations.find(operation => operation.id === match.forecastId);

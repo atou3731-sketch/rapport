@@ -275,6 +275,22 @@ test('le calendrier affiche les operations et les echeances sans doublon', () =>
   assert.ok(!withoutDuplicate.some(entry => entry.type === 'recurrence' && entry.date === '2025-06-10'));
 });
 
+test('le solde du compte est recalculé après chaque ligne d’opération', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank', 'bank', 1000));
+  state.operations.push(
+    makeOperation({ id: 'expense', date: '2025-06-01', amount: 100, fromAccountId: 'bank', status: 'reelle' }),
+    makeOperation({ id: 'income', date: '2025-06-01', amount: 200, toAccountId: 'bank', status: 'reelle' }),
+    makeOperation({ id: 'forecast', date: '2025-06-02', amount: 50, fromAccountId: 'bank', status: 'prevue' })
+  );
+  const realBalances = api.runningAccountBalances(state, 'bank', 'reelle');
+  const projectedBalances = api.runningAccountBalances(state, 'bank', 'projectee');
+  assert.equal(realBalances.get('expense'), 900);
+  assert.equal(realBalances.get('income'), 1100);
+  assert.equal(projectedBalances.get('forecast'), 1050);
+  assert.equal(realBalances.has('forecast'), false);
+});
+
 test('une prévision peut être forcée dans le livre de compte à son échéance', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
