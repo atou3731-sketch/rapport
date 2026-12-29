@@ -116,7 +116,6 @@ async function saveStateToDB() {
     ]);
 
     updateSaveStatus();
-    if (autosaveFileHandle) writeAutosaveFile();
   } catch (e) {
     console.error('Erreur sauvegarde IndexedDB:', e);
     showToast('Erreur de sauvegarde', 'error');
@@ -127,9 +126,7 @@ function updateSaveStatus() {
   const statusEl = document.getElementById('autosaveStatus');
   if (statusEl) {
     const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    statusEl.textContent = autosaveFileHandle
-      ? `Fichier lié & bases sauvées (${nowStr})`
-      : `Bases IndexedDB sauvegardées (${nowStr})`;
+    statusEl.textContent = `Bases locales sauvegardées (${nowStr})`;
   }
 }
 
@@ -273,34 +270,6 @@ async function recoverFromLegacyStorage(silent = false) {
 
   if (recovered && !silent) {
     showToast('Données migrées de localStorage vers IndexedDB.', 'success');
-  }
-}
-
-async function linkAutosaveFile() {
-  if (!window.showSaveFilePicker) {
-    showToast('Votre navigateur ne supporte pas la liaison directe de fichier.', 'error');
-    return;
-  }
-  try {
-    autosaveFileHandle = await window.showSaveFilePicker({
-      suggestedName: 'budgetfocus_auto.json',
-      types: [{ description: 'Sauvegarde JSON', accept: { 'application/json': ['.json'] } }]
-    });
-    await writeAutosaveFile();
-    showToast('Fichier JSON lié pour sauvegarde automatique.', 'success');
-  } catch (e) {
-    if (e.name !== 'AbortError') showToast('Impossible de lier le fichier.', 'error');
-  }
-}
-
-async function writeAutosaveFile() {
-  if (!autosaveFileHandle) return;
-  try {
-    const writable = await autosaveFileHandle.createWritable();
-    await writable.write(JSON.stringify(buildFullSnapshot(), null, 2));
-    await writable.close();
-  } catch (e) {
-    console.error('Erreur écriture fichier lié:', e);
   }
 }
 
