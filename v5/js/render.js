@@ -18,8 +18,8 @@ function renderTabs() {
   const activeTab = state.activeTab || 'synthesis';
   container.innerHTML = TABS.map(tab => `
     <button onclick="switchTab('${tab.id}')"
-      class="px-4 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 ${activeTab === tab.id ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
-      <span>${tab.icon}</span> ${tab.label}
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${activeTab === tab.id ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'}">
+      <span class="text-sm">${tab.icon}</span> ${tab.label}
     </button>
   `).join('');
 }
@@ -69,43 +69,66 @@ function renderSynthesisTab() {
   const unpColor = sum.unplannedAndExcepNet >= 0 ? 'text-emerald-700' : 'text-amber-700';
 
   el.innerHTML = `
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Synthèse</h2>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${sum.resteAVivre >= 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
-            Reste à vivre : ${formatEuro(sum.resteAVivre)}
-          </span>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">${accountsPills}</div>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Synthèse</h2>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${sum.resteAVivre >= 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+          Reste à vivre : ${formatEuro(sum.resteAVivre)}
+        </span>
       </div>
+      <div class="flex flex-wrap items-center gap-1">${accountsPills}</div>
+    </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <div class="xl:col-span-9 space-y-2.5 text-xs">
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-            <div><span class="block text-[10px] uppercase font-semibold text-slate-400">Revenus prévus</span><span class="font-bold text-emerald-700 text-sm">${formatEuro(sum.plannedIncome)}</span></div>
-            <div><span class="block text-[10px] uppercase font-semibold text-slate-400">− Placements</span><span class="font-bold text-indigo-700 text-sm">− ${formatEuro(sum.plannedSavings)}</span></div>
-            <div><span class="block text-[10px] uppercase font-semibold text-slate-400">− Prélèvements</span><span class="font-bold text-rose-700 text-sm">− ${formatEuro(sum.plannedFixed)}</span></div>
-            <div><span class="block text-[10px] uppercase font-semibold text-slate-400">− Dépenses excep.</span><span class="font-bold text-amber-700 text-sm">− ${formatEuro(sum.exceptionalExpenses)}</span></div>
-            <div class="hidden sm:block text-slate-400 text-right pr-2 font-semibold">Prévisionnel</div>
-            <div class="bg-white rounded-lg px-3 py-1.5 border border-slate-200 text-right"><span class="block text-[10px] uppercase font-semibold text-slate-400">Solde prévisionnel</span><span class="font-bold text-sm">${formatEuro(sum.totalLine1)}</span></div>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center bg-sky-50/70 rounded-xl p-2.5 border border-sky-200/80">
-            <div><span class="block text-[10px] uppercase font-semibold text-sky-700">Revenus actualisés</span><span class="font-bold text-emerald-700 text-sm">${formatEuro(sum.actualScheduledIncome)}</span></div>
-            <div><span class="block text-[10px] uppercase font-semibold text-sky-700">− Placements</span><span class="font-bold text-indigo-600 text-sm">− ${formatEuro(sum.actualSavings)}</span></div>
-            <div><span class="block text-[10px] uppercase font-semibold text-sky-700">− Prélèv.</span><span class="font-bold text-rose-600 text-sm">− ${formatEuro(sum.actualFixed)}</span></div>
-            <button type="button" onclick="openUnplannedModal()" class="text-left rounded-lg px-2 py-1 bg-amber-50/90 hover:bg-amber-100/80 border border-amber-200/90 transition cursor-pointer">
-              <span class="block text-[10px] uppercase font-semibold text-amber-800 underline decoration-dotted">± Imprévus</span>
-              <span class="font-bold ${unpColor} text-sm">${unpSignedStr}</span>
-            </button>
-            <div><span class="block text-[10px] uppercase font-semibold text-sky-700">− Encours CB</span><span class="font-bold text-rose-600 text-sm">− ${formatEuro(sum.encoursCB)}</span></div>
-            <div class="bg-white rounded-lg px-3 py-1.5 border border-sky-300 text-right"><span class="block text-[10px] uppercase font-semibold text-sky-700">Solde réel</span><span class="font-bold text-sm">${formatEuro(sum.totalLine2)}</span></div>
-          </div>
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-2">
+      <div class="xl:col-span-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 text-[11px]">
+        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
+          <span class="block text-[9px] uppercase font-semibold text-slate-400">Revenus prévus</span>
+          <span class="font-bold text-emerald-700 text-xs">${formatEuro(sum.plannedIncome)}</span>
         </div>
-        <div class="xl:col-span-3 bg-slate-50/80 rounded-xl p-2.5 border border-slate-200/80">
-          <div class="text-[10px] uppercase font-bold tracking-wider text-slate-600 mb-1">Évolution du solde</div>
-          ${buildBalanceEvolutionSvg(sum)}
+        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
+          <span class="block text-[9px] uppercase font-semibold text-slate-400">− Placements</span>
+          <span class="font-bold text-indigo-700 text-xs">− ${formatEuro(sum.plannedSavings)}</span>
         </div>
+        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
+          <span class="block text-[9px] uppercase font-semibold text-slate-400">− Prélèvements</span>
+          <span class="font-bold text-rose-700 text-xs">− ${formatEuro(sum.plannedFixed)}</span>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
+          <span class="block text-[9px] uppercase font-semibold text-slate-400">− Dépenses excep.</span>
+          <span class="font-bold text-amber-700 text-xs">− ${formatEuro(sum.exceptionalExpenses)}</span>
+        </div>
+        <div class="bg-white rounded-lg p-1.5 border border-slate-200 text-right">
+          <span class="block text-[9px] uppercase font-semibold text-slate-400">Solde prévisionnel</span>
+          <span class="font-bold text-xs">${formatEuro(sum.totalLine1)}</span>
+        </div>
+        <button type="button" onclick="openUnplannedModal()" class="text-left rounded-lg p-1.5 bg-amber-50/90 hover:bg-amber-100/80 border border-amber-200/90 transition cursor-pointer">
+          <span class="block text-[9px] uppercase font-semibold text-amber-800 underline decoration-dotted">± Imprévus</span>
+          <span class="font-bold ${unpColor} text-xs">${unpSignedStr}</span>
+        </button>
+        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
+          <span class="block text-[9px] uppercase font-semibold text-sky-700">Revenus actualisés</span>
+          <span class="font-bold text-emerald-700 text-xs">${formatEuro(sum.actualScheduledIncome)}</span>
+        </div>
+        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
+          <span class="block text-[9px] uppercase font-semibold text-sky-700">− Placements</span>
+          <span class="font-bold text-indigo-600 text-xs">− ${formatEuro(sum.actualSavings)}</span>
+        </div>
+        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
+          <span class="block text-[9px] uppercase font-semibold text-sky-700">− Prélèv.</span>
+          <span class="font-bold text-rose-600 text-xs">− ${formatEuro(sum.actualFixed)}</span>
+        </div>
+        <div class="bg-sky-50/70 rounded-lg p-1.5 border border-sky-200/80">
+          <span class="block text-[9px] uppercase font-semibold text-sky-700">− Encours CB</span>
+          <span class="font-bold text-rose-600 text-xs">− ${formatEuro(sum.encoursCB)}</span>
+        </div>
+        <div class="bg-white rounded-lg p-1.5 border border-sky-300 text-right">
+          <span class="block text-[9px] uppercase font-semibold text-sky-700">Solde réel</span>
+          <span class="font-bold text-xs">${formatEuro(sum.totalLine2)}</span>
+        </div>
+      </div>
+      <div class="xl:col-span-2 bg-slate-50/80 rounded-lg p-1.5 border border-slate-200/80">
+        <div class="text-[9px] uppercase font-bold tracking-wider text-slate-600 mb-0.5">Évolution</div>
+        ${buildBalanceEvolutionSvg(sum)}
       </div>
     </div>
   `;
@@ -415,10 +438,19 @@ function renderReconcileTab() {
 
 function renderAll() {
   renderTabs();
+  // La synthèse est TOUJOURS rendue et visible (sticky en haut)
+  renderSynthesisTab();
   renderTabContent();
   updateUndoButton();
   const [y, m] = state.currentMonth.split('-').map(Number);
   const labelDate = new Date(y, m - 1, 1);
   const monthLabel = document.getElementById('currentMonthLabel');
   if (monthLabel) monthLabel.textContent = labelDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  // Mise à jour des contrôles auto
+  const autoCb = document.getElementById('autoInsertEnabledInput');
+  if (autoCb) autoCb.checked = Boolean(state.autoInsertEnabled);
+  const daysInput = document.getElementById('autoInsertDaysInput');
+  if (daysInput) daysInput.value = state.autoInsertDays;
+  const hintEl = document.getElementById('autoDaysHint');
+  if (hintEl) hintEl.textContent = state.autoInsertDays;
 }
