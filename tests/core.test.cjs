@@ -71,7 +71,7 @@ test('les suggestions de libellés sont en majuscules et filtrées par initiale'
   const items = [{ label: 'loyer' }, { label: 'Dépense carte' }, { label: 'Salaire' }, { label: 'dépenses' }];
   assert.deepEqual(api.labelSuggestions(items, 'd'), ['DÉPENSE CARTE', 'DÉPENSES']);
   assert.deepEqual(api.labelSuggestions(items, ''), []);
-  assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'Courant' }, { id: 'b', name: 'Épargne' }] }, 'a', 'b'), 'VIREMENT COURANT → ÉPARGNE');
+  assert.equal(api.automaticTransferLabel({ accounts: [{ id: 'a', name: 'Courant' }, { id: 'b', name: 'Épargne' }] }, 'a', 'b'), 'VIREMENT DE COMPTE VERS COMPTE');
 });
 
 test('les échéances sont anticipées, générées une seule fois et exclues du réel', () => {
