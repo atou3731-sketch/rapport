@@ -531,6 +531,22 @@ test('une opération peut être transformée en échéance récurrente', () => {
   assert.ok(!state.operations.some(operation => operation.id === 'forecast'));
 });
 
+test('la synthèse exclut les soldes initiaux des comptes', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank', 'bank', 1000));
+  state.accounts.push(makeAccount('card', 'card', -200));
+  state.accounts.push(makeAccount('placement', 'placement', 500));
+  assert.equal(api.balanceAtForSynthesis(state, 'bank', '2025-06-30'), 0);
+  assert.equal(api.balanceAtForSynthesis(state, 'card', '2025-06-30'), 0);
+  assert.equal(api.balanceAtForSynthesis(state, 'placement', '2025-06-30'), 0);
+  state.operations.push(makeOperation({ id: 'income', date: '2025-06-01', amount: 100, toAccountId: 'bank' }));
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.actualAccountBalances, 100);
+  assert.equal(synthesis.actualCardBalances, 0);
+  assert.equal(synthesis.actualPlacementBalances, 0);
+  assert.equal(synthesis.realBalance, 100);
+});
+
 test('la synthèse calcule les soldes prévisionnel et réel par catégorie', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));
@@ -558,10 +574,10 @@ test('la synthèse calcule les soldes prévisionnel et réel par catégorie', ()
   assert.equal(synthesis.actualDebits, 720);
   assert.equal(synthesis.actualPlacements, 300);
   assert.equal(synthesis.exceptional, 50);
-  assert.equal(synthesis.actualAccountBalances, 1880);
+  assert.equal(synthesis.actualAccountBalances, 880);
   assert.equal(synthesis.actualCardBalances, 0);
   assert.equal(synthesis.actualPlacementBalances, 300);
-  assert.equal(synthesis.realBalance, 2180);
+  assert.equal(synthesis.realBalance, 1180);
 });
 
 test('la synthèse conserve les valeurs programmées des opérations déjà réelles', () => {
@@ -586,10 +602,10 @@ test('la synthèse conserve les valeurs programmées des opérations déjà rée
   assert.equal(synthesis.actualIncome, 1900);
   assert.equal(synthesis.actualDebits, 720);
   assert.equal(synthesis.actualPlacements, 300);
-  assert.equal(synthesis.actualAccountBalances, 1880);
+  assert.equal(synthesis.actualAccountBalances, 880);
   assert.equal(synthesis.actualCardBalances, 0);
   assert.equal(synthesis.actualPlacementBalances, 300);
-  assert.equal(synthesis.realBalance, 2180);
+  assert.equal(synthesis.realBalance, 1180);
 });
 
 test('la synthèse utilise les soldes autorisés sans doubler les virements', () => {
@@ -614,14 +630,14 @@ test('la synthèse utilise les soldes autorisés sans doubler les virements', ()
   assert.equal(synthesis.actualIncome, 100);
   assert.equal(synthesis.actualDebits, 40);
   assert.equal(synthesis.exceptional, 25);
-  assert.equal(synthesis.actualAccountBalances, 920);
+  assert.equal(synthesis.actualAccountBalances, -80);
   assert.equal(synthesis.actualCardBalances, 10);
-  assert.equal(synthesis.actualPlacementBalances, 250);
-  assert.equal(synthesis.realBalance, 1180);
+  assert.equal(synthesis.actualPlacementBalances, 50);
+  assert.equal(synthesis.realBalance, -20);
   other.includeInSynthesis = true;
   synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
-  assert.equal(synthesis.actualAccountBalances, 1480);
-  assert.equal(synthesis.realBalance, 1740);
+  assert.equal(synthesis.actualAccountBalances, -20);
+  assert.equal(synthesis.realBalance, 40);
   state.operations.push(makeOperation({ id: 'internal-transfer', date: '2025-06-20', amount: 10, fromAccountId: 'bank', toAccountId: 'other' }));
   const afterInternalTransfer = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
   assert.equal(afterInternalTransfer.realBalance, synthesis.realBalance);
@@ -709,7 +725,7 @@ test('les dépenses et recettes peuvent être exceptionnelles, avec restriction 
   assert.equal(synthesis.actualDebits, 0);
   assert.equal(synthesis.actualIncome, 0);
   assert.equal(synthesis.exceptional, 75);
-  assert.equal(synthesis.realBalance, 2000);
+  assert.equal(synthesis.realBalance, 0);
   const rows = api.treasuryComparison(state, '2025-06-01', '2025-06-30');
   assert.ok(rows.some(row => row.id === 'exception-expense' && row.kind === 'exceptionnelle'));
   assert.ok(rows.some(row => row.id === 'exception-income' && row.kind === 'exceptionnelle'));
