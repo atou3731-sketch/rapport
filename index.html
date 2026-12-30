@@ -3483,7 +3483,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       .filter(account => types.includes(account.type))
       .reduce((total, account) => total + balanceAtForSynthesis(state, account.id, balanceDate), 0));
     let accountNet = 0;
-    state.operations.filter(operation => operation.status === 'reelle').forEach(operation => {
+    state.operations.filter(operation => operation.status === 'reelle' && inRange(operation.date)).forEach(operation => {
       if (!isOperationAuthorizedForSynthesis(state, operation)) return;
       if (operation.exceptional && isExceptionalOperation(state, operation)) return;
       const from = state.accounts.find(a => a.id === operation.fromAccountId);
@@ -3505,7 +3505,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       result[key] = roundMoney(result[key]);
     });
     result.projectedBalance = roundMoney(result.predictedIncome - result.predictedDebits - result.predictedPlacements);
-    result.realBalance = roundMoney(result.actualAccountBalances + result.actualPlacementBalances);
+    result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualPlacements);
     return result;
   }
 
