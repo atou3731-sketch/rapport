@@ -2290,7 +2290,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       sourceKey: operation.sourceKey ? String(operation.sourceKey) : null,
       externalId: operation.externalId ? String(operation.externalId) : null,
       importBatchId: operation.importBatchId ? String(operation.importBatchId) : null,
-      reconciled: Boolean(operation.reconciled)
+      reconciled: Boolean(operation.reconciled),
+      reconciliationBackup: operation.reconciliationBackup && typeof operation.reconciliationBackup === 'object' ? operation.reconciliationBackup : null
     })) : [];
     state.recurrences = Array.isArray(input.recurrences) ? input.recurrences.filter(recurrence => recurrence && recurrence.label && recurrence.nextDate).map(recurrence => ({
       id: String(recurrence.id || uid()),
@@ -4659,6 +4660,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         state = normalizeState(data);
         byId('import-backup-form').reset();
         refresh(true);
+        undoStack = [];
+        redoStack = [];
+        lastPersistedState = snapshotState(state);
+        updateHistoryButtons();
         alert('Sauvegarde importée.');
       } catch (error) {
         alert(`Impossible d’importer la sauvegarde : ${error.message}`);
