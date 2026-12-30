@@ -1763,6 +1763,32 @@
       "externalId": null,
       "importBatchId": null,
       "reconciled": false
+    },
+    {
+      "id": "33b723f3-37ca-43b6-a129-dcefe4580104",
+      "date": "2027-01-01",
+      "dueDate": "2027-01-01",
+      "label": "Débit carte CB CRCA",
+      "amount": 0,
+      "programmedAmount": 0,
+      "programmedDate": "2027-01-01",
+      "programmedDueDate": "2027-01-01",
+      "exceptional": false,
+      "fromAccountId": "fa410100-1c66-438d-89c2-47a104dbca3b",
+      "toAccountId": "10dcae36-e580-40e0-9eea-3c5fe568afd3",
+      "category": "carte",
+      "status": "prevue",
+      "programmed": true,
+      "source": "carte",
+      "professional": false,
+      "reimbursement": null,
+      "recurrenceId": null,
+      "cardAccountId": "10dcae36-e580-40e0-9eea-3c5fe568afd3",
+      "variableCardBalance": true,
+      "sourceKey": "card:10dcae36-e580-40e0-9eea-3c5fe568afd3:2027-01-01",
+      "externalId": null,
+      "importBatchId": null,
+      "reconciled": false
     }
   ],
   "recurrences": [
