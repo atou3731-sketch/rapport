@@ -2087,6 +2087,8 @@ td {
           <div class="table-wrap"><table><thead><tr><th>Confirmer</th><th>Relevé</th><th>Prévision</th><th>Indices</th></tr></thead><tbody id="matches-body"></tbody></table></div>
           <button type="button" id="confirm-matches" class="button" data-action="confirm-matches" disabled>Confirmer les rapprochements sélectionnés</button>
         </div>
+        <div class="card"><h3>Rapprochements effectués</h3><p>Annulez un rapprochement pour restaurer la prévision et l’opération importée, compte par compte.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Opération</th><th>Compte</th><th>Montant</th><th>Actions</th></tr></thead><tbody id="done-matches-body"></tbody></table></div>
+        </div>
       </section>
 
       <section id="section-backup" class="page-section">
@@ -2498,6 +2500,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function isAccountAuthorized(state, accountId) {
     const account = state.accounts.find(item => item.id === accountId);
     return Boolean(account && account.includeInSynthesis !== false);
+  }
+
+  function isInternalTreasuryTransfer(state, operation) {
+    const from = state.accounts.find(account => account.id === operation.fromAccountId);
+    const to = state.accounts.find(account => account.id === operation.toAccountId);
+    if (!from || !to) return false;
+    const isTreasuryAccount = account => ['bank', 'cash'].includes(account.type) && isAccountAuthorized(state, account.id);
+    return isTreasuryAccount(from) && isTreasuryAccount(to);
   }
 
   function isRecurrenceAuthorized(recurrence) {
@@ -3188,6 +3198,23 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const imported = state.operations.find(operation => operation.id === match.importedId);
       const forecast = state.operations.find(operation => operation.id === match.forecastId);
       if (!imported || !forecast || imported.reconciled || forecast.status !== 'prevue') return;
+      forecast.reconciliationBackup = {
+        programmedAmount: forecast.programmedAmount ?? null,
+        programmedDate: forecast.programmedDate ?? null,
+        programmedDueDate: forecast.programmedDueDate ?? null,
+        exceptional: forecast.exceptional,
+        date: forecast.date,
+        dueDate: forecast.dueDate,
+        label: forecast.label,
+        amount: forecast.amount,
+        status: forecast.status,
+        programmed: forecast.programmed,
+        source: forecast.source,
+        reconciled: forecast.reconciled,
+        externalId: forecast.externalId,
+        importBatchId: forecast.importBatchId,
+        importedOperation: { ...imported }
+      };
       if (forecast.programmedAmount === null || forecast.programmedAmount === undefined) forecast.programmedAmount = forecast.amount;
       if (!forecast.programmedDate) forecast.programmedDate = forecast.date;
       if (!forecast.programmedDueDate) forecast.programmedDueDate = forecast.dueDate || forecast.date;
@@ -3207,6 +3234,20 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
     state.operations = state.operations.filter(operation => !removed.has(operation.id));
     return count;
+  }
+
+  function cancelReconciliation(state, operationId) {
+    const forecast = state.operations.find(item => item.id === operationId);
+    if (!forecast || !forecast.reconciliationBackup) return { ok: false, message: 'Rapprochement introuvable.' };
+    const backup = forecast.reconciliationBackup;
+    ['programmedAmount', 'programmedDate', 'programmedDueDate', 'exceptional', 'date', 'dueDate', 'label', 'amount', 'status', 'programmed', 'source', 'reconciled', 'externalId', 'importBatchId'].forEach(key => {
+      forecast[key] = backup[key];
+    });
+    if (backup.importedOperation && !state.operations.some(item => item.id === backup.importedOperation.id)) {
+      state.operations.push({ ...backup.importedOperation });
+    }
+    delete forecast.reconciliationBackup;
+    return { ok: true, message: 'Rapprochement annulé : prévision et opération importée restaurées.' };
   }
 
   function integrateOperation(state, operationId) {
@@ -3238,11 +3279,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function synthesisPieValues(synthesis) {
-    const placements = synthesis.actualPlacementBalances !== undefined ? synthesis.actualPlacementBalances : synthesis.actualPlacements;
     return [
-      { key: 'real', label: 'Réel', value: Math.abs(roundMoney(synthesis.realBalance || 0)), color: '#dc2626' },
-      { key: 'placements', label: 'Placements', value: Math.abs(roundMoney(placements || 0)), color: '#eab308' },
-      { key: 'projected', label: 'Solde prévisionnel', value: Math.abs(roundMoney(synthesis.projectedBalance || 0)), color: '#16a34a' }
+      { key: 'actualIncome', label: 'Revenus réels', value: Math.abs(roundMoney(synthesis.actualIncome || 0)), color: '#16a34a' },
+      { key: 'predictedIncome', label: 'Revenus prévus', value: Math.abs(roundMoney(synthesis.predictedIncome || 0)), color: '#86efac' },
+      { key: 'actualDebits', label: 'Dépenses réelles', value: Math.abs(roundMoney(synthesis.actualDebits || 0)), color: '#dc2626' },
+      { key: 'predictedDebits', label: 'Dépenses prévues', value: Math.abs(roundMoney(synthesis.predictedDebits || 0)), color: '#fca5a5' }
     ];
   }
 
@@ -3400,6 +3441,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           result.predictedPlacements += amount;
           return;
         }
+        if (isInternalTreasuryTransfer(state, operation)) return;
         operationEffects({ ...operation, amount }).forEach(effect => {
           const account = state.accounts.find(item => item.id === effect.accountId);
           if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
@@ -3426,6 +3468,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const placementAuthorized = kind === 'placement' || (from?.type === 'placement' && isAccountAuthorized(state, from.id)) || (to?.type === 'placement' && isAccountAuthorized(state, to.id));
       if (placementInvolved && placementAuthorized) result.actualPlacements += amount;
       if (operation.fromAccountId && operation.toAccountId && placementInvolved && placementAuthorized) return;
+      if (isInternalTreasuryTransfer(state, operation)) return;
       operationEffects(operation, state).forEach(effect => {
         const account = state.accounts.find(item => item.id === effect.accountId);
         if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
@@ -3987,7 +4030,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return segment;
     }).join('');
     const legend = values.map(item => `<span class="pie-legend-item"><i style="background:${item.color}"></i>${escapeHTML(item.label)} <strong>${formatCurrency(item.value)}</strong></span>`).join('');
-    byId('synthesis-pie').innerHTML = `<div class="pie-chart"><svg viewBox="0 0 200 200" role="img" aria-label="Camembert réel, placements et solde prévisionnel"><circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="30"></circle>${segments}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#527263">Prévisionnel</text><text x="100" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155c34">${escapeHTML(formatCurrency(Math.abs(synthesis.projectedBalance || 0)))}</text></svg></div><div class="pie-legend">${legend}</div>`;
+    byId('synthesis-pie').innerHTML = `<div class="pie-chart"><svg viewBox="0 0 200 200" role="img" aria-label="Comparaison des flux réels et prévus"><circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="30"></circle>${segments}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#527263">Flux réel</text><text x="100" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155c34">${escapeHTML(formatCurrency(Math.abs(roundMoney((synthesis.actualIncome || 0) - (synthesis.actualDebits || 0) - (synthesis.actualPlacements || 0)))))}</text></svg></div><div class="pie-legend">${legend}</div>`;
   }
 
   function renderSynthesisSettings() {
@@ -4005,7 +4048,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const synthesis = treasurySynthesis(state, start, end);
     const balanceDate = parseISO(end) ? end : todayISO();
     byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
-    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel :</strong> Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> − Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong> − Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel au ${escapeHTML(formatDate(balanceDate))} :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> − Dépenses <strong>${formatCurrency(synthesis.actualDebits)}</strong> = Comptes <strong>${formatCurrency(synthesis.actualAccountBalances)}</strong> · Placements <strong>${formatCurrency(synthesis.actualPlacementBalances)}</strong> = <strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong><br><small>Opérations des comptes autorisés (hors placements, virements non autorisés et exceptionnelles) · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
+    const realFlowBalance = roundMoney(synthesis.actualIncome - synthesis.actualDebits - synthesis.actualPlacements);
+    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.predictedDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévu ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.actualDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.actualPlacements)}</strong> = <strong class="synthesis-total">Solde réel des flux ${formatCurrency(realFlowBalance)}</strong><br><small>Photo des flux sur la période, comptes autorisés · Virements internes entre comptes exclus · Opérations exceptionnelles exclues · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
     renderSynthesisPie(synthesis);
     renderSynthesisSettings();
   }
@@ -4120,6 +4164,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return `<tr><td><input type="checkbox" class="match-checkbox" data-index="${index}" checked aria-label="Confirmer le rapprochement"></td><td>${escapeHTML(importedOperation.label)}<br><small>${escapeHTML(formatDate(importedOperation.date))} · ${formatCurrency(importedOperation.amount)}</small></td><td>${escapeHTML(forecast.label)}<br><small>Échéance ${escapeHTML(formatDate(forecast.dueDate || forecast.date))} · ${formatCurrency(forecast.amount)}</small></td><td>${match.dateDelta} j · similarité ${match.labelScore}</td></tr>`;
     }).join('') : '<tr><td colspan="4" class="empty">Cliquez sur « Détecter les rapprochements ».</td></tr>';
     byId('confirm-matches').disabled = currentMatches.length === 0;
+    const doneAccountId = byId('reconciliation-account').value;
+    const done = state.operations.filter(operation => operation.reconciliationBackup && (operation.fromAccountId === doneAccountId || operation.toAccountId === doneAccountId)).sort((first, second) => first.date.localeCompare(second.date));
+    byId('done-matches-body').innerHTML = done.length ? done.map(operation => `<tr class="${operationRowClass(operation)}"><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong></td><td>${escapeHTML(accountName(operation.fromAccountId || operation.toAccountId))}</td><td class="operation-amount">${formatCurrency(operation.amount)}</td><td><button type="button" class="button small danger" data-action="cancel-reconciliation" data-id="${escapeHTML(operation.id)}">Annuler le rapprochement</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Aucun rapprochement effectué sur ce compte.</td></tr>';
   }
 
   function renderAll() {
@@ -4853,6 +4900,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         currentMatches = [];
         refresh(true);
         alert(`${count} opération(s) rapprochée(s).`);
+      }
+      if (action === 'cancel-reconciliation') {
+        const result = cancelReconciliation(state, id);
+        refresh();
+        alert(result.message);
       }
       if (action === 'export-json') downloadJSON();
       if (action === 'reset-data') {
