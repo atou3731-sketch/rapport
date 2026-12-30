@@ -3287,7 +3287,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       { key: 'actualIncome', label: 'Revenus réels', value: Math.abs(roundMoney(synthesis.actualIncome || 0)), color: '#16a34a' },
       { key: 'predictedIncome', label: 'Revenus prévus', value: Math.abs(roundMoney(synthesis.predictedIncome || 0)), color: '#86efac' },
       { key: 'actualDebits', label: 'Dépenses réelles', value: Math.abs(roundMoney(synthesis.actualDebits || 0)), color: '#dc2626' },
-      { key: 'predictedDebits', label: 'Dépenses prévues', value: Math.abs(roundMoney(synthesis.predictedDebits || 0)), color: '#fca5a5' }
+      { key: 'predictedDebits', label: 'Dépenses prévues', value: Math.abs(roundMoney(synthesis.predictedDebits || 0)), color: '#fca5a5' },
+      { key: 'actualCardDebits', label: 'Dépenses CB', value: Math.abs(roundMoney(synthesis.actualCardDebits || 0)), color: '#f97316' }
     ];
   }
 
@@ -3474,6 +3475,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (placementInvolved && placementAuthorized) result.actualPlacements += amount;
       if (operation.fromAccountId && operation.toAccountId && placementInvolved && placementAuthorized) return;
       if (isInternalTreasuryTransfer(state, operation)) return;
+      if (to?.type === 'card' && from && ['bank', 'cash'].includes(from.type)) return;
       operationEffects(operation, state).forEach(effect => {
         const account = state.accounts.find(item => item.id === effect.accountId);
         if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
@@ -3518,7 +3520,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       result[key] = roundMoney(result[key]);
     });
     result.projectedBalance = roundMoney(result.predictedIncome - result.predictedDebits - result.predictedPlacements);
-    result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualPlacements);
+    result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualCardDebits - result.actualPlacements);
     return result;
   }
 
@@ -4045,7 +4047,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return segment;
     }).join('');
     const legend = values.map(item => `<span class="pie-legend-item"><i style="background:${item.color}"></i>${escapeHTML(item.label)} <strong>${formatCurrency(item.value)}</strong></span>`).join('');
-    byId('synthesis-pie').innerHTML = `<div class="pie-chart"><svg viewBox="0 0 200 200" role="img" aria-label="Comparaison des flux réels et prévus"><circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="30"></circle>${segments}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#527263">Flux réel</text><text x="100" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155c34">${escapeHTML(formatCurrency(Math.abs(roundMoney((synthesis.actualIncome || 0) - (synthesis.actualDebits || 0) - (synthesis.actualPlacements || 0)))))}</text></svg></div><div class="pie-legend">${legend}</div>`;
+    byId('synthesis-pie').innerHTML = `<div class="pie-chart"><svg viewBox="0 0 200 200" role="img" aria-label="Comparaison des flux réels et prévus"><circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="30"></circle>${segments}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#527263">Flux réel</text><text x="100" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155c34">${escapeHTML(formatCurrency(Math.abs(roundMoney((synthesis.actualIncome || 0) - (synthesis.actualDebits || 0) - (synthesis.actualCardDebits || 0) - (synthesis.actualPlacements || 0)))))}</text></svg></div><div class="pie-legend">${legend}</div>`;
   }
 
   function renderSynthesisSettings() {
@@ -4063,8 +4065,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const synthesis = treasurySynthesis(state, start, end);
     const balanceDate = parseISO(end) ? end : todayISO();
     byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
-    const realFlowBalance = roundMoney(synthesis.actualIncome - synthesis.actualDebits - synthesis.actualPlacements);
-    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.predictedDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévu ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.actualDebits)}</strong> · CB <strong>${formatCurrency(synthesis.actualCardDebits)}</strong> (à part) · Placements <strong>${formatCurrency(synthesis.actualPlacements)}</strong> = <strong class="synthesis-total">Solde réel des flux ${formatCurrency(realFlowBalance)}</strong><br><small>Photo des flux sur la période, comptes autorisés · Virements internes entre comptes exclus · Opérations exceptionnelles exclues · Dépenses CB affichées à part, non incluses dans le total des dépenses · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
+    const realFlowBalance = roundMoney(synthesis.actualIncome - synthesis.actualDebits - synthesis.actualCardDebits - synthesis.actualPlacements);
+    const totalDebits = roundMoney(synthesis.actualDebits + synthesis.actualCardDebits);
+    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.predictedDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévu ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(totalDebits)}</strong> (dont CB <strong>${formatCurrency(synthesis.actualCardDebits)}</strong>) · Placements <strong>${formatCurrency(synthesis.actualPlacements)}</strong> = <strong class="synthesis-total">Solde réel des flux ${formatCurrency(realFlowBalance)}</strong><br><small>Photo des flux sur la période, comptes autorisés · Virements internes entre comptes exclus · Opérations exceptionnelles exclues · Dépenses CB incluses dans le total et la synthèse, affichées séparément · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
     renderSynthesisPie(synthesis);
     renderSynthesisSettings();
   }
