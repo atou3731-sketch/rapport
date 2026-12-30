@@ -2441,9 +2441,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return recurrence;
   }
 
-  function operationEffects(operation) {
+  function effectiveOperationAmount(state, operation) {
+    if (state && operation.variableCardBalance && operation.cardAccountId) {
+      const card = state.accounts.find(item => item.id === operation.cardAccountId);
+      if (card && card.type === 'card') return Math.max(0, -balanceAt(state, card.id, operation.date, 'reelle'));
+    }
+    return Math.abs(roundMoney(operation.amount || 0));
+  }
+
+  function operationEffects(operation, state = null) {
     const effects = [];
-    const amount = Math.abs(roundMoney(operation.amount || 0));
+    const amount = state ? effectiveOperationAmount(state, operation) : Math.abs(roundMoney(operation.amount || 0));
     if (operation.fromAccountId) effects.push({ accountId: operation.fromAccountId, date: operation.date, amount: -amount });
     if (operation.toAccountId) effects.push({ accountId: operation.toAccountId, date: operation.date, amount });
     if (operation.reimbursement && Number(operation.reimbursement.amount) > 0) {
@@ -2479,7 +2487,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     let balance = lastReconciliation ? Number(lastReconciliation.finalBalance) || 0 : Number(account.initialBalance) || 0;
     state.operations.forEach(operation => {
       if (mode === 'reelle' && operation.status !== 'reelle') return;
-      operationEffects(operation).forEach(effect => {
+      if (account.type === 'card' && operation.variableCardBalance) return;
+      operationEffects(operation, state).forEach(effect => {
         if (effect.accountId === accountId && effect.date > anchorDate && effect.date <= date) balance += effect.amount;
       });
     });
@@ -2530,7 +2539,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     state.operations
       .filter(operation => operation.status === 'reelle' && (!isOperationAuthorizedForSynthesis(state, operation) || isExceptionalOperation(state, operation)))
       .forEach(operation => {
-        operationEffects(operation).forEach(effect => {
+        operationEffects(operation, state).forEach(effect => {
           if (effect.accountId === accountId && effect.date > initialDate && effect.date <= balanceDate) balance -= effect.amount;
         });
       });
@@ -3220,8 +3229,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return roundMoney((Number(finalBalance) || 0) - (Number(initialBalance) || 0) - pointed);
   }
 
-  function reconciliationEffect(operation, accountId) {
-    return roundMoney(operationEffects(operation).filter(effect => effect.accountId === accountId).reduce((total, effect) => total + effect.amount, 0));
+  function reconciliationEffect(operation, accountId, state = null) {
+    return roundMoney(operationEffects(operation, state).filter(effect => effect.accountId === accountId).reduce((total, effect) => total + effect.amount, 0));
   }
 
   function reconciliationOperations(state, accountId, date, lastDate) {
@@ -3417,7 +3426,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const placementAuthorized = kind === 'placement' || (from?.type === 'placement' && isAccountAuthorized(state, from.id)) || (to?.type === 'placement' && isAccountAuthorized(state, to.id));
       if (placementInvolved && placementAuthorized) result.actualPlacements += amount;
       if (operation.fromAccountId && operation.toAccountId && placementInvolved && placementAuthorized) return;
-      operationEffects(operation).forEach(effect => {
+      operationEffects(operation, state).forEach(effect => {
         const account = state.accounts.find(item => item.id === effect.accountId);
         if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
         if (effect.amount >= 0) result.actualIncome += effect.amount;
@@ -3438,12 +3447,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const kind = recurrenceKind(operation.recurrenceId);
       const placementInvolved = kind === 'placement' || from?.type === 'placement' || to?.type === 'placement';
       if (placementInvolved) return;
-      let amount = Math.abs(roundMoney(operation.amount));
-      if (operation.variableCardBalance && operation.cardAccountId) {
-        const card = state.accounts.find(a => a.id === operation.cardAccountId);
-        if (card) amount = Math.max(0, -balanceAt(state, card.id, operation.date, 'reelle'));
-      }
-      operationEffects({ ...operation, amount }).forEach(effect => {
+      operationEffects(operation, state).forEach(effect => {
         const account = state.accounts.find(a => a.id === effect.accountId);
         if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
         accountNet += effect.amount;
@@ -3517,7 +3521,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const start = days[0];
     const end = days[days.length - 1];
     const entries = [];
-    state.operations.filter(operation => operation.fromAccountId === accountId || operation.toAccountId === accountId).forEach(operation => {
+    state.operations.filter(operation => operation.fromAccountId === accountId || operation.toAccountId === accountId).filter(operation => showReconciledOperations || (!operation.reconciled && operation.source !== 'reconciliee')).forEach(operation => {
       if (operation.date >= start && operation.date <= end) entries.push({
         id: operation.id,
         date: operation.date,
@@ -3609,6 +3613,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   let currentMatches = [];
   let activeAccountId = null;
   let activeAccountPanel = 'operations';
+  let showReconciledOperations = localStorage.getItem('showReconciledOperations') === 'true';
   let calendarCursor = null;
   let reconciliationContext = { accountId: null, date: null, loadedInitial: 0, initialConfirmed: false, lastDate: null, checked: new Set() };
   let undoStack = [];
@@ -3806,7 +3811,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const today = todayISO();
     const bank = account.type === 'card' ? state.accounts.find(item => item.id === account.linkedAccountId) : null;
     const breadcrumb = bank ? `<div class="account-breadcrumb"><button type="button" class="link-button" data-action="select-account" data-id="${escapeHTML(bank.id)}">${escapeHTML(bank.name)}</button><span>›</span><strong>${escapeHTML(account.name)}</strong></div>` : '';
-    const operations = state.operations.filter(operation => operation.fromAccountId === account.id || operation.toAccountId === account.id).sort((first, second) => first.date.localeCompare(second.date)).slice(-100);
+    const operations = state.operations.filter(operation => operation.fromAccountId === account.id || operation.toAccountId === account.id).filter(operation => showReconciledOperations || (!operation.reconciled && operation.source !== 'reconciliee')).sort((first, second) => first.date.localeCompare(second.date)).slice(-100);
     const realBalances = runningAccountBalances(state, account.id, 'reelle');
     const projectedBalances = runningAccountBalances(state, account.id, 'projectee');
     const operationRows = operations.length ? operations.map(operation => {
@@ -3815,13 +3820,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const balance = runningBalanceForOperation(operation, realBalances, projectedBalances);
       const dueLabel = operation.dueDate ? `<small> · Éch. ${escapeHTML(formatDate(operation.dueDate))}</small>` : '';
       const category = operation.category ? `<span class="operation-category">${escapeHTML(operation.category)}</span> ` : '';
-      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td class="operation-label" title="${escapeHTML(operation.label + ' — ' + counterpart)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${escapeHTML(counterpart)}</small></td><td class="operation-amount">${sign} ${formatCurrency(operation.amount)}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationRowActions(operation)}</td></tr>`;
+      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td class="operation-label" title="${escapeHTML(operation.label + ' — ' + counterpart)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${escapeHTML(counterpart)}</small></td><td class="operation-amount">${sign} ${formatCurrency(effectiveOperationAmount(state, operation))}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Aucune opération pour ce compte.</td></tr>';
     const subtab = (id, label) => `<button type="button" role="tab" aria-selected="${activeAccountPanel === id}" class="account-subtab ${activeAccountPanel === id ? 'active' : ''}" data-action="account-panel" data-panel="${id}">${label}</button>`;
     const operationForm = byId('operation-form');
     const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3>${tableColorLegend()}<div class="table-wrap"><table>${operationColumnGroup()}<thead><tr><th>Date</th><th>Catégorie / statut</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
     const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
-    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}${synthesisToggle('account', account, 'Inclure dans la synthèse')}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
+    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}${synthesisToggle('account', account, 'Inclure dans la synthèse')}</div><div class="header-actions"><label class="checkbox" title="Afficher les opérations rapprochées dans le compte"><input type="checkbox" id="toggle-reconciled-operations" ${showReconciledOperations ? 'checked' : ''}> Rapprochées</label><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
+    const reconciledToggle = byId('toggle-reconciled-operations');
+    if (reconciledToggle) reconciledToggle.addEventListener('change', () => {
+      showReconciledOperations = reconciledToggle.checked;
+      localStorage.setItem('showReconciledOperations', String(showReconciledOperations));
+      renderAccountView();
+    });
     const operationFormSlot = byId('account-operation-form-slot');
     if (operationForm && operationFormSlot) {
       operationFormSlot.appendChild(operationForm);
@@ -3926,7 +3937,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const dueLabel = operation.dueDate ? `<small> · Éch. ${escapeHTML(formatDate(operation.dueDate))}</small>` : '';
       const category = operation.category ? `<span class="operation-category">${escapeHTML(operation.category)}</span> ` : '';
       const balance = balanceAccountId ? runningBalanceForOperation(operation, realBalances, projectedBalances) : null;
-      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td class="operation-label" title="${escapeHTML(operation.label)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${accounts}</small>${reimbursement}</td><td class="operation-amount">${sign} ${formatCurrency(operation.amount)}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationRowActions(operation)}</td></tr>`;
+      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td class="operation-label" title="${escapeHTML(operation.label)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${accounts}</small>${reimbursement}</td><td class="operation-amount">${sign} ${formatCurrency(effectiveOperationAmount(state, operation))}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Aucune opération.</td></tr>';
   }
 
@@ -4002,7 +4013,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function currentReconciliationEffects() {
     return Array.from(reconciliationContext.checked).map(operationId => {
       const operation = state.operations.find(item => item.id === operationId);
-      return operation ? reconciliationEffect(operation, reconciliationContext.accountId) : 0;
+      return operation ? reconciliationEffect(operation, reconciliationContext.accountId, state) : 0;
     });
   }
 
@@ -4027,7 +4038,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
     const operations = reconciliationOperations(state, reconciliationContext.accountId, reconciliationContext.date, reconciliationContext.lastDate);
     const realBalances = runningAccountBalances(state, reconciliationContext.accountId, 'reelle');
-    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th><th>Solde après</th></tr></thead><tbody>${operations.map(operation => `<tr class="${operationRowClass(operation)}"><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td class="operation-amount">${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId))}</td><td class="operation-balance">${realBalances.has(operation.id) ? formatCurrency(realBalances.get(operation.id)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
+    byId('reconciliation-operations').innerHTML = operations.length ? `<div class="table-wrap"><table><thead><tr><th>Pointage</th><th>Date</th><th>Opération</th><th>Effet sur le compte</th><th>Solde après</th></tr></thead><tbody>${operations.map(operation => `<tr class="${operationRowClass(operation)}"><td><input type="checkbox" class="reconciliation-check" data-id="${escapeHTML(operation.id)}" ${reconciliationContext.checked.has(operation.id) ? 'checked' : ''} aria-label="Pointer ${escapeHTML(operation.label)}"></td><td>${escapeHTML(formatDate(operation.date))}</td><td><strong>${escapeHTML(operation.label)}</strong><br>${operationBadges(operation)}</td><td class="operation-amount">${formatCurrency(reconciliationEffect(operation, reconciliationContext.accountId, state))}</td><td class="operation-balance">${realBalances.has(operation.id) ? formatCurrency(realBalances.get(operation.id)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune opération réelle à pointer sur cette période.</p>';
   }
 
   function loadReconciliationContext() {
