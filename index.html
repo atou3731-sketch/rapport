@@ -2537,7 +2537,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const accountIds = [operation.fromAccountId, operation.toAccountId].filter(Boolean);
     if (!accountIds.length) return false;
     if (recurrence?.kind === 'virement') return hasAuthorizedTransferAccount(state, operation);
-    return accountIds.every(accountId => isAccountAuthorized(state, accountId));
+    return accountIds.some(accountId => isAccountAuthorized(state, accountId));
   }
 
   function balanceAtForSynthesis(state, accountId, date) {
