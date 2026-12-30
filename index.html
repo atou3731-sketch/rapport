@@ -1414,6 +1414,14 @@ td .button {
   font-size: 9px;
 }
 
+.calendar-entry .synthesis-toggle {
+  font-size: 8px !important;
+}
+
+.calendar-entry .synthesis-toggle input {
+  margin: 0;
+}
+
 .calendar-entry .calendar-integrate {
   display: block;
   width: 100%;
@@ -1508,6 +1516,94 @@ tbody tr.operation-row td {
   font-size: 9px;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.operation-category-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: start;
+}
+
+.operation-status-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.operation-status-controls .form-actions {
+  margin-top: 2px;
+}
+
+@media (max-width: 700px) {
+  .operation-category-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.synthesis-toggle {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  margin: 2px 0;
+  font-size: 10px !important;
+}
+
+.account-view-header .synthesis-toggle {
+  margin-top: 6px;
+}
+
+.category-total {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.synthesis-settings {
+  margin-top: 10px;
+  padding: 8px 10px;
+}
+
+.synthesis-settings summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.synthesis-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.synthesis-setting-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+}
+
+.synthesis-setting-item small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+.synthesis-settings-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+@media (max-width: 700px) {
+  .synthesis-settings-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .table-color-legend {
@@ -1769,6 +1865,10 @@ tbody tr.account-row.cash td:first-child {
           <div id="dashboard-summary" class="metrics synthesis-calculations" role="group" aria-label="Calculs de la synthèse"></div>
           <div id="synthesis-pie" class="synthesis-pie" role="group" aria-label="Graphique de la synthèse"></div>
         </div>
+        <details class="card synthesis-settings" id="synthesis-settings">
+          <summary>Comptes et échéances inclus dans la synthèse</summary>
+          <div id="synthesis-settings-content"></div>
+        </details>
       </section>
 
       <section id="section-accounts" class="page-section">
@@ -1782,6 +1882,7 @@ tbody tr.account-row.cash td:first-child {
           <label>Type<select id="account-type"><option value="bank">Compte bancaire</option><option value="card">Carte bleue</option><option value="cash">Liquidités</option><option value="placement">Placement</option></select></label>
           <label>Solde initial (€)<input type="text" inputmode="decimal" id="account-initial-balance" value="0" required></label>
           <label>Date du solde<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="account-initial-date" required></label>
+          <label class="checkbox full"><input type="checkbox" id="account-include-synthesis" checked> Inclure le compte dans la synthèse</label>
           <div id="account-card-fields" class="form-grid full" hidden>
             <label>Compte bancaire lié<select id="account-linked-account"></select></label>
             <label>Prochaine date de débit<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="account-debit-date"></label>
@@ -1801,20 +1902,25 @@ tbody tr.account-row.cash td:first-child {
           <label>Montant (€)<input type="text" inputmode="decimal" id="operation-amount" required placeholder="0,00"></label>
           <label id="operation-from-group">Compte débité<select id="operation-from-account"></select></label>
           <label id="operation-to-group">Compte crédité<select id="operation-to-account"></select></label>
-          <label>Catégorie<input type="text" id="operation-category" placeholder="Logement, alimentation…"></label>
-          <label class="checkbox full" id="operation-programmed-label"><input type="checkbox" id="operation-programmed"> Opération programmée</label>
-          <label class="checkbox full" id="operation-exceptional-label"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle</label><small class="full" id="operation-exceptional-help">Disponible pour une dépense, une recette ou un placement depuis un compte courant.</small>
-          <div id="operation-professional-fields" class="full">
-            <label class="checkbox"><input type="checkbox" id="operation-professional"> Opération professionnelle</label>
-            <div id="reimbursement-fields" class="form-grid full" hidden>
-              <label class="checkbox"><input type="checkbox" id="operation-reimbursed"> Remboursement reçu</label>
-              <div id="reimbursement-details" class="form-grid full" hidden>
-                <label>Montant remboursé (€)<input type="text" inputmode="decimal" id="operation-reimbursement-amount"></label>
-                <label>Date du remboursement<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="operation-reimbursement-date"></label>
+          <div class="operation-category-row full">
+            <label>Catégorie<input type="text" id="operation-category" placeholder="Logement, alimentation…"></label>
+            <div class="operation-status-controls">
+              <label class="checkbox" id="operation-programmed-label"><input type="checkbox" id="operation-programmed"> Opération programmée</label>
+              <label class="checkbox" id="operation-exceptional-label"><input type="checkbox" id="operation-exceptional"> Opération exceptionnelle</label>
+              <small id="operation-exceptional-help">Dépense ou recette exceptionnelle.</small>
+              <div id="operation-professional-fields">
+                <label class="checkbox"><input type="checkbox" id="operation-professional"> Opération professionnelle</label>
+                <div id="reimbursement-fields" class="form-grid" hidden>
+                  <label class="checkbox"><input type="checkbox" id="operation-reimbursed"> Remboursement reçu</label>
+                  <div id="reimbursement-details" class="form-grid" hidden>
+                    <label>Montant remboursé (€)<input type="text" inputmode="decimal" id="operation-reimbursement-amount"></label>
+                    <label>Date du remboursement<input type="date" lang="fr" title="Format JJ/MM/AAAA" id="operation-reimbursement-date"></label>
+                  </div>
+                </div>
               </div>
+              <div class="form-actions"><button type="submit" class="button">Ajouter l’opération réelle</button></div>
             </div>
           </div>
-          <div class="form-actions full"><button type="submit" class="button">Ajouter l’opération réelle</button></div>
         </form>
         <div class="card">
           <div class="table-color-legend" aria-label="Légende des couleurs"><span class="legend-income"><i></i>Recette</span><span class="legend-expense"><i></i>Dépense</span><span class="legend-transfer"><i></i>Virement</span><span class="legend-preview"><i></i>Prévision</span><span class="legend-imported"><i></i>Import</span></div>
@@ -1838,6 +1944,7 @@ tbody tr.account-row.cash td:first-child {
           <label hidden>Jours avant échéance<input type="number" min="0" max="365" id="recurrence-anticipation-days" value="3" required></label>
           <label id="recurrence-from-group"><span id="recurrence-from-label">Compte débité</span><select id="recurrence-from-account"></select></label>
           <label id="recurrence-to-group"><span id="recurrence-to-label">Compte destination</span><select id="recurrence-to-account"></select></label>
+          <label class="checkbox full"><input type="checkbox" id="recurrence-include-synthesis" checked> Inclure cette échéance dans la synthèse</label>
           <div class="form-actions full"><button type="submit" class="button">Enregistrer la base</button></div>
         </form>
         <div class="card inline-form horizon-form" hidden>
@@ -2056,7 +2163,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       initialBalance: roundMoney(account.initialBalance || 0),
       initialDate: parseISO(account.initialDate) ? String(account.initialDate).slice(0, 10) : todayISO(),
       linkedAccountId: account.linkedAccountId ? String(account.linkedAccountId) : null,
-      debitDate: parseISO(account.debitDate) ? String(account.debitDate).slice(0, 10) : null
+      debitDate: parseISO(account.debitDate) ? String(account.debitDate).slice(0, 10) : null,
+      includeInSynthesis: account.includeInSynthesis !== false
     })) : [];
     const accountIds = new Set(state.accounts.map(account => account.id));
     state.operations = Array.isArray(input.operations) ? input.operations.filter(operation => operation && operation.label).map(operation => ({
@@ -2097,7 +2205,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       anticipationDays: recurrenceAnticipationDays(recurrence, state),
       fromAccountId: recurrence.fromAccountId ? String(recurrence.fromAccountId) : null,
       toAccountId: recurrence.toAccountId ? String(recurrence.toAccountId) : null,
-      active: recurrence.active !== false
+      active: recurrence.active !== false,
+      includeInSynthesis: recurrence.includeInSynthesis !== false
     })) : [];
     state.reconciliations = Array.isArray(input.reconciliations) ? input.reconciliations.filter(reconciliation => reconciliation && reconciliation.accountId && reconciliation.date).map(reconciliation => ({
       id: String(reconciliation.id || uid()),
@@ -2203,7 +2312,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       anticipationDays: forecast && operation.dueDate ? Math.max(0, diffDays(operation.date, operation.dueDate)) : state.settings.anticipationDays,
       fromAccountId: operation.fromAccountId || null,
       toAccountId: operation.toAccountId || null,
-      active: true
+      active: true,
+      includeInSynthesis: true
     };
     state.recurrences.push(recurrence);
     if (forecast) state.operations = state.operations.filter(item => item.id !== operationId);
@@ -2252,6 +2362,37 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         if (effect.accountId === accountId && effect.date > anchorDate && effect.date <= date) balance += effect.amount;
       });
     });
+    return roundMoney(balance);
+  }
+
+  function isAccountAuthorized(state, accountId) {
+    const account = state.accounts.find(item => item.id === accountId);
+    return Boolean(account && account.includeInSynthesis !== false);
+  }
+
+  function isRecurrenceAuthorized(recurrence) {
+    return Boolean(recurrence && recurrence.includeInSynthesis !== false);
+  }
+
+  function operationAccountsAuthorized(state, operation) {
+    const accountIds = [operation.fromAccountId, operation.toAccountId].filter(Boolean);
+    return accountIds.length > 0 && accountIds.every(accountId => isAccountAuthorized(state, accountId));
+  }
+
+  function balanceAtForSynthesis(state, accountId, date) {
+    const account = state.accounts.find(item => item.id === accountId);
+    if (!account) return 0;
+    const balanceDate = parseISO(date) ? date : todayISO();
+    const initialDate = accountInitialDate(state, account);
+    if (balanceDate < initialDate) return 0;
+    let balance = balanceAt(state, accountId, balanceDate, 'reelle');
+    state.operations
+      .filter(operation => operation.status === 'reelle' && isExceptionalOperation(state, operation))
+      .forEach(operation => {
+        operationEffects(operation).forEach(effect => {
+          if (effect.accountId === accountId && effect.date > initialDate && effect.date <= balanceDate) balance -= effect.amount;
+        });
+      });
     return roundMoney(balance);
   }
 
@@ -2946,9 +3087,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function synthesisPieValues(synthesis) {
+    const placements = synthesis.actualPlacementBalances !== undefined ? synthesis.actualPlacementBalances : synthesis.actualPlacements;
     return [
       { key: 'real', label: 'Réel', value: Math.abs(roundMoney(synthesis.realBalance || 0)), color: '#dc2626' },
-      { key: 'placements', label: 'Placements', value: Math.abs(roundMoney(synthesis.actualPlacements || 0)), color: '#eab308' },
+      { key: 'placements', label: 'Placements', value: Math.abs(roundMoney(placements || 0)), color: '#eab308' },
       { key: 'projected', label: 'Solde prévisionnel', value: Math.abs(roundMoney(synthesis.projectedBalance || 0)), color: '#16a34a' }
     ];
   }
@@ -3019,6 +3161,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function treasurySynthesis(state, start, end) {
     const inRange = date => date && (!start || date >= start) && (!end || date <= end);
+    const balanceDate = parseISO(end) ? end : todayISO();
     const result = {
       predictedIncome: 0,
       predictedDebits: 0,
@@ -3026,11 +3169,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       actualIncome: 0,
       actualDebits: 0,
       actualPlacements: 0,
-      exceptional: 0
+      exceptional: 0,
+      actualAccountBalances: 0,
+      actualCardBalances: 0,
+      actualPlacementBalances: 0
     };
     const recurrenceKind = recurrenceId => state.recurrences.find(recurrence => recurrence.id === recurrenceId)?.kind;
     const predictedOperations = new Map();
-    state.operations.filter(operation => isProgrammedOperation(operation)).forEach(operation => {
+    state.operations.filter(operation => isProgrammedOperation(operation) && !operation.exceptional).forEach(operation => {
+      const recurrence = state.recurrences.find(item => item.id === operation.recurrenceId);
+      if (!operationAccountsAuthorized(state, operation)) return;
+      if (recurrence && (!isRecurrenceAuthorized(recurrence) || operation.status === 'prevue' && recurrence.active === false)) return;
       const date = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
       if (!inRange(date)) return;
       const from = state.accounts.find(account => account.id === operation.fromAccountId);
@@ -3052,26 +3201,37 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (kind === 'prelevement') result.predictedDebits += amount;
       if (kind === 'placement') result.predictedPlacements += amount;
     });
-    state.operations.filter(operation => operation.status === 'reelle').forEach(operation => {
-      if (!inRange(operation.date)) return;
+    state.operations.filter(operation => operation.status === 'reelle' && inRange(operation.date)).forEach(operation => {
       const amount = Math.abs(roundMoney(operation.amount));
       const from = state.accounts.find(account => account.id === operation.fromAccountId);
       const to = state.accounts.find(account => account.id === operation.toAccountId);
-      if (isExceptionalPlacement(state, operation)) {
-        result.exceptional += amount;
+      const authorizedInvolved = [operation.fromAccountId, operation.toAccountId].filter(Boolean).some(accountId => isAccountAuthorized(state, accountId));
+      if (operation.exceptional) {
+        if (authorizedInvolved && isExceptionalOperation(state, operation)) result.exceptional += amount;
         return;
       }
-      if (operation.exceptional && operation.fromAccountId && operation.toAccountId) return;
-      const kind = operation.recurrenceId ? recurrenceKind(operation.recurrenceId) : null;
-      if (kind === 'revenu' || (!kind && operation.toAccountId && !operation.fromAccountId)) result.actualIncome += amount;
-      else if (kind === 'prelevement' || (!kind && operation.fromAccountId && !operation.toAccountId)) result.actualDebits += amount;
-      else if (kind === 'placement' || (!kind && operation.fromAccountId && operation.toAccountId && (from?.type === 'placement' || to?.type === 'placement'))) result.actualPlacements += amount;
+      const kind = recurrenceKind(operation.recurrenceId);
+      if ((kind === 'placement' || from?.type === 'placement' || to?.type === 'placement') && authorizedInvolved) result.actualPlacements += amount;
+      if (operation.fromAccountId && operation.toAccountId) return;
+      operationEffects(operation).forEach(effect => {
+        const account = state.accounts.find(item => item.id === effect.accountId);
+        if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
+        if (effect.amount >= 0) result.actualIncome += effect.amount;
+        else result.actualDebits += Math.abs(effect.amount);
+      });
     });
+    const authorizedAccounts = state.accounts.filter(account => account.includeInSynthesis !== false);
+    const sumBalances = types => roundMoney(authorizedAccounts
+      .filter(account => types.includes(account.type))
+      .reduce((total, account) => total + balanceAtForSynthesis(state, account.id, balanceDate), 0));
+    result.actualAccountBalances = sumBalances(['bank', 'cash']);
+    result.actualCardBalances = sumBalances(['card']);
+    result.actualPlacementBalances = sumBalances(['placement']);
     Object.keys(result).forEach(key => {
       result[key] = roundMoney(result[key]);
     });
     result.projectedBalance = roundMoney(result.predictedIncome - result.predictedDebits - result.predictedPlacements);
-    result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualPlacements - result.exceptional);
+    result.realBalance = roundMoney(result.actualAccountBalances + result.actualCardBalances + result.actualPlacementBalances);
     return result;
   }
 
@@ -3139,7 +3299,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         type: 'operation',
         label: operation.label,
         amount: operation.amount,
-        status: operation.status
+        status: operation.status,
+        recurrenceId: operation.recurrenceId || null
       });
       if (operation.status === 'prevue' && operation.dueDate && operation.dueDate !== operation.date && operation.dueDate >= start && operation.dueDate <= end) entries.push({
         id: operation.id,
@@ -3147,7 +3308,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         type: 'due',
         label: operation.label,
         amount: operation.amount,
-        status: 'prevue'
+        status: 'prevue',
+        recurrenceId: operation.recurrenceId || null
       });
     });
     return entries.sort((first, second) => first.date.localeCompare(second.date) || first.type.localeCompare(second.type));
@@ -3175,6 +3337,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     operationSign,
     accountInitialDate,
     balanceAt,
+    balanceAtForSynthesis,
+    isAccountAuthorized,
+    isRecurrenceAuthorized,
+    operationAccountsAuthorized,
+    recurrenceCategoryTotals,
     runningAccountBalances,
     totalBalanceAt,
     generateCardDebit,
@@ -3339,7 +3506,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const dayEntries = entriesByDate[date] || [];
       const visible = dayEntries.slice(0, 3).map(entry => {
         const integrate = entry.status === 'prevue' ? `<button type="button" class="button small calendar-integrate" data-action="integrate-operation" data-id="${escapeHTML(entry.id)}" title="Forcer l’intégration au livre de compte" aria-label="Intégrer ${escapeHTML(entry.label)} au livre de compte">Intégrer</button>` : '';
-        return `<div class="calendar-entry ${entry.type} ${entry.status}"><span>${entry.type === 'operation' ? '' : 'Échéance : '}${escapeHTML(entry.label)}</span><small>${formatCurrency(entry.amount)}</small>${integrate}</div>`;
+        const recurrence = entry.recurrenceId ? state.recurrences.find(item => item.id === entry.recurrenceId) : null;
+        const synthesis = recurrence ? synthesisToggle('recurrence', recurrence, 'Synthèse') : '';
+        return `<div class="calendar-entry ${entry.type} ${entry.status}"><span>${entry.type === 'operation' ? '' : 'Échéance : '}${escapeHTML(entry.label)}</span><small>${formatCurrency(entry.amount)}</small>${synthesis}${integrate}</div>`;
       }).join('');
       const more = dayEntries.length > 3 ? `<small>+ ${dayEntries.length - 3} autre(s)</small>` : '';
       const classes = [date.slice(0, 7) !== calendarCursor.slice(0, 7) ? 'muted' : '', date === todayISO() ? 'today' : ''].filter(Boolean).join(' ');
@@ -3350,6 +3519,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function chronologicalAccounts() {
     return state.accounts.slice().sort((first, second) => String(first.initialDate).localeCompare(String(second.initialDate)) || first.name.localeCompare(second.name));
+  }
+
+  function synthesisToggle(kind, item, label) {
+    return `<label class="checkbox synthesis-toggle"><input type="checkbox" data-synthesis-toggle="${kind}" data-id="${escapeHTML(item.id)}" ${item.includeInSynthesis !== false ? 'checked' : ''}> ${escapeHTML(label)}</label>`;
   }
 
   function relationshipLinks(account) {
@@ -3422,7 +3595,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const operationForm = byId('operation-form');
     const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3>${tableColorLegend()}<div class="table-wrap"><table>${operationColumnGroup()}<thead><tr><th>Date</th><th>Catégorie / statut</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
     const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
-    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
+    byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}${synthesisToggle('account', account, 'Inclure dans la synthèse')}</div><div class="header-actions"><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
     const operationFormSlot = byId('account-operation-form-slot');
     if (operationForm && operationFormSlot) {
       operationFormSlot.appendChild(operationForm);
@@ -3536,10 +3709,20 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return escapeHTML(accountName(recurrence.fromAccountId || recurrence.toAccountId));
   }
 
+  function recurrenceCategoryTotals(recurrences, state = null) {
+    const active = recurrences.filter(recurrence => recurrence.active !== false);
+    return {
+      total: roundMoney(active.reduce((total, recurrence) => total + Number(recurrence.amount || 0), 0)),
+      included: roundMoney(active.filter(recurrence => recurrence.includeInSynthesis !== false && (!state || operationAccountsAuthorized(state, recurrence))).reduce((total, recurrence) => total + Number(recurrence.amount || 0), 0))
+    };
+  }
+
   function renderRecurrences() {
     byId('recurrences-container').innerHTML = recurrenceColorLegend() + Object.entries(KIND_LABELS).map(([kind, label]) => {
       const recurrences = state.recurrences.filter(recurrence => recurrence.kind === kind).sort((first, second) => first.nextDate.localeCompare(second.nextDate));
-      return `<section class="subcard"><h3>${escapeHTML(label)}</h3>${recurrences.length ? `<div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Comptes</th><th>Montant</th><th>Récurrence</th><th>Prochaine échéance</th><th>Actions</th></tr></thead><tbody>${recurrences.map(recurrence => `<tr class="${recurrenceRowClass(recurrence)}"><td><strong>${escapeHTML(recurrence.label)}</strong><br>${recurrence.active ? '<span class="badge reconciled">Active</span>' : '<span class="badge">Inactive</span>'}</td><td>${recurrenceAccounts(recurrence)}</td><td class="operation-amount">${formatCurrency(recurrence.amount)}</td><td>${escapeHTML(FREQUENCY_LABELS[recurrence.frequency])}</td><td>${escapeHTML(formatDate(recurrence.nextDate))}</td><td><button type="button" class="button small" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">Modifier</button> <button type="button" class="button small" data-action="toggle-recurrence" data-id="${escapeHTML(recurrence.id)}">${recurrence.active ? 'Désactiver' : 'Activer'}</button> <button type="button" class="button small danger" data-action="delete-recurrence" data-id="${escapeHTML(recurrence.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucun élément.</p>'}</section>`;
+      const totals = recurrenceCategoryTotals(recurrences, state);
+      const totalsLabel = `<span class="category-total">Total actif ${formatCurrency(totals.total)} · Synthèse ${formatCurrency(totals.included)}</span>`;
+      return `<section class="subcard"><h3>${escapeHTML(label)} ${totalsLabel}</h3>${recurrences.length ? `<div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Comptes</th><th>Montant</th><th>Récurrence</th><th>Prochaine échéance</th><th>Actions</th></tr></thead><tbody>${recurrences.map(recurrence => `<tr class="${recurrenceRowClass(recurrence)}"><td><strong>${escapeHTML(recurrence.label)}</strong><br>${recurrence.active ? '<span class="badge reconciled">Active</span>' : '<span class="badge">Inactive</span>'} ${synthesisToggle('recurrence', recurrence, 'Synthèse')}</td><td>${recurrenceAccounts(recurrence)}</td><td class="operation-amount">${formatCurrency(recurrence.amount)}</td><td>${escapeHTML(FREQUENCY_LABELS[recurrence.frequency])}</td><td>${escapeHTML(formatDate(recurrence.nextDate))}</td><td><button type="button" class="button small" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">Modifier</button> <button type="button" class="button small" data-action="toggle-recurrence" data-id="${escapeHTML(recurrence.id)}">${recurrence.active ? 'Désactiver' : 'Activer'}</button> <button type="button" class="button small danger" data-action="delete-recurrence" data-id="${escapeHTML(recurrence.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucun élément.</p>'}</section>`;
     }).join('');
   }
 
@@ -3570,13 +3753,24 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('synthesis-pie').innerHTML = `<div class="pie-chart"><svg viewBox="0 0 200 200" role="img" aria-label="Camembert réel, placements et solde prévisionnel"><circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="30"></circle>${segments}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#527263">Prévisionnel</text><text x="100" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155c34">${escapeHTML(formatCurrency(Math.abs(synthesis.projectedBalance || 0)))}</text></svg></div><div class="pie-legend">${legend}</div>`;
   }
 
+  function renderSynthesisSettings() {
+    const content = byId('synthesis-settings-content');
+    if (!content) return;
+    const end = byId('dashboard-end').value || todayISO();
+    const accountItems = state.accounts.map(account => `<div class="synthesis-setting-item">${synthesisToggle('account', account, 'Inclure')}<button type="button" class="link-button" data-action="select-account" data-id="${escapeHTML(account.id)}">${escapeHTML(account.name)}</button><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Solde ${formatCurrency(balanceAtForSynthesis(state, account.id, end))}</small></div>`).join('') || '<p class="empty">Aucun compte.</p>';
+    const recurrenceItems = state.recurrences.map(recurrence => `<div class="synthesis-setting-item">${synthesisToggle('recurrence', recurrence, 'Inclure')}<button type="button" class="link-button" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">${escapeHTML(recurrence.label)}</button><small>${escapeHTML(KIND_LABELS[recurrence.kind])} · ${formatCurrency(recurrence.amount)} · ${recurrenceAccounts(recurrence)}</small></div>`).join('') || '<p class="empty">Aucune échéance.</p>';
+    content.innerHTML = `<div class="synthesis-settings-grid"><section><h3>Comptes</h3>${accountItems}</section><section><h3>Échéances</h3>${recurrenceItems}</section></div><p class="synthesis-settings-note">Les opérations exceptionnelles sont exclues. Les virements entre comptes autorisés sont neutralisés dans le solde de trésorerie.</p>`;
+  }
+
   function renderDashboard() {
     const start = byId('dashboard-start').value;
     const end = byId('dashboard-end').value;
     const synthesis = treasurySynthesis(state, start, end);
+    const balanceDate = parseISO(end) ? end : todayISO();
     byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
-    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel :</strong> Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> − Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong> − Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel :</strong> Revenus réels <strong>${formatCurrency(synthesis.actualIncome)}</strong> − Prélèvements réels <strong>${formatCurrency(synthesis.actualDebits)}</strong> − Placements réels <strong>${formatCurrency(synthesis.actualPlacements)}</strong> − Opérations exceptionnelles <strong>${formatCurrency(synthesis.exceptional)}</strong> = <strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong></span></div>`;
+    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel :</strong> Revenus prévus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> − Prélèvements fixes <strong>${formatCurrency(synthesis.predictedDebits)}</strong> − Placements réguliers <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévisionnel ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel au ${escapeHTML(formatDate(balanceDate))} :</strong> Comptes <strong>${formatCurrency(synthesis.actualAccountBalances)}</strong> · Soldes CB <strong>${formatCurrency(synthesis.actualCardBalances)}</strong> · Placements réalisés <strong>${formatCurrency(synthesis.actualPlacementBalances)}</strong> = <strong class="synthesis-total">Solde réel ${formatCurrency(synthesis.realBalance)}</strong><br><small>Rentrées des comptes autorisés <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.actualDebits)}</strong> · Exceptionnelles exclues <strong>${formatCurrency(synthesis.exceptional)}</strong></small></span></div>`;
     renderSynthesisPie(synthesis);
+    renderSynthesisSettings();
   }
 
   function currentReconciliationEffects() {
@@ -3729,6 +3923,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('account-id').value = '';
     byId('account-initial-date').value = todayISO();
     byId('account-type').value = 'bank';
+    byId('account-include-synthesis').checked = true;
     toggleAccountCardFields();
   }
 
@@ -3835,6 +4030,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     byId('recurrence-frequency').value = 'mensuelle';
     byId('recurrence-next-date').value = addMonths(todayISO(), 1);
     byId('recurrence-anticipation-days').value = state.settings.anticipationDays;
+    byId('recurrence-include-synthesis').checked = true;
     updateRecurrenceKindFields();
   }
 
@@ -3921,6 +4117,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       event.preventDefault();
       renderDashboard();
     });
+    document.addEventListener('change', event => {
+      const toggle = event.target.closest('[data-synthesis-toggle]');
+      if (!toggle) return;
+      const collection = toggle.dataset.synthesisToggle === 'account' ? state.accounts : state.recurrences;
+      const item = collection.find(entry => String(entry.id) === String(toggle.dataset.id));
+      if (!item) return;
+      item.includeInSynthesis = toggle.checked;
+      refresh();
+    });
     byId('account-form').addEventListener('submit', event => {
       event.preventDefault();
       const id = byId('account-id').value;
@@ -3932,7 +4137,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         initialBalance: roundMoney(parseAmountValue(byId('account-initial-balance').value) || 0),
         initialDate: byId('account-initial-date').value || todayISO(),
         linkedAccountId: type === 'card' ? byId('account-linked-account').value : null,
-        debitDate: type === 'card' ? byId('account-debit-date').value : null
+        debitDate: type === 'card' ? byId('account-debit-date').value : null,
+        includeInSynthesis: byId('account-include-synthesis').checked
       };
       if (!account.name) return;
       if (type === 'card' && (!account.linkedAccountId || !account.debitDate)) {
@@ -4055,7 +4261,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         anticipationDays: Math.max(0, Number(byId('recurrence-anticipation-days').value) || 0),
         fromAccountId: kind === 'revenu' ? null : byId('recurrence-from-account').value || null,
         toAccountId: kind === 'prelevement' ? null : byId('recurrence-to-account').value || null,
-        active: true
+        active: true,
+        includeInSynthesis: byId('recurrence-include-synthesis').checked
       };
       if (!recurrence.label || amount <= 0 || !parseISO(recurrence.nextDate)) {
         alert('Renseignez le libellé, le montant et la prochaine échéance.');
@@ -4350,6 +4557,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('account-initial-date').value = account.initialDate;
         byId('account-linked-account').value = account.linkedAccountId || '';
         byId('account-debit-date').value = account.debitDate || '';
+        byId('account-include-synthesis').checked = account.includeInSynthesis !== false;
         toggleAccountCardFields();
         document.querySelector('.account-manager').open = true;
         scrollToElement(byId('account-form'));
@@ -4380,7 +4588,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('recurrence-anticipation-days').value = recurrence.anticipationDays;
         byId('recurrence-from-account').value = recurrence.fromAccountId || '';
         byId('recurrence-to-account').value = recurrence.toAccountId || '';
+        byId('recurrence-include-synthesis').checked = recurrence.includeInSynthesis !== false;
         updateRecurrenceKindFields();
+        showSection('recurrences');
         scrollToElement(byId('recurrence-form'));
       }
       if (action === 'generate-card-debit') {
