@@ -3484,17 +3484,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         else result.actualDebits += Math.abs(effect.amount);
       });
     });
-    state.operations.filter(operation => operation.status === 'reelle' && inRange(operation.date)).forEach(operation => {
-      if (!isOperationAuthorizedForSynthesis(state, operation)) return;
-      if (operation.exceptional && isExceptionalOperation(state, operation)) return;
-      operationEffects(operation, state).forEach(effect => {
-        const account = state.accounts.find(item => item.id === effect.accountId);
-        if (!account || !isAccountAuthorized(state, account.id) || account.type !== 'card') return;
-        if (effect.amount < 0) result.actualCardDebits += Math.abs(effect.amount);
-      });
-    });
-    result.actualCardDebits = roundMoney(result.actualCardDebits);
     const authorizedAccounts = state.accounts.filter(account => account.includeInSynthesis !== false);
+    result.actualCardDebits = roundMoney(authorizedAccounts
+      .filter(account => account.type === 'card')
+      .reduce((total, account) => total + Math.max(0, -balanceAt(state, account.id, balanceDate, 'reelle')), 0));
     const sumBalances = types => roundMoney(authorizedAccounts
       .filter(account => types.includes(account.type))
       .reduce((total, account) => total + balanceAtForSynthesis(state, account.id, balanceDate), 0));
@@ -4034,32 +4027,22 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function renderSynthesisPie(synthesis) {
-    const groups = [
-      { label: 'Revenus', predicted: synthesis.predictedIncome || 0, real: synthesis.actualIncome || 0 },
-      { label: 'Dépenses', predicted: synthesis.predictedDebits || 0, real: roundMoney((synthesis.actualDebits || 0) + (synthesis.actualCardDebits || 0)) },
-      { label: 'Placements', predicted: synthesis.predictedPlacements || 0, real: synthesis.actualPlacements || 0 }
+    const rows = [
+      { label: 'Prévisionnel', value: synthesis.projectedBalance || 0, color: '#0f766e' },
+      { label: 'Réel', value: synthesis.realBalance || 0, color: '#dc2626' }
     ];
-    const max = Math.max(1, ...groups.flatMap(group => [group.predicted, group.real]));
-    const width = 640;
-    const height = 250;
-    const baseY = 205;
-    const topY = 30;
-    const barWidth = 52;
-    const groupWidth = width / groups.length;
-    const bars = groups.map((group, index) => {
-      const centerX = index * groupWidth + groupWidth / 2;
-      const bar = (value, x, color) => {
-        const barHeight = value > 0 ? Math.max(3, value / max * (baseY - topY)) : 0;
-        const y = baseY - barHeight;
-        return `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4" fill="${color}"></rect><text x="${x + barWidth / 2}" y="${y - 6}" text-anchor="middle" font-size="13" font-weight="600" fill="#24313a">${escapeHTML(formatCurrency(value))}</text>`;
-      };
-      const predictedBar = bar(group.predicted, centerX - barWidth - 5, '#0f766e');
-      const realBar = bar(group.real, centerX + 5, '#dc2626');
-      const label = `<text x="${centerX}" y="${baseY + 22}" text-anchor="middle" font-size="14" font-weight="700" fill="#24313a">${escapeHTML(group.label)}</text>`;
-      return predictedBar + realBar + label;
+    const max = Math.max(1, ...rows.map(row => Math.abs(row.value)));
+    const rowHeight = 26;
+    const height = rows.length * rowHeight + 6;
+    const labelWidth = 92;
+    const barMaxWidth = 260;
+    const bars = rows.map((row, index) => {
+      const y = index * rowHeight + 4;
+      const barWidth = Math.abs(row.value) / max * barMaxWidth;
+      const sign = row.value < 0 ? '−' : '';
+      return `<text x="0" y="${y + 14}" font-size="12" font-weight="600" fill="#24313a">${escapeHTML(row.label)}</text><rect x="${labelWidth}" y="${y}" width="${barWidth}" height="16" rx="3" fill="${row.color}"></rect><text x="${labelWidth + barMaxWidth + 8}" y="${y + 13}" font-size="12" fill="#24313a">${escapeHTML(sign + formatCurrency(Math.abs(row.value)))}</text>`;
     }).join('');
-    const gridLine = `<line x1="20" y1="${baseY}" x2="${width - 20}" y2="${baseY}" stroke="#d5e1d8" stroke-width="1"></line>`;
-    byId('synthesis-pie').innerHTML = `<div style="width:100%"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Graphique comparatif prévisionnel et réel" style="display:block;width:100%;height:auto">${gridLine}${bars}</svg><div class="chart-legend" style="justify-content:center;margin-top:6px"><span><i class="legend-preview"></i>Prévisionnel</span><span><i class="legend-real"></i>Réel</span></div></div>`;
+    byId('synthesis-pie').innerHTML = `<div style="width:100%"><svg viewBox="0 0 640 ${height}" role="img" aria-label="Comparatif du solde prévisionnel et du solde réel" style="display:block;width:100%;max-width:440px;height:auto">${bars}</svg></div>`;
   }
 
   function renderSynthesisSettings() {
