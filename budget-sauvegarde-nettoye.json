@@ -227,7 +227,7 @@
       "programmedAmount": null,
       "programmedDate": null,
       "programmedDueDate": null,
-      "exceptional": true,
+      "exceptional": false,
       "fromAccountId": "d7703cd0-d032-42c7-8b28-87ed4b649914",
       "toAccountId": null,
       "category": "",
