@@ -2474,6 +2474,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return accountIds.length > 0 && accountIds.every(accountId => isAccountAuthorized(state, accountId));
   }
 
+  function isOperationAuthorizedForSynthesis(state, operation) {
+    if (!operationAccountsAuthorized(state, operation)) return false;
+    const recurrence = operation.recurrenceId ? state.recurrences.find(item => item.id === operation.recurrenceId) : null;
+    return !recurrence || isRecurrenceAuthorized(recurrence);
+  }
+
   function balanceAtForSynthesis(state, accountId, date) {
     const account = state.accounts.find(item => item.id === accountId);
     if (!account) return 0;
@@ -2482,7 +2488,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (balanceDate < initialDate) return 0;
     let balance = balanceAt(state, accountId, balanceDate, 'reelle') - (Number(account.initialBalance) || 0);
     state.operations
-      .filter(operation => operation.status === 'reelle' && isExceptionalOperation(state, operation))
+      .filter(operation => operation.status === 'reelle' && (!isOperationAuthorizedForSynthesis(state, operation) || isExceptionalOperation(state, operation)))
       .forEach(operation => {
         operationEffects(operation).forEach(effect => {
           if (effect.accountId === accountId && effect.date > initialDate && effect.date <= balanceDate) balance -= effect.amount;
@@ -3271,10 +3277,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     };
     const recurrenceKind = recurrenceId => state.recurrences.find(recurrence => recurrence.id === recurrenceId)?.kind;
     const predictedOperations = new Map();
-    state.operations.filter(operation => isProgrammedOperation(operation) && !operation.exceptional).forEach(operation => {
+    state.operations.filter(operation => isProgrammedOperation(operation) && !operation.exceptional && isOperationAuthorizedForSynthesis(state, operation)).forEach(operation => {
       const recurrence = state.recurrences.find(item => item.id === operation.recurrenceId);
-      if (!operationAccountsAuthorized(state, operation)) return;
-      if (recurrence && (!isRecurrenceAuthorized(recurrence) || operation.status === 'prevue' && recurrence.active === false)) return;
+      if (recurrence && operation.status === 'prevue' && recurrence.active === false) return;
       const date = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
       if (!inRange(date)) return;
       const from = state.accounts.find(account => account.id === operation.fromAccountId);
@@ -3300,13 +3305,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const amount = Math.abs(roundMoney(operation.amount));
       const from = state.accounts.find(account => account.id === operation.fromAccountId);
       const to = state.accounts.find(account => account.id === operation.toAccountId);
-      const authorizedInvolved = [operation.fromAccountId, operation.toAccountId].filter(Boolean).some(accountId => isAccountAuthorized(state, accountId));
+      if (!isOperationAuthorizedForSynthesis(state, operation)) return;
       if (operation.exceptional) {
-        if (authorizedInvolved && isExceptionalOperation(state, operation)) result.exceptional += amount;
+        if (isExceptionalOperation(state, operation)) result.exceptional += amount;
         return;
       }
       const kind = recurrenceKind(operation.recurrenceId);
-      if ((kind === 'placement' || from?.type === 'placement' || to?.type === 'placement') && authorizedInvolved) result.actualPlacements += amount;
+      if (kind === 'placement' || from?.type === 'placement' || to?.type === 'placement') result.actualPlacements += amount;
       if (operation.fromAccountId && operation.toAccountId) return;
       operationEffects(operation).forEach(effect => {
         const account = state.accounts.find(item => item.id === effect.accountId);
@@ -3436,6 +3441,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     isAccountAuthorized,
     isRecurrenceAuthorized,
     operationAccountsAuthorized,
+    isOperationAuthorizedForSynthesis,
     recurrenceCategoryTotals,
     runningAccountBalances,
     totalBalanceAt,
@@ -3854,7 +3860,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const end = byId('dashboard-end').value || todayISO();
     const accountItems = state.accounts.map(account => `<div class="synthesis-setting-item">${synthesisToggle('account', account, 'Inclure')}<button type="button" class="link-button" data-action="select-account" data-id="${escapeHTML(account.id)}">${escapeHTML(account.name)}</button><small>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Solde hors initial ${formatCurrency(balanceAtForSynthesis(state, account.id, end))}</small></div>`).join('') || '<p class="empty">Aucun compte.</p>';
     const recurrenceItems = state.recurrences.map(recurrence => `<div class="synthesis-setting-item">${synthesisToggle('recurrence', recurrence, 'Inclure')}<button type="button" class="link-button" data-action="edit-recurrence" data-id="${escapeHTML(recurrence.id)}">${escapeHTML(recurrence.label)}</button><small>${escapeHTML(KIND_LABELS[recurrence.kind])} · ${formatCurrency(recurrence.amount)} · ${recurrenceAccounts(recurrence)}</small></div>`).join('') || '<p class="empty">Aucune échéance.</p>';
-    content.innerHTML = `<div class="synthesis-settings-grid"><section><h3>Comptes</h3>${accountItems}</section><section><h3>Échéances</h3>${recurrenceItems}</section></div><p class="synthesis-settings-note">Les soldes initiaux et les opérations exceptionnelles sont exclus des calculs. Les virements entre comptes autorisés sont neutralisés dans le solde de trésorerie.</p>`;
+    content.innerHTML = `<div class="synthesis-settings-grid"><section><h3>Comptes</h3>${accountItems}</section><section><h3>Échéances</h3>${recurrenceItems}</section></div><p class="synthesis-settings-note">Seules les opérations dont tous les comptes sont autorisés sont prises en compte, y compris dans l’échéancier. Les soldes initiaux et les opérations exceptionnelles sont exclus.</p>`;
   }
 
   function renderDashboard() {

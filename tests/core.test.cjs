@@ -630,10 +630,10 @@ test('la synthèse utilise les soldes autorisés sans doubler les virements', ()
   assert.equal(synthesis.actualIncome, 100);
   assert.equal(synthesis.actualDebits, 40);
   assert.equal(synthesis.exceptional, 25);
-  assert.equal(synthesis.actualAccountBalances, -80);
+  assert.equal(synthesis.actualAccountBalances, -20);
   assert.equal(synthesis.actualCardBalances, 10);
   assert.equal(synthesis.actualPlacementBalances, 50);
-  assert.equal(synthesis.realBalance, -20);
+  assert.equal(synthesis.realBalance, 40);
   other.includeInSynthesis = true;
   synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
   assert.equal(synthesis.actualAccountBalances, -20);
@@ -641,6 +641,41 @@ test('la synthèse utilise les soldes autorisés sans doubler les virements', ()
   state.operations.push(makeOperation({ id: 'internal-transfer', date: '2025-06-20', amount: 10, fromAccountId: 'bank', toAccountId: 'other' }));
   const afterInternalTransfer = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
   assert.equal(afterInternalTransfer.realBalance, synthesis.realBalance);
+});
+
+test('la synthèse ignore les opérations des comptes non autorisés', () => {
+  const state = api.createEmptyState();
+  const bank = makeAccount('bank', 'bank', 1000);
+  const other = makeAccount('other', 'bank', 500);
+  other.includeInSynthesis = false;
+  state.accounts.push(bank, other);
+  state.operations.push(
+    makeOperation({ id: 'allowed-income', date: '2025-06-10', amount: 100, toAccountId: 'bank' }),
+    makeOperation({ id: 'blocked-income', date: '2025-06-11', amount: 999, toAccountId: 'other' }),
+    makeOperation({ id: 'blocked-transfer', date: '2025-06-12', amount: 60, fromAccountId: 'bank', toAccountId: 'other' })
+  );
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.actualIncome, 100);
+  assert.equal(synthesis.actualDebits, 0);
+  assert.equal(synthesis.actualAccountBalances, 100);
+  assert.equal(synthesis.realBalance, 100);
+});
+
+test('la synthèse conserve les rapprochements sans réintroduire les comptes exclus', () => {
+  const state = api.createEmptyState();
+  const bank = makeAccount('bank', 'bank', 1000);
+  const other = makeAccount('other', 'bank', 500);
+  other.includeInSynthesis = false;
+  state.accounts.push(bank, other);
+  state.operations.push(
+    makeOperation({ id: 'allowed', date: '2025-06-01', amount: 100, toAccountId: 'bank' }),
+    makeOperation({ id: 'blocked', date: '2025-06-02', amount: 60, fromAccountId: 'bank', toAccountId: 'other' }),
+    makeOperation({ id: 'exception', date: '2025-06-03', amount: 25, fromAccountId: 'bank', exceptional: true })
+  );
+  state.reconciliations.push({ id: 'recon', accountId: 'bank', date: '2025-06-10', initialBalance: 1000, finalBalance: 1115, checkedOperationIds: [], difference: 0 });
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.actualAccountBalances, 200);
+  assert.equal(synthesis.realBalance, 200);
 });
 
 test('les échéances et comptes autorisés filtrent la prévision et les totaux par catégorie', () => {
