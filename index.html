@@ -2287,6 +2287,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       } : null,
       recurrenceId: operation.recurrenceId ? String(operation.recurrenceId) : null,
       cardAccountId: operation.cardAccountId ? String(operation.cardAccountId) : null,
+      variableCardBalance: Boolean(operation.variableCardBalance) || (operation.source === 'carte' && Boolean(operation.cardAccountId)),
       sourceKey: operation.sourceKey ? String(operation.sourceKey) : null,
       externalId: operation.externalId ? String(operation.externalId) : null,
       importBatchId: operation.importBatchId ? String(operation.importBatchId) : null,
@@ -2591,6 +2592,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const existing = state.operations.find(operation => operation.sourceKey === sourceKey && operation.status === 'prevue');
     let amount;
     if (existing) {
+      existing.variableCardBalance = true;
       const projected = balanceAt(state, card.id, card.debitDate, 'projectee');
       amount = Math.max(0, roundMoney(existing.amount - projected));
     } else {
