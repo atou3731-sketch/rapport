@@ -2530,6 +2530,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function isRecurrenceAuthorizedForSynthesis(state, recurrence) {
     if (!isRecurrenceAuthorized(recurrence)) return false;
     if (recurrence.kind === 'virement') return hasAuthorizedTransferAccount(state, recurrence);
+    if (recurrence.kind === 'placement') {
+      const accountIds = [recurrence.fromAccountId, recurrence.toAccountId].filter(Boolean);
+      return accountIds.length > 0 && accountIds.some(accountId => isAccountAuthorized(state, accountId));
+    }
     return operationAccountsAuthorized(state, recurrence);
   }
 
@@ -3394,7 +3398,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const inferredKind = operation.toAccountId && !operation.fromAccountId ? 'revenu'
         : operation.fromAccountId && !operation.toAccountId ? 'prelevement'
           : from?.type === 'placement' || to?.type === 'placement' ? 'placement' : null;
-      const kind = recurrenceKind(operation.recurrenceId) || (KIND_LABELS[operation.category] ? operation.category : null) || inferredKind;
+      const kind = recurrenceKind(operation.recurrenceId) || (operation.operationKind === 'placement' ? 'placement' : null) || (KIND_LABELS[operation.category] ? operation.category : null) || inferredKind;
       if (!['revenu', 'prelevement', 'placement', 'virement'].includes(kind)) return;
       const key = operation.recurrenceId ? recurrenceKey(operation.recurrenceId, date) : operation.sourceKey || `operation:${operation.id}`;
       const current = predictedOperations.get(key);
@@ -4027,22 +4031,18 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function renderSynthesisPie(synthesis) {
-    const rows = [
-      { label: 'Prévisionnel', value: synthesis.projectedBalance || 0, color: '#0f766e' },
-      { label: 'Réel', value: synthesis.realBalance || 0, color: '#dc2626' }
-    ];
-    const max = Math.max(1, ...rows.map(row => Math.abs(row.value)));
-    const rowHeight = 26;
-    const height = rows.length * rowHeight + 6;
-    const labelWidth = 92;
-    const barMaxWidth = 260;
-    const bars = rows.map((row, index) => {
-      const y = index * rowHeight + 4;
-      const barWidth = Math.abs(row.value) / max * barMaxWidth;
-      const sign = row.value < 0 ? '−' : '';
-      return `<text x="0" y="${y + 14}" font-size="12" font-weight="600" fill="#24313a">${escapeHTML(row.label)}</text><rect x="${labelWidth}" y="${y}" width="${barWidth}" height="16" rx="3" fill="${row.color}"></rect><text x="${labelWidth + barMaxWidth + 8}" y="${y + 13}" font-size="12" fill="#24313a">${escapeHTML(sign + formatCurrency(Math.abs(row.value)))}</text>`;
-    }).join('');
-    byId('synthesis-pie').innerHTML = `<div style="width:100%"><svg viewBox="0 0 640 ${height}" role="img" aria-label="Comparatif du solde prévisionnel et du solde réel" style="display:block;width:100%;max-width:440px;height:auto">${bars}</svg></div>`;
+    const projected = Number(synthesis.projectedBalance) || 0;
+    const real = Number(synthesis.realBalance) || 0;
+    const gap = roundMoney(projected - real);
+    const max = Math.max(1, Math.abs(projected), Math.abs(real));
+    const row = (label, value) => {
+      const width = Math.max(2, Math.abs(value) / max * 100);
+      const sign = value < 0 ? '\u2212' : value > 0 ? '+' : '';
+      const color = value < 0 ? '#dc2626' : '#0f766e';
+      return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:92px;font-size:12px;font-weight:600;flex-shrink:0">${escapeHTML(label)}</span><div style="flex:1;min-width:40px;background:#eef2f5;border-radius:3px;height:14px"><div style="width:${width}%;height:14px;border-radius:3px;background:${color}"></div></div><span style="width:104px;text-align:right;font-size:12px;flex-shrink:0">${sign}${escapeHTML(formatCurrency(Math.abs(value)))}</span></div>`;
+    };
+    const gapText = gap > 0 ? `trop de dépenses de <strong>${escapeHTML(formatCurrency(gap))}</strong>` : gap < 0 ? `économie de <strong>${escapeHTML(formatCurrency(-gap))}</strong>` : 'conforme au prévisionnel';
+    byId('synthesis-pie').innerHTML = `<div style="width:100%;max-width:440px" role="img" aria-label="Comparatif du solde prévisionnel et du solde réel">${row('Prévisionnel', projected)}${row('Réel', real)}<div style="font-size:12px;margin-top:5px">Écart (prévu − réel) : ${gapText}</div></div>`;
   }
 
   function renderSynthesisSettings() {
