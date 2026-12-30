@@ -806,6 +806,21 @@ test('la synthèse utilise les échéances sans reprendre les opérations réell
   assert.ok(rows.every(row => row.kind === 'rapprochee'));
 });
 
+test('les opérations rapprochées sont incluses dans les calculs de synthèse', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.operations.push(
+    makeOperation({ id: 'reconciled-income', date: '2025-06-10', amount: 120, programmedAmount: 100, programmedDueDate: '2025-06-10', toAccountId: 'bank', source: 'reconciliee' }),
+    makeOperation({ id: 'reconciled-debit', date: '2025-06-11', amount: 30, fromAccountId: 'bank', source: 'reconciliee' }),
+    makeOperation({ id: 'manual-income', date: '2025-06-12', amount: 999, programmed: true, programmedAmount: 999, toAccountId: 'bank', source: 'manuelle' })
+  );
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 100);
+  assert.equal(synthesis.predictedDebits, 30);
+  assert.equal(synthesis.actualIncome, 1119);
+  assert.equal(synthesis.actualDebits, 30);
+});
+
 test('le camembert utilise le réel en rouge, les placements en jaune et la prévision en vert', () => {
   const values = api.synthesisPieValues({ realBalance: -100, actualPlacements: 300, projectedBalance: 1000 });
   assert.deepEqual(values.map(item => item.value), [100, 300, 1000]);

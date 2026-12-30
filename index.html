@@ -3325,7 +3325,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
     state.operations.filter(operation => {
       if (!isProgrammedOperation(operation) || operation.exceptional || !isOperationAuthorizedForSynthesis(state, operation)) return false;
-      return Boolean(operation.recurrenceId || operation.status === 'prevue' || ['echeancier', 'carte'].includes(operation.source));
+      return Boolean(operation.recurrenceId || operation.status === 'prevue' || ['echeancier', 'carte', 'reconciliee'].includes(operation.source));
     }).forEach(operation => {
       const recurrence = state.recurrences.find(item => item.id === operation.recurrenceId);
       if (recurrence && operation.status === 'prevue' && recurrence.active === false) return;
