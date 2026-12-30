@@ -3364,6 +3364,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       predictedPlacements: 0,
       actualIncome: 0,
       actualDebits: 0,
+      actualCardDebits: 0,
       actualPlacements: 0,
       exceptional: 0,
       actualAccountBalances: 0,
@@ -3480,6 +3481,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         else result.actualDebits += Math.abs(effect.amount);
       });
     });
+    state.operations.filter(operation => operation.status === 'reelle' && inRange(operation.date)).forEach(operation => {
+      if (!isOperationAuthorizedForSynthesis(state, operation)) return;
+      if (operation.exceptional && isExceptionalOperation(state, operation)) return;
+      operationEffects(operation, state).forEach(effect => {
+        const account = state.accounts.find(item => item.id === effect.accountId);
+        if (!account || !isAccountAuthorized(state, account.id) || account.type !== 'card') return;
+        if (effect.amount < 0) result.actualCardDebits += Math.abs(effect.amount);
+      });
+    });
+    result.actualCardDebits = roundMoney(result.actualCardDebits);
     const authorizedAccounts = state.accounts.filter(account => account.includeInSynthesis !== false);
     const sumBalances = types => roundMoney(authorizedAccounts
       .filter(account => types.includes(account.type))
@@ -4053,7 +4064,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const balanceDate = parseISO(end) ? end : todayISO();
     byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
     const realFlowBalance = roundMoney(synthesis.actualIncome - synthesis.actualDebits - synthesis.actualPlacements);
-    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.predictedDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévu ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.actualDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.actualPlacements)}</strong> = <strong class="synthesis-total">Solde réel des flux ${formatCurrency(realFlowBalance)}</strong><br><small>Photo des flux sur la période, comptes autorisés · Virements internes entre comptes exclus · Opérations exceptionnelles exclues · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
+    byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.predictedDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévu ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.actualDebits)}</strong> · CB <strong>${formatCurrency(synthesis.actualCardDebits)}</strong> (à part) · Placements <strong>${formatCurrency(synthesis.actualPlacements)}</strong> = <strong class="synthesis-total">Solde réel des flux ${formatCurrency(realFlowBalance)}</strong><br><small>Photo des flux sur la période, comptes autorisés · Virements internes entre comptes exclus · Opérations exceptionnelles exclues · Dépenses CB affichées à part, non incluses dans le total des dépenses · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
     renderSynthesisPie(synthesis);
     renderSynthesisSettings();
   }
