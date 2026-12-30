@@ -1993,7 +1993,7 @@ td {
           <input type="hidden" id="operation-id">
           <label>Date<div class="date-input-group"><button type="button" class="button small date-step" data-action="operation-date-minus" aria-label="Reculer d’un jour">−</button><input type="date" lang="fr" title="Format JJ/MM/AAAA" id="operation-date" required><button type="button" class="button small date-step" data-action="operation-date-plus" aria-label="Avancer d’un jour">+</button></div><small>Utilisez aussi + ou − au clavier.</small></label>
           <label>Libellé<input type="text" id="operation-label" autocomplete="off" required placeholder="Saisissez une initiale pour voir vos libellés"><div id="operation-label-suggestions" class="label-suggestions" hidden></div></label>
-          <label>Direction<select id="operation-direction"><option value="expense">Dépense</option><option value="income">Recette</option><option value="transfer">Virement entre comptes</option></select></label>
+          <label>Direction<select id="operation-direction"><option value="expense">Dépense</option><option value="income">Recette</option><option value="transfer">Virement entre comptes</option><option value="placement">Placement</option></select></label>
           <label>Montant (€)<input type="text" inputmode="decimal" id="operation-amount" required placeholder="0,00"></label>
           <label id="operation-from-group">Compte débité<select id="operation-from-account"></select></label>
           <label id="operation-to-group">Compte crédité<select id="operation-to-account"></select></label>
@@ -2287,6 +2287,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       } : null,
       recurrenceId: operation.recurrenceId ? String(operation.recurrenceId) : null,
       cardAccountId: operation.cardAccountId ? String(operation.cardAccountId) : null,
+      operationKind: operation.operationKind === 'placement' ? 'placement' : null,
       variableCardBalance: Boolean(operation.variableCardBalance) || (operation.source === 'carte' && Boolean(operation.cardAccountId)),
       sourceKey: operation.sourceKey ? String(operation.sourceKey) : null,
       externalId: operation.externalId ? String(operation.externalId) : null,
@@ -3470,8 +3471,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         return;
       }
       const kind = recurrenceKind(operation.recurrenceId);
-      const placementInvolved = kind === 'placement' || from?.type === 'placement' || to?.type === 'placement';
-      const placementAuthorized = kind === 'placement' || (from?.type === 'placement' && isAccountAuthorized(state, from.id)) || (to?.type === 'placement' && isAccountAuthorized(state, to.id));
+      const placementInvolved = kind === 'placement' || operation.operationKind === 'placement' || from?.type === 'placement' || to?.type === 'placement';
+      const placementAuthorized = kind === 'placement' || operation.operationKind === 'placement' || (from?.type === 'placement' && isAccountAuthorized(state, from.id)) || (to?.type === 'placement' && isAccountAuthorized(state, to.id));
       if (placementInvolved && placementAuthorized) result.actualPlacements += amount;
       if (operation.fromAccountId && operation.toAccountId && placementInvolved && placementAuthorized) return;
       if (isInternalTreasuryTransfer(state, operation)) return;
@@ -3967,6 +3968,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function operationBadges(operation) {
     const badges = [];
+    if (operation.operationKind === 'placement') badges.push('<span class="badge">Placement</span>');
     if (isProgrammedOperation(operation)) badges.push('<span class="badge preview programmed">Programmée</span>');
     if (operation.source === 'import') badges.push('<span class="badge imported">À rapprocher</span>');
     if (operation.source === 'reconciliee') badges.push('<span class="badge reconciled">Rapprochée</span>');
@@ -4032,22 +4034,32 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function renderSynthesisPie(synthesis) {
-    const values = synthesisPieValues(synthesis);
-    const total = values.reduce((sum, item) => sum + item.value, 0);
-    if (total <= 0) {
-      byId('synthesis-pie').innerHTML = '<p class="empty">Aucune valeur à représenter.</p>';
-      return;
-    }
-    const circumference = 2 * Math.PI * 70;
-    let offset = 0;
-    const segments = values.map(item => {
-      const length = item.value / total * circumference;
-      const segment = `<circle cx="100" cy="100" r="70" fill="none" stroke="${item.color}" stroke-width="30" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-offset}" transform="rotate(-90 100 100)"></circle>`;
-      offset += length;
-      return segment;
+    const groups = [
+      { label: 'Revenus', predicted: synthesis.predictedIncome || 0, real: synthesis.actualIncome || 0 },
+      { label: 'Dépenses', predicted: synthesis.predictedDebits || 0, real: roundMoney((synthesis.actualDebits || 0) + (synthesis.actualCardDebits || 0)) },
+      { label: 'Placements', predicted: synthesis.predictedPlacements || 0, real: synthesis.actualPlacements || 0 }
+    ];
+    const max = Math.max(1, ...groups.flatMap(group => [group.predicted, group.real]));
+    const width = 640;
+    const height = 250;
+    const baseY = 205;
+    const topY = 30;
+    const barWidth = 52;
+    const groupWidth = width / groups.length;
+    const bars = groups.map((group, index) => {
+      const centerX = index * groupWidth + groupWidth / 2;
+      const bar = (value, x, color) => {
+        const barHeight = value > 0 ? Math.max(3, value / max * (baseY - topY)) : 0;
+        const y = baseY - barHeight;
+        return `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4" fill="${color}"></rect><text x="${x + barWidth / 2}" y="${y - 6}" text-anchor="middle" font-size="13" font-weight="600" fill="#24313a">${escapeHTML(formatCurrency(value))}</text>`;
+      };
+      const predictedBar = bar(group.predicted, centerX - barWidth - 5, '#0f766e');
+      const realBar = bar(group.real, centerX + 5, '#dc2626');
+      const label = `<text x="${centerX}" y="${baseY + 22}" text-anchor="middle" font-size="14" font-weight="700" fill="#24313a">${escapeHTML(group.label)}</text>`;
+      return predictedBar + realBar + label;
     }).join('');
-    const legend = values.map(item => `<span class="pie-legend-item"><i style="background:${item.color}"></i>${escapeHTML(item.label)} <strong>${formatCurrency(item.value)}</strong></span>`).join('');
-    byId('synthesis-pie').innerHTML = `<div class="pie-chart"><svg viewBox="0 0 200 200" role="img" aria-label="Comparaison des flux réels et prévus"><circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="30"></circle>${segments}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#527263">Flux réel</text><text x="100" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155c34">${escapeHTML(formatCurrency(Math.abs(roundMoney((synthesis.actualIncome || 0) - (synthesis.actualDebits || 0) - (synthesis.actualCardDebits || 0) - (synthesis.actualPlacements || 0)))))}</text></svg></div><div class="pie-legend">${legend}</div>`;
+    const gridLine = `<line x1="20" y1="${baseY}" x2="${width - 20}" y2="${baseY}" stroke="#d5e1d8" stroke-width="1"></line>`;
+    byId('synthesis-pie').innerHTML = `<div style="width:100%"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Graphique comparatif prévisionnel et réel" style="display:block;width:100%;height:auto">${gridLine}${bars}</svg><div class="chart-legend" style="justify-content:center;margin-top:6px"><span><i class="legend-preview"></i>Prévisionnel</span><span><i class="legend-real"></i>Réel</span></div></div>`;
   }
 
   function renderSynthesisSettings() {
@@ -4258,7 +4270,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     toGroup.hidden = direction === 'expense';
     byId('operation-from-account').required = direction !== 'income';
     byId('operation-to-account').required = direction !== 'expense';
-    byId('operation-professional-fields').hidden = direction === 'transfer';
+    byId('operation-professional-fields').hidden = direction === 'transfer' || direction === 'placement';
     updateReimbursementFields();
   }
 
@@ -4472,6 +4484,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         amount,
         fromAccountId: direction === 'income' ? null : byId('operation-from-account').value || null,
         toAccountId: direction === 'expense' ? null : byId('operation-to-account').value || null,
+        operationKind: direction === 'placement' ? 'placement' : null,
         category: byId('operation-category').value.trim(),
         exceptional: byId('operation-exceptional').checked,
         status: 'reelle',
@@ -4804,7 +4817,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         byId('operation-id').value = operation.id;
         byId('operation-date').value = operation.date;
         byId('operation-label').value = operation.label;
-        byId('operation-direction').value = operation.fromAccountId && operation.toAccountId ? 'transfer' : operation.fromAccountId ? 'expense' : 'income';
+        byId('operation-direction').value = operation.operationKind === 'placement' ? 'placement' : operation.fromAccountId && operation.toAccountId ? 'transfer' : operation.fromAccountId ? 'expense' : 'income';
         byId('operation-amount').value = operation.amount;
         byId('operation-from-account').value = operation.fromAccountId || '';
         byId('operation-to-account').value = operation.toAccountId || '';
