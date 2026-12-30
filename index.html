@@ -3323,7 +3323,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         : operation.fromAccountId && !operation.toAccountId ? 'prelevement'
           : from?.type === 'placement' || to?.type === 'placement' ? 'placement' : null;
       const kind = recurrenceKind(operation.recurrenceId) || (KIND_LABELS[operation.category] ? operation.category : null) || inferredKind;
-      if (!['revenu', 'prelevement', 'placement'].includes(kind)) return;
+      if (!['revenu', 'prelevement', 'placement', 'virement'].includes(kind)) return;
       const key = operation.recurrenceId ? recurrenceKey(operation.recurrenceId, date) : operation.sourceKey || `operation:${operation.id}`;
       const current = predictedOperations.get(key);
       if (!current || current.operation.status === 'reelle' && operation.status === 'prevue') {
@@ -3331,7 +3331,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       }
     });
     if (parseISO(start) && parseISO(end)) {
-      state.recurrences.filter(recurrence => recurrence.active !== false && recurrence.includeInSynthesis !== false && ['revenu', 'prelevement', 'placement'].includes(recurrence.kind) && operationAccountsAuthorized(state, recurrence)).forEach(recurrence => {
+      state.recurrences.filter(recurrence => recurrence.active !== false && recurrence.includeInSynthesis !== false && ['revenu', 'prelevement', 'placement', 'virement'].includes(recurrence.kind) && operationAccountsAuthorized(state, recurrence)).forEach(recurrence => {
         const operationDates = state.operations
           .filter(operation => operation.recurrenceId === recurrence.id)
           .map(predictedDate)
@@ -3350,6 +3350,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               id: key,
               date: addDays(date, -anticipation),
               dueDate: date,
+              amount: Math.abs(roundMoney(recurrence.amount || 0)),
               programmedAmount: Math.abs(roundMoney(recurrence.amount || 0)),
               programmedDueDate: date,
               fromAccountId: recurrence.fromAccountId || null,
@@ -3366,6 +3367,21 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     predictedOperations.forEach(({ operation, kind }) => {
       const recurrence = operation.recurrenceId ? state.recurrences.find(item => item.id === operation.recurrenceId) : null;
       const amount = Math.abs(roundMoney(operation.programmedAmount ?? recurrence?.amount ?? operation.amount));
+      if (kind === 'virement') {
+        const from = state.accounts.find(account => account.id === operation.fromAccountId);
+        const to = state.accounts.find(account => account.id === operation.toAccountId);
+        if (from?.type === 'placement' || to?.type === 'placement') {
+          result.predictedPlacements += amount;
+          return;
+        }
+        operationEffects({ ...operation, amount }).forEach(effect => {
+          const account = state.accounts.find(item => item.id === effect.accountId);
+          if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
+          if (effect.amount >= 0) result.predictedIncome += effect.amount;
+          else result.predictedDebits += Math.abs(effect.amount);
+        });
+        return;
+      }
       if (kind === 'revenu') result.predictedIncome += amount;
       if (kind === 'prelevement') result.predictedDebits += amount;
       if (kind === 'placement') result.predictedPlacements += amount;
@@ -3381,7 +3397,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       }
       const kind = recurrenceKind(operation.recurrenceId);
       if (kind === 'placement' || from?.type === 'placement' || to?.type === 'placement') result.actualPlacements += amount;
-      if (operation.fromAccountId && operation.toAccountId) return;
+      if (operation.fromAccountId && operation.toAccountId && (kind === 'placement' || from?.type === 'placement' || to?.type === 'placement')) return;
       operationEffects(operation).forEach(effect => {
         const account = state.accounts.find(item => item.id === effect.accountId);
         if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;

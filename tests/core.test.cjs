@@ -628,7 +628,7 @@ test('la synthèse utilise les soldes autorisés sans doubler les virements', ()
   );
   let synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
   assert.equal(synthesis.actualIncome, 100);
-  assert.equal(synthesis.actualDebits, 40);
+  assert.equal(synthesis.actualDebits, 70);
   assert.equal(synthesis.exceptional, 25);
   assert.equal(synthesis.actualAccountBalances, -20);
   assert.equal(synthesis.actualCardBalances, 10);
@@ -637,9 +637,13 @@ test('la synthèse utilise les soldes autorisés sans doubler les virements', ()
   other.includeInSynthesis = true;
   synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
   assert.equal(synthesis.actualAccountBalances, -20);
+  assert.equal(synthesis.actualIncome, 160);
+  assert.equal(synthesis.actualDebits, 130);
   assert.equal(synthesis.realBalance, 40);
   state.operations.push(makeOperation({ id: 'internal-transfer', date: '2025-06-20', amount: 10, fromAccountId: 'bank', toAccountId: 'other' }));
   const afterInternalTransfer = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(afterInternalTransfer.actualIncome, 170);
+  assert.equal(afterInternalTransfer.actualDebits, 140);
   assert.equal(afterInternalTransfer.realBalance, synthesis.realBalance);
 });
 
@@ -720,6 +724,29 @@ test('la synthèse ne duplique pas une échéance existante avec une prochaine d
   assert.equal(synthesis.predictedIncome, 100);
 });
 
+test('les virements récurrents cochés sont inclus sans double comptage', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'), makeAccount('other'));
+  state.recurrences.push({ id: 'transfer', kind: 'virement', amount: 100, frequency: 'mensuelle', nextDate: '2025-07-10', anticipationDays: 3, fromAccountId: 'bank', toAccountId: 'other', active: true, includeInSynthesis: true });
+  let synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 100);
+  assert.equal(synthesis.predictedDebits, 100);
+  assert.equal(synthesis.projectedBalance, 0);
+  state.operations.push(makeOperation({ id: 'actual-transfer', date: '2025-06-12', amount: 120, programmedAmount: 100, programmedDueDate: '2025-06-10', fromAccountId: 'bank', toAccountId: 'other', status: 'reelle', source: 'reconciliee', recurrenceId: 'transfer' }));
+  synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 100);
+  assert.equal(synthesis.predictedDebits, 100);
+  assert.equal(synthesis.actualIncome, 120);
+  assert.equal(synthesis.actualDebits, 120);
+  assert.equal(synthesis.realBalance, 0);
+  state.recurrences[0].includeInSynthesis = false;
+  synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 0);
+  assert.equal(synthesis.predictedDebits, 0);
+  assert.equal(synthesis.actualIncome, 0);
+  assert.equal(synthesis.actualDebits, 0);
+});
+
 test('la synthèse calcule tous les prévisionnels depuis les échéances récurrentes', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'), makeAccount('placement', 'placement', 0));
@@ -732,8 +759,8 @@ test('la synthèse calcule tous les prévisionnels depuis les échéances récur
   const synthesis = api.treasurySynthesis(state, '2026-12-01', '2026-12-31');
   assert.equal(synthesis.predictedIncome, 2080);
   assert.equal(synthesis.predictedDebits, 700);
-  assert.equal(synthesis.predictedPlacements, 300);
-  assert.equal(synthesis.projectedBalance, 1080);
+  assert.equal(synthesis.predictedPlacements, 800);
+  assert.equal(synthesis.projectedBalance, 580);
 });
 
 test('la synthèse utilise les échéances sans reprendre les opérations réelles manuelles', () => {
