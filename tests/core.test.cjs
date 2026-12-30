@@ -763,6 +763,30 @@ test('la synthèse calcule tous les prévisionnels depuis les échéances récur
   assert.equal(synthesis.projectedBalance, 580);
 });
 
+test('les virements périodiques entrants autorisés s’ajoutent aux revenus prévus', () => {
+  const state = api.createEmptyState();
+  const excluded = makeAccount('excluded');
+  excluded.includeInSynthesis = false;
+  state.accounts.push(makeAccount('bank'), excluded);
+  state.recurrences.push(
+    { id: 'income-a', kind: 'revenu', amount: 400, frequency: 'mensuelle', nextDate: '2027-01-05', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true, includeInSynthesis: true },
+    { id: 'income-b', kind: 'revenu', amount: 2080, frequency: 'mensuelle', nextDate: '2027-01-27', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true, includeInSynthesis: true },
+    { id: 'transfer', kind: 'virement', amount: 350, frequency: 'mensuelle', nextDate: '2027-01-07', anticipationDays: 3, fromAccountId: 'excluded', toAccountId: 'bank', active: true, includeInSynthesis: true }
+  );
+  state.operations.push(makeOperation({ id: 'actual-transfer', date: '2026-12-07', amount: 350, programmedAmount: 350, programmedDueDate: '2026-12-07', fromAccountId: 'excluded', toAccountId: 'bank', status: 'reelle', source: 'reconciliee', recurrenceId: 'transfer' }));
+  const synthesis = api.treasurySynthesis(state, '2026-12-01', '2026-12-31');
+  assert.equal(synthesis.predictedIncome, 2830);
+  assert.equal(synthesis.predictedDebits, 0);
+  assert.equal(synthesis.actualIncome, 350);
+  assert.equal(synthesis.actualDebits, 0);
+  assert.equal(synthesis.realBalance, 350);
+  state.recurrences.find(recurrence => recurrence.id === 'transfer').includeInSynthesis = false;
+  const excludedSynthesis = api.treasurySynthesis(state, '2026-12-01', '2026-12-31');
+  assert.equal(excludedSynthesis.predictedIncome, 2480);
+  assert.equal(excludedSynthesis.actualIncome, 0);
+  assert.equal(excludedSynthesis.realBalance, 0);
+});
+
 test('la synthèse utilise les échéances sans reprendre les opérations réelles manuelles', () => {
   const state = api.createEmptyState();
   state.accounts.push(makeAccount('bank'));

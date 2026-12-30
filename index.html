@@ -2500,10 +2500,24 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return accountIds.length > 0 && accountIds.every(accountId => isAccountAuthorized(state, accountId));
   }
 
+  function hasAuthorizedTransferAccount(state, operation) {
+    const accountIds = [operation.fromAccountId, operation.toAccountId].filter(Boolean);
+    return accountIds.length === 2 && accountIds.some(accountId => isAccountAuthorized(state, accountId));
+  }
+
+  function isRecurrenceAuthorizedForSynthesis(state, recurrence) {
+    if (!isRecurrenceAuthorized(recurrence)) return false;
+    if (recurrence.kind === 'virement') return hasAuthorizedTransferAccount(state, recurrence);
+    return operationAccountsAuthorized(state, recurrence);
+  }
+
   function isOperationAuthorizedForSynthesis(state, operation) {
-    if (!operationAccountsAuthorized(state, operation)) return false;
     const recurrence = operation.recurrenceId ? state.recurrences.find(item => item.id === operation.recurrenceId) : null;
-    return !recurrence || isRecurrenceAuthorized(recurrence);
+    if (recurrence && !isRecurrenceAuthorized(recurrence)) return false;
+    const accountIds = [operation.fromAccountId, operation.toAccountId].filter(Boolean);
+    if (!accountIds.length) return false;
+    if (recurrence?.kind === 'virement') return hasAuthorizedTransferAccount(state, operation);
+    return accountIds.every(accountId => isAccountAuthorized(state, accountId));
   }
 
   function balanceAtForSynthesis(state, accountId, date) {
@@ -3331,7 +3345,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       }
     });
     if (parseISO(start) && parseISO(end)) {
-      state.recurrences.filter(recurrence => recurrence.active !== false && recurrence.includeInSynthesis !== false && ['revenu', 'prelevement', 'placement', 'virement'].includes(recurrence.kind) && operationAccountsAuthorized(state, recurrence)).forEach(recurrence => {
+      state.recurrences.filter(recurrence => recurrence.active !== false && ['revenu', 'prelevement', 'placement', 'virement'].includes(recurrence.kind) && isRecurrenceAuthorizedForSynthesis(state, recurrence)).forEach(recurrence => {
         const operationDates = state.operations
           .filter(operation => operation.recurrenceId === recurrence.id)
           .map(predictedDate)
@@ -3370,7 +3384,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (kind === 'virement') {
         const from = state.accounts.find(account => account.id === operation.fromAccountId);
         const to = state.accounts.find(account => account.id === operation.toAccountId);
-        if (from?.type === 'placement' || to?.type === 'placement') {
+        const placementAuthorized = (from?.type === 'placement' && isAccountAuthorized(state, from.id))
+          || (to?.type === 'placement' && isAccountAuthorized(state, to.id));
+        if ((from?.type === 'placement' || to?.type === 'placement') && placementAuthorized) {
           result.predictedPlacements += amount;
           return;
         }
@@ -3396,8 +3412,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         return;
       }
       const kind = recurrenceKind(operation.recurrenceId);
-      if (kind === 'placement' || from?.type === 'placement' || to?.type === 'placement') result.actualPlacements += amount;
-      if (operation.fromAccountId && operation.toAccountId && (kind === 'placement' || from?.type === 'placement' || to?.type === 'placement')) return;
+      const placementInvolved = kind === 'placement' || from?.type === 'placement' || to?.type === 'placement';
+      const placementAuthorized = kind === 'placement' || (from?.type === 'placement' && isAccountAuthorized(state, from.id)) || (to?.type === 'placement' && isAccountAuthorized(state, to.id));
+      if (placementInvolved && placementAuthorized) result.actualPlacements += amount;
+      if (operation.fromAccountId && operation.toAccountId && placementInvolved && placementAuthorized) return;
       operationEffects(operation).forEach(effect => {
         const account = state.accounts.find(item => item.id === effect.accountId);
         if (!account || !isAccountAuthorized(state, account.id) || !['bank', 'cash'].includes(account.type)) return;
