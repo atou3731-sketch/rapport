@@ -4046,8 +4046,20 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const xPos = pos(x);
     const yPos = pos(y);
     const fmt = value => (value < 0 ? '−' : '') + formatCurrency(Math.abs(value));
+    let statusTitle;
+    let statusDetail;
+    if (inZone) {
+      statusTitle = '✓ À l’équilibre';
+      statusDetail = `Il vous reste ${formatCurrency(y)} de marge de dépenses (marge max prévue : ${formatCurrency(x)}).`;
+    } else if (y < 0) {
+      statusTitle = '✗ Hors équilibre';
+      statusDetail = `Vous êtes à découvert de ${formatCurrency(-y)} : il manque ${formatCurrency(-y)} pour revenir à l’équilibre.`;
+    } else {
+      statusTitle = '✗ Hors équilibre';
+      statusDetail = `${formatCurrency(y - x)} au-dessus de la marge maximale prévue de ${formatCurrency(x)}.`;
+    }
     const zone = x > 0 ? `<div style="position:absolute;top:0;bottom:0;left:${zeroPos}%;width:${xPos - zeroPos}%;background:#dcfce7;border-top:1px solid #15803d;border-bottom:1px solid #15803d"></div>` : '';
-    byId('synthesis-pie').innerHTML = `<div style="width:100%;max-width:440px" role="img" aria-label="Jauge : solde réel y par rapport au solde prévisionnel x"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:5px;flex-wrap:wrap"><span>Prévisionnel x : <strong>${escapeHTML(fmt(x))}</strong></span><span>Réel y : <strong style="color:${cursorColor}">${escapeHTML(fmt(y))}</strong> <small>(${inZone ? 'vert : entre 0 et x' : 'rouge : hors zone'})</small></span></div><div style="position:relative;height:26px;background:#eef2f5;border-radius:4px">${zone}<div style="position:absolute;top:-3px;bottom:-3px;left:${zeroPos}%;width:1px;background:#64748b"></div><div style="position:absolute;top:-3px;bottom:-3px;left:${xPos}%;width:2px;background:#0f766e"></div><div style="position:absolute;top:3px;bottom:3px;left:${yPos}%;width:6px;margin-left:-3px;background:${cursorColor};border-radius:2px"></div></div><div style="position:relative;height:16px;font-size:11px;color:#64748b;margin-top:2px"><span style="position:absolute;left:${zeroPos}%;transform:translateX(-50%)">0</span><span style="position:absolute;left:${xPos}%;transform:translateX(-50%);color:#0f766e;font-weight:600">x</span><span style="position:absolute;left:${yPos}%;transform:translateX(-50%);color:${cursorColor};font-weight:600">y</span></div></div>`;
+    byId('synthesis-pie').innerHTML = `<div style="width:100%;max-width:440px" role="img" aria-label="Indicateur d’équilibre : solde réel y par rapport à la marge maximale x"><div style="background:${inZone ? '#f0fdf4' : '#fef2f2'};border:1px solid ${cursorColor};border-radius:6px;padding:8px 10px;margin-bottom:8px"><div style="font-size:13px;font-weight:700;color:${cursorColor}">${statusTitle}</div><div style="font-size:12px;color:#24313a;margin-top:2px">${escapeHTML(statusDetail)}</div></div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:5px;flex-wrap:wrap"><span>Marge max prévue x : <strong>${escapeHTML(fmt(x))}</strong></span><span>Solde réel y : <strong style="color:${cursorColor}">${escapeHTML(fmt(y))}</strong></span></div><div style="position:relative;height:26px;background:#eef2f5;border-radius:4px">${zone}<div style="position:absolute;top:-3px;bottom:-3px;left:${zeroPos}%;width:1px;background:#64748b"></div><div style="position:absolute;top:-3px;bottom:-3px;left:${xPos}%;width:2px;background:#0f766e"></div><div style="position:absolute;top:3px;bottom:3px;left:${yPos}%;width:6px;margin-left:-3px;background:${cursorColor};border-radius:2px"></div></div><div style="position:relative;height:16px;font-size:11px;color:#64748b;margin-top:2px"><span style="position:absolute;left:${zeroPos}%;transform:translateX(-50%)">0</span><span style="position:absolute;left:${xPos}%;transform:translateX(-50%);color:#0f766e;font-weight:600">x</span><span style="position:absolute;left:${yPos}%;transform:translateX(-50%);color:${cursorColor};font-weight:600">y</span></div></div>`;
   }
 
   function renderSynthesisSettings() {
