@@ -711,6 +711,50 @@ test('les échéances et comptes autorisés filtrent la prévision et les totaux
   assert.equal(synthesis.projectedBalance, 100);
 });
 
+test('la synthèse ne duplique pas une échéance existante avec une prochaine date éloignée', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.recurrences.push({ id: 'income', kind: 'revenu', amount: 100, frequency: 'mensuelle', nextDate: '2099-01-01', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true, includeInSynthesis: true });
+  state.operations.push(makeOperation({ id: 'forecast-income', date: '2025-06-27', dueDate: '2025-06-30', programmedDueDate: '2025-06-30', programmedAmount: 100, amount: 100, toAccountId: 'bank', status: 'prevue', source: 'echeancier', recurrenceId: 'income' }));
+  const synthesis = api.treasurySynthesis(state, '2025-06-01', '2025-06-30');
+  assert.equal(synthesis.predictedIncome, 100);
+});
+
+test('la synthèse calcule tous les prévisionnels depuis les échéances récurrentes', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'), makeAccount('placement', 'placement', 0));
+  state.recurrences.push(
+    { id: 'income', kind: 'revenu', amount: 2080, frequency: 'mensuelle', nextDate: '2027-01-27', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true, includeInSynthesis: true },
+    { id: 'debit', kind: 'prelevement', amount: 700, frequency: 'mensuelle', nextDate: '2027-01-10', anticipationDays: 3, fromAccountId: 'bank', toAccountId: null, active: true, includeInSynthesis: true },
+    { id: 'placement', kind: 'placement', amount: 300, frequency: 'mensuelle', nextDate: '2027-01-15', anticipationDays: 3, fromAccountId: 'bank', toAccountId: 'placement', active: true, includeInSynthesis: true },
+    { id: 'transfer', kind: 'virement', amount: 500, frequency: 'mensuelle', nextDate: '2027-01-31', anticipationDays: 3, fromAccountId: 'bank', toAccountId: 'placement', active: true, includeInSynthesis: true }
+  );
+  const synthesis = api.treasurySynthesis(state, '2026-12-01', '2026-12-31');
+  assert.equal(synthesis.predictedIncome, 2080);
+  assert.equal(synthesis.predictedDebits, 700);
+  assert.equal(synthesis.predictedPlacements, 300);
+  assert.equal(synthesis.projectedBalance, 1080);
+});
+
+test('la synthèse utilise les échéances sans reprendre les opérations réelles manuelles', () => {
+  const state = api.createEmptyState();
+  state.accounts.push(makeAccount('bank'));
+  state.recurrences.push(
+    { id: 'frais', label: 'REVENU A', kind: 'revenu', amount: 400, frequency: 'mensuelle', nextDate: '2027-01-05', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true, includeInSynthesis: true },
+    { id: 'salaire', label: 'REVENU B', kind: 'revenu', amount: 2080, frequency: 'mensuelle', nextDate: '2027-01-27', anticipationDays: 3, fromAccountId: null, toAccountId: 'bank', active: true, includeInSynthesis: true }
+  );
+  state.operations.push(
+    makeOperation({ id: 'actual-frais', date: '2026-12-10', label: 'REVENU A', amount: 631.81, programmed: true, programmedAmount: 631.81, programmedDate: '2026-12-06', programmedDueDate: '2026-12-06', toAccountId: 'bank', source: 'manuelle' }),
+    makeOperation({ id: 'actual-salary', date: '2026-12-24', label: 'REVENU B', amount: 1995.31, programmed: true, programmedAmount: 1995.31, programmedDate: '2026-12-24', programmedDueDate: '2026-12-24', toAccountId: 'bank', source: 'manuelle' })
+  );
+  const synthesis = api.treasurySynthesis(state, '2026-12-01', '2026-12-31');
+  assert.equal(synthesis.predictedIncome, 2480);
+  assert.equal(synthesis.actualIncome, 2627.12);
+  const rows = api.treasuryComparison(state, '2026-12-01', '2026-12-31');
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every(row => row.kind === 'rapprochee'));
+});
+
 test('le camembert utilise le réel en rouge, les placements en jaune et la prévision en vert', () => {
   const values = api.synthesisPieValues({ realBalance: -100, actualPlacements: 300, projectedBalance: 1000 });
   assert.deepEqual(values.map(item => item.value), [100, 300, 1000]);

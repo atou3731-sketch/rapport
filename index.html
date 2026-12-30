@@ -2324,6 +2324,32 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return addMonths(value, 1);
   }
 
+  function previousOccurrence(value, frequency) {
+    if (frequency === 'hebdomadaire') return addDays(value, -7);
+    if (frequency === 'annuelle') return addMonths(value, -12);
+    return addMonths(value, -1);
+  }
+
+  function recurrenceDatesInRange(recurrence, start, end, anchorDate = recurrence.nextDate) {
+    if (!parseISO(anchorDate) || !parseISO(start) || !parseISO(end)) return [];
+    const dates = new Set();
+    let cursor = anchorDate;
+    let guard = 0;
+    while (cursor >= start && guard < 1000) {
+      if (cursor <= end) dates.add(cursor);
+      cursor = previousOccurrence(cursor, recurrence.frequency);
+      guard += 1;
+    }
+    cursor = nextOccurrence(anchorDate, recurrence.frequency);
+    guard = 0;
+    while (cursor <= end && guard < 1000) {
+      if (cursor >= start) dates.add(cursor);
+      cursor = nextOccurrence(cursor, recurrence.frequency);
+      guard += 1;
+    }
+    return Array.from(dates).sort();
+  }
+
   function generateRecurringOperations(state, horizon, referenceDate = null) {
     let created = 0;
     state.recurrences.filter(recurrence => recurrence.active).forEach(recurrence => {
@@ -3277,10 +3303,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     };
     const recurrenceKind = recurrenceId => state.recurrences.find(recurrence => recurrence.id === recurrenceId)?.kind;
     const predictedOperations = new Map();
-    state.operations.filter(operation => isProgrammedOperation(operation) && !operation.exceptional && isOperationAuthorizedForSynthesis(state, operation)).forEach(operation => {
+    const blockedRecurrenceOccurrences = new Set();
+    const predictedDate = operation => operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
+    const recurrenceKey = (recurrenceId, date) => `recurrence:${recurrenceId}:${date}`;
+    state.operations.filter(operation => operation.recurrenceId && (operation.exceptional || !isOperationAuthorizedForSynthesis(state, operation))).forEach(operation => {
+      blockedRecurrenceOccurrences.add(recurrenceKey(operation.recurrenceId, predictedDate(operation)));
+    });
+    state.operations.filter(operation => {
+      if (!isProgrammedOperation(operation) || operation.exceptional || !isOperationAuthorizedForSynthesis(state, operation)) return false;
+      return Boolean(operation.recurrenceId || operation.status === 'prevue' || ['echeancier', 'carte'].includes(operation.source));
+    }).forEach(operation => {
       const recurrence = state.recurrences.find(item => item.id === operation.recurrenceId);
       if (recurrence && operation.status === 'prevue' && recurrence.active === false) return;
-      const date = operation.programmedDueDate || operation.dueDate || operation.programmedDate || operation.date;
+      const date = predictedDate(operation);
       if (!inRange(date)) return;
       const from = state.accounts.find(account => account.id === operation.fromAccountId);
       const to = state.accounts.find(account => account.id === operation.toAccountId);
@@ -3289,14 +3324,48 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           : from?.type === 'placement' || to?.type === 'placement' ? 'placement' : null;
       const kind = recurrenceKind(operation.recurrenceId) || (KIND_LABELS[operation.category] ? operation.category : null) || inferredKind;
       if (!['revenu', 'prelevement', 'placement'].includes(kind)) return;
-      const key = operation.sourceKey || (operation.recurrenceId ? `recurrence:${operation.recurrenceId}:${date}` : `operation:${operation.id}`);
+      const key = operation.recurrenceId ? recurrenceKey(operation.recurrenceId, date) : operation.sourceKey || `operation:${operation.id}`;
       const current = predictedOperations.get(key);
       if (!current || current.operation.status === 'reelle' && operation.status === 'prevue') {
         predictedOperations.set(key, { operation, kind });
       }
     });
+    if (parseISO(start) && parseISO(end)) {
+      state.recurrences.filter(recurrence => recurrence.active !== false && recurrence.includeInSynthesis !== false && ['revenu', 'prelevement', 'placement'].includes(recurrence.kind) && operationAccountsAuthorized(state, recurrence)).forEach(recurrence => {
+        const operationDates = state.operations
+          .filter(operation => operation.recurrenceId === recurrence.id)
+          .map(predictedDate)
+          .filter(date => parseISO(date))
+          .sort((first, second) => {
+            const firstDistance = first < start ? diffDays(first, start) : first > end ? diffDays(end, first) : 0;
+            const secondDistance = second < start ? diffDays(second, start) : second > end ? diffDays(end, second) : 0;
+            return firstDistance - secondDistance;
+          });
+        recurrenceDatesInRange(recurrence, start, end, operationDates[0] || recurrence.nextDate).forEach(date => {
+          const key = recurrenceKey(recurrence.id, date);
+          if (predictedOperations.has(key) || blockedRecurrenceOccurrences.has(key)) return;
+          const anticipation = recurrenceAnticipationDays(recurrence, state);
+          predictedOperations.set(key, {
+            operation: {
+              id: key,
+              date: addDays(date, -anticipation),
+              dueDate: date,
+              programmedAmount: Math.abs(roundMoney(recurrence.amount || 0)),
+              programmedDueDate: date,
+              fromAccountId: recurrence.fromAccountId || null,
+              toAccountId: recurrence.toAccountId || null,
+              status: 'prevue',
+              source: 'echeancier',
+              recurrenceId: recurrence.id
+            },
+            kind: recurrence.kind
+          });
+        });
+      });
+    }
     predictedOperations.forEach(({ operation, kind }) => {
-      const amount = Math.abs(roundMoney(operation.programmedAmount ?? operation.amount));
+      const recurrence = operation.recurrenceId ? state.recurrences.find(item => item.id === operation.recurrenceId) : null;
+      const amount = Math.abs(roundMoney(operation.programmedAmount ?? recurrence?.amount ?? operation.amount));
       if (kind === 'revenu') result.predictedIncome += amount;
       if (kind === 'prelevement') result.predictedDebits += amount;
       if (kind === 'placement') result.predictedPlacements += amount;
