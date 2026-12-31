@@ -1920,6 +1920,107 @@ td {
     display: none;
   }
 }
+
+/* ===== Refonte globale « épuré moderne » ===== */
+.app-header {
+  background: #ffffff;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding: 22px 32px;
+  box-shadow: none;
+}
+.app-header h1 {
+  color: var(--text);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.app-header p {
+  color: var(--muted);
+  opacity: 1;
+}
+.app-header .button.secondary,
+.app-header .button.secondary:hover {
+  background: #f4f6fb;
+  color: var(--primary);
+  border-color: var(--border);
+}
+
+.button {
+  background: var(--primary);
+  color: #ffffff;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(79, 70, 229, 0.25);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.button:hover {
+  background: var(--primary-dark);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+}
+.button.secondary,
+.button.secondary:hover {
+  background: #ffffff;
+  color: var(--primary);
+  border-color: var(--border);
+  box-shadow: none;
+}
+.button.secondary:hover {
+  background: #f4f6fb;
+}
+.button.danger,
+.button.danger:hover {
+  background: #fef2f2;
+  color: var(--danger);
+  border-color: #fecaca;
+  box-shadow: none;
+}
+
+input,
+select,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 3px solid rgba(79, 70, 229, 0.18);
+  border-color: var(--primary);
+}
+
+.card,
+.subcard {
+  border-radius: 16px;
+  padding: 20px;
+}
+.subcard {
+  box-shadow: none;
+}
+
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.account-tab-nested {
+  background: #f8fafc;
+}
+
+.badge {
+  border-radius: 999px;
+}
+
+.section-heading {
+  letter-spacing: -0.01em;
+}
 </style>
 </head>
 <body>
