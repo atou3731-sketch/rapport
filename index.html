@@ -3517,6 +3517,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     Object.keys(result).forEach(key => {
       result[key] = roundMoney(result[key]);
     });
+    const salaryOperations = state.operations.filter(operation => (operation.label || '').toUpperCase().includes('SALAIRE'));
+    const hasRealSalaryInPeriod = salaryOperations.some(operation => operation.status === 'reelle' && inRange(operation.date));
+    if (!hasRealSalaryInPeriod && parseISO(start)) {
+      const lastRealSalary = salaryOperations
+        .filter(operation => operation.status === 'reelle' && operation.date < start && isOperationAuthorizedForSynthesis(state, operation))
+        .sort((first, second) => String(second.date).localeCompare(String(first.date)))[0];
+      if (lastRealSalary) result.actualIncome = roundMoney(result.actualIncome + Math.abs(roundMoney(lastRealSalary.amount)));
+    }
     result.projectedBalance = roundMoney(result.predictedIncome - result.predictedDebits - result.predictedPlacements);
     result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualCardDebits - result.actualPlacements);
     return result;
