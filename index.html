@@ -1454,27 +1454,27 @@ svg {
 }
 
 .operation-col-date {
-  width: 12%;
-}
-
-.operation-col-category {
-  width: 16%;
-}
-
-.operation-col-label {
-  width: 20%;
-}
-
-.operation-col-amount {
-  width: 10%;
-}
-
-.operation-col-balance {
   width: 11%;
 }
 
+.operation-col-category {
+  width: 20%;
+}
+
+.operation-col-label {
+  width: 27%;
+}
+
+.operation-col-amount {
+  width: 12%;
+}
+
+.operation-col-balance {
+  width: 12%;
+}
+
 .operation-col-actions {
-  width: 31%;
+  width: 18%;
 }
 
 tbody tr.operation-row td {
@@ -2116,7 +2116,7 @@ tbody tr:hover td {
       <section id="section-dashboard" class="treasury-synthesis">
         <div class="section-heading">
           <div>
-            <h2 id="treasury-title">Synthèse de trésorerie</h2>
+            <h2 id="treasury-title">Vue réelle de trésorerie</h2>
             <p>Comparez le solde réel au solde prévisionnel sur la plage choisie.</p>
           </div>
           <form id="dashboard-range" class="inline-form">
@@ -2192,7 +2192,7 @@ tbody tr:hover td {
             <label>Compte<select id="operation-filter-account"></select></label>
             <label>Statut<select id="operation-filter-status"><option value="all">Tous</option><option value="reelle">Réelles</option><option value="prevue">Prévisions</option><option value="programmed">Programmées</option><option value="import">Imports à rapprocher</option></select></label>
           </div>
-          <div class="table-wrap"><table><colgroup><col class="operation-col-date"><col class="operation-col-category"><col class="operation-col-label"><col class="operation-col-amount"><col class="operation-col-balance"><col class="operation-col-actions"></colgroup><thead><tr><th>Date</th><th>Catégorie / statut</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Actions</th></tr></thead><tbody id="operations-body"></tbody></table></div>
+          <div class="table-wrap"><table><colgroup><col class="operation-col-date"><col class="operation-col-label"><col class="operation-col-amount"><col class="operation-col-balance"><col class="operation-col-category"><col class="operation-col-actions"></colgroup><thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Catégorie / statut</th><th>Actions</th></tr></thead><tbody id="operations-body"></tbody></table></div>
         </div>
       </section>
 
@@ -4077,11 +4077,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const balance = runningBalanceForOperation(operation, realBalances, projectedBalances);
       const dueLabel = operation.dueDate ? `<small> · Éch. ${escapeHTML(formatDate(operation.dueDate))}</small>` : '';
       const category = operation.category ? `<span class="operation-category">${escapeHTML(operation.category)}</span> ` : '';
-      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td class="operation-label" title="${escapeHTML(operation.label + ' — ' + counterpart)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${escapeHTML(counterpart)}</small></td><td class="operation-amount">${sign} ${formatCurrency(effectiveOperationAmount(state, operation))}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationRowActions(operation)}</td></tr>`;
+      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-label" title="${escapeHTML(operation.label + ' — ' + counterpart)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${escapeHTML(counterpart)}</small></td><td class="operation-amount">${sign} ${formatCurrency(effectiveOperationAmount(state, operation))}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Aucune opération pour ce compte.</td></tr>';
     const subtab = (id, label) => `<button type="button" role="tab" aria-selected="${activeAccountPanel === id}" class="account-subtab ${activeAccountPanel === id ? 'active' : ''}" data-action="account-panel" data-panel="${id}">${label}</button>`;
     const operationForm = byId('operation-form');
-    const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3>${tableColorLegend()}<div class="table-wrap"><table>${operationColumnGroup()}<thead><tr><th>Date</th><th>Catégorie / statut</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
+    const operationsPanel = `<section class="account-panel" ${activeAccountPanel === 'calendar' ? 'hidden' : ''}><div id="account-operation-form-slot"></div><h3>Opérations du compte</h3>${tableColorLegend()}<div class="table-wrap"><table>${operationColumnGroup()}<thead><tr><th>Date</th><th>Opération</th><th>Montant</th><th>Solde compte</th><th>Catégorie / statut</th><th>Actions</th></tr></thead><tbody>${operationRows}</tbody></table></div></section>`;
     const calendarPanel = activeAccountPanel === 'calendar' ? `<section class="account-panel"><h3>Échéancier du compte</h3>${renderCalendar(account)}</section>` : '';
     byId('account-view').innerHTML = `<div class="account-view-header"><div>${breadcrumb}<h3>${escapeHTML(account.name)}</h3><p>${escapeHTML(ACCOUNT_TYPE_LABELS[account.type])} · Réel ${formatCurrency(balanceAt(state, account.id, today, 'reelle'))} · Prévisionnel ${formatCurrency(balanceAt(state, account.id, today, 'projectee'))}</p>${relationshipLinks(account)}${synthesisToggle('account', account, 'Inclure dans la synthèse')}</div><div class="header-actions"><label class="checkbox" title="Afficher les opérations rapprochées dans le compte"><input type="checkbox" id="toggle-reconciled-operations" ${showReconciledOperations ? 'checked' : ''}> Rapprochées</label><button type="button" class="button small" data-action="new-operation-for-account" data-id="${escapeHTML(account.id)}">Nouvelle opération</button><button type="button" class="button small secondary" data-action="new-recurrence-for-account" data-id="${escapeHTML(account.id)}">Nouvelle échéance</button><button type="button" class="button small secondary" data-action="edit-account" data-id="${escapeHTML(account.id)}">Modifier</button></div></div><div class="account-subtabs" role="tablist">${subtab('operations', 'Opérations')}${subtab('calendar', 'Échéancier')}</div><div class="account-panel-content">${operationsPanel}${calendarPanel}</div>`;
     const reconciledToggle = byId('toggle-reconciled-operations');
@@ -4142,7 +4142,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function operationColumnGroup() {
-    return '<colgroup><col class="operation-col-date"><col class="operation-col-category"><col class="operation-col-label"><col class="operation-col-amount"><col class="operation-col-balance"><col class="operation-col-actions"></colgroup>';
+    return '<colgroup><col class="operation-col-date"><col class="operation-col-label"><col class="operation-col-amount"><col class="operation-col-balance"><col class="operation-col-category"><col class="operation-col-actions"></colgroup>';
   }
 
   function operationRowActions(operation) {
@@ -4195,7 +4195,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const dueLabel = operation.dueDate ? `<small> · Éch. ${escapeHTML(formatDate(operation.dueDate))}</small>` : '';
       const category = operation.category ? `<span class="operation-category">${escapeHTML(operation.category)}</span> ` : '';
       const balance = balanceAccountId ? runningBalanceForOperation(operation, realBalances, projectedBalances) : null;
-      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td class="operation-label" title="${escapeHTML(operation.label)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${accounts}</small>${reimbursement}</td><td class="operation-amount">${sign} ${formatCurrency(effectiveOperationAmount(state, operation))}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td>${operationRowActions(operation)}</td></tr>`;
+      return `<tr class="${operationRowClass(operation)}"><td class="operation-date">${escapeHTML(formatDate(operation.date))}${dueLabel}</td><td class="operation-label" title="${escapeHTML(operation.label)}"><strong>${escapeHTML(operation.label)}</strong> <small>· ${accounts}</small>${reimbursement}</td><td class="operation-amount">${sign} ${formatCurrency(effectiveOperationAmount(state, operation))}</td><td class="operation-balance">${balance === null ? '—' : formatCurrency(balance)}</td><td class="operation-status">${category}${operationBadges(operation)}</td><td>${operationRowActions(operation)}</td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Aucune opération.</td></tr>';
   }
 
@@ -4233,19 +4233,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const x = Number(synthesis.projectedBalance) || 0;
     const y = Number(synthesis.realBalance) || 0;
     const inZone = y >= 0 && y <= x;
-    let badgeText;
-    let badgeClass;
-    if (inZone) {
-      badgeText = '✓ À l’équilibre';
-      badgeClass = 'equilibrium-badge ok';
-    } else if (y < 0) {
-      badgeText = `✗ Hors équilibre de ${formatCurrency(-y)}`;
-      badgeClass = 'equilibrium-badge ko';
-    } else {
-      badgeText = `✗ Hors équilibre de ${formatCurrency(y - x)}`;
-      badgeClass = 'equilibrium-badge ko';
-    }
-    byId('synthesis-pie').innerHTML = `<div class="balance-hero" role="img" aria-label="Solde réel de la période et indicateur d’équilibre"><div class="balance-hero-info"><span class="balance-hero-label">Solde réel de la période</span><span class="balance-hero-amount">${escapeHTML(formatCurrency(y))}</span><span class="balance-hero-sub">Solde prévu : ${escapeHTML(formatCurrency(x))}</span></div><span class="${badgeClass}">${escapeHTML(badgeText)}</span></div>`;
+    const badgeHtml = inZone ? '<span class="equilibrium-badge ok">✓ À l’équilibre</span>' : '';
+    byId('synthesis-pie').innerHTML = `<div class="balance-hero" role="img" aria-label="Solde réel de la période et indicateur d’équilibre"><div class="balance-hero-info"><span class="balance-hero-label">Solde réel de la période</span><span class="balance-hero-amount">${escapeHTML(formatCurrency(y))}</span><span class="balance-hero-sub">Solde prévu : ${escapeHTML(formatCurrency(x))}</span></div>${badgeHtml}</div>`;
   }
 
   function renderSynthesisSettings() {
@@ -4262,7 +4251,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const end = byId('dashboard-end').value;
     const synthesis = treasurySynthesis(state, start, end);
     const balanceDate = parseISO(end) ? end : todayISO();
-    byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Synthèse du ${formatDate(start)} au ${formatDate(end)}` : 'Synthèse de trésorerie';
+    byId('treasury-title').textContent = parseISO(start) && parseISO(end) ? `Vue réelle du ${formatDate(start)} au ${formatDate(end)}` : 'Vue réelle de trésorerie';
     const realFlowBalance = roundMoney(synthesis.actualIncome - synthesis.actualDebits - synthesis.actualCardDebits - synthesis.actualPlacements);
     const totalDebits = roundMoney(synthesis.actualDebits + synthesis.actualCardDebits);
     byId('dashboard-summary').innerHTML = `<div class="synthesis-line synthesis-combined"><span><strong>Prévisionnel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.predictedIncome)}</strong> · Dépenses <strong>${formatCurrency(synthesis.predictedDebits)}</strong> · Placements <strong>${formatCurrency(synthesis.predictedPlacements)}</strong> = <strong class="synthesis-total">Solde prévu ${formatCurrency(synthesis.projectedBalance)}</strong></span><span class="synthesis-separator">|</span><span><strong>Réel (période) :</strong> Revenus <strong>${formatCurrency(synthesis.actualIncome)}</strong> · Dépenses <strong>${formatCurrency(totalDebits)}</strong> (dont CB <strong>${formatCurrency(synthesis.actualCardDebits)}</strong>) · Placements <strong>${formatCurrency(synthesis.actualPlacements)}</strong> = <strong class="synthesis-total">Solde réel des flux ${formatCurrency(realFlowBalance)}</strong><br><small>Photo des flux sur la période, comptes autorisés · Virements internes entre comptes exclus · Opérations exceptionnelles exclues · Dépenses CB incluses dans le total et la synthèse, affichées séparément · Solde CB inclus via opération variable dans le compte lié</small></span></div>`;
