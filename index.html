@@ -3518,12 +3518,34 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       result[key] = roundMoney(result[key]);
     });
     const salaryOperations = state.operations.filter(operation => (operation.label || '').toUpperCase().includes('SALAIRE'));
-    const hasRealSalaryInPeriod = salaryOperations.some(operation => operation.status === 'reelle' && inRange(operation.date));
-    if (!hasRealSalaryInPeriod && parseISO(start)) {
-      const lastRealSalary = salaryOperations
-        .filter(operation => operation.status === 'reelle' && operation.date < start && isOperationAuthorizedForSynthesis(state, operation))
-        .sort((first, second) => String(second.date).localeCompare(String(first.date)))[0];
-      if (lastRealSalary) result.actualIncome = roundMoney(result.actualIncome + Math.abs(roundMoney(lastRealSalary.amount)));
+    if (parseISO(start)) {
+      const previousMonthKey = dateKey => {
+        const parts = String(dateKey).split('-').map(Number);
+        const year = parts[0];
+        const month = parts[1];
+        return month === 1 ? (year - 1) + '-12' : year + '-' + String(month - 1).padStart(2, '0');
+      };
+      const realSalaryByMonth = new Map();
+      salaryOperations.filter(operation => operation.status === 'reelle').forEach(operation => {
+        realSalaryByMonth.set(String(operation.date).slice(0, 7), operation);
+      });
+      let salaryAdjustment = 0;
+      let salaryInPeriodCount = 0;
+      salaryOperations
+        .filter(operation => inRange(operation.date) && !operation.exceptional && isOperationAuthorizedForSynthesis(state, operation))
+        .forEach(operation => {
+          salaryInPeriodCount += 1;
+          const previous = realSalaryByMonth.get(previousMonthKey(operation.date));
+          const previousAmount = previous ? Math.abs(roundMoney(previous.amount)) : Math.abs(roundMoney(operation.amount));
+          salaryAdjustment += previousAmount - Math.abs(roundMoney(operation.amount));
+        });
+      if (salaryInPeriodCount === 0) {
+        const lastRealSalary = salaryOperations
+          .filter(operation => operation.status === 'reelle' && operation.date < start && isOperationAuthorizedForSynthesis(state, operation))
+          .sort((first, second) => String(second.date).localeCompare(String(first.date)))[0];
+        if (lastRealSalary) salaryAdjustment += Math.abs(roundMoney(lastRealSalary.amount));
+      }
+      result.actualIncome = roundMoney(result.actualIncome + salaryAdjustment);
     }
     result.projectedBalance = roundMoney(result.predictedIncome - result.predictedDebits - result.predictedPlacements);
     result.realBalance = roundMoney(result.actualIncome - result.actualDebits - result.actualCardDebits - result.actualPlacements);
